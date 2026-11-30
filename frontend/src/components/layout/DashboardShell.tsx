@@ -14,6 +14,8 @@ import { Header } from "@/components/layout/Header";
 import { ModelProvider } from "@/components/layout/ModelProvider";
 import { SessionProvider } from "@/components/sidebar/SessionProvider";
 import { Sidebar, SidebarContent } from "@/components/sidebar/Sidebar";
+import { TemplatePicker } from "@/components/templates/TemplatePicker";
+import { TemplateProvider } from "@/components/templates/TemplateProvider";
 import { useAuth } from "@/hooks/useAuth";
 import { APP_NAME } from "@/lib/constants";
 
@@ -49,7 +51,8 @@ export function DashboardShell({ children }: DashboardShellProps) {
   return (
     <ModelProvider>
       <SessionProvider>
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <TemplateProvider>
+          <div className="flex min-h-screen flex-col bg-background text-foreground">
         <Header onOpenMobileSidebar={() => setMobileOpen(true)} />
 
         <div className="flex flex-1 overflow-hidden">
@@ -77,6 +80,8 @@ export function DashboardShell({ children }: DashboardShellProps) {
           </motion.main>
         </div>
       </div>
+          <TemplatePicker />
+        </TemplateProvider>
       </SessionProvider>
     </ModelProvider>
   );

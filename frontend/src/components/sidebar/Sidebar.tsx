@@ -18,7 +18,8 @@ import { Separator } from "@/components/ui/separator";
 import { SessionList } from "@/components/sidebar/SessionList";
 import { useModels } from "@/hooks/useModels";
 import { useSession } from "@/hooks/useSession";
-import { FRAMEWORK_ITEMS, TEMPLATE_PREVIEW_NAMES } from "@/lib/constants";
+import { useTemplates } from "@/hooks/useTemplates";
+import { FRAMEWORK_ITEMS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 interface SidebarProps {
@@ -32,6 +33,7 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
   const router = useRouter();
   const { sessions, createSession } = useSession();
   const { selectedModel } = useModels();
+  const { templates, setPickerOpen, startFromTemplate } = useTemplates();
 
   const pathMatch = SESSION_PATH_REGEX.exec(pathname);
   const currentRouteSessionId = pathMatch?.[1] ?? null;
@@ -138,24 +140,52 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
 
           <Separator className="bg-border" />
 
-          {/* Built-in Templates Preview (wired in Phase 6) */}
+          {/* Live Brainstorming Templates */}
           <section className="space-y-1">
             <div className="flex items-center justify-between px-2">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Templates
               </span>
-              <FolderKanban className="size-3 text-zinc-500" />
+              <button
+                type="button"
+                onClick={() => {
+                  setPickerOpen(true);
+                  onNavigate?.();
+                }}
+                className="inline-flex items-center gap-1 text-[10px] font-medium text-[#a78bfa] hover:underline"
+              >
+                <FolderKanban className="size-3" />
+                Browse
+              </button>
             </div>
             <div className="space-y-0.5">
-              {TEMPLATE_PREVIEW_NAMES.map((name) => (
-                <div
-                  key={name}
-                  className="flex items-center gap-2 rounded-[4px] px-2.5 py-1.5 text-xs text-muted-foreground/85"
+              {templates.slice(0, 7).map((template) => (
+                <button
+                  key={template.id}
+                  type="button"
+                  onClick={() => {
+                    void startFromTemplate(template);
+                    onNavigate?.();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-[4px] border border-transparent px-2.5 py-1.5 text-left text-xs text-muted-foreground/90 transition-colors hover:border-border hover:bg-[#1c1c1f] hover:text-foreground"
                 >
-                  <Layers className="size-3 shrink-0 text-zinc-500" />
-                  <span className="truncate">{name}</span>
-                </div>
+                  <Layers className="size-3 shrink-0 text-[#a78bfa]/75" />
+                  <span className="truncate">{template.name}</span>
+                </button>
               ))}
+              {templates.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPickerOpen(true);
+                    onNavigate?.();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-[4px] px-2.5 py-1.5 text-left text-xs text-zinc-500 hover:text-zinc-300"
+                >
+                  <Layers className="size-3 shrink-0" />
+                  <span>Open Template Picker...</span>
+                </button>
+              )}
             </div>
           </section>
 

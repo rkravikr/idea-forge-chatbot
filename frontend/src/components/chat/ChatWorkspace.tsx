@@ -6,9 +6,11 @@ import { AlertCircle } from "lucide-react";
 import { ChatArea } from "@/components/chat/ChatArea";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { SessionWorkspaceBar } from "@/components/layout/SessionWorkspaceBar";
+import { TemplateStepsGuide } from "@/components/templates/TemplateStepsGuide";
 import { useChat } from "@/hooks/useChat";
 import { useModels } from "@/hooks/useModels";
 import { useSession } from "@/hooks/useSession";
+import { useTemplates } from "@/hooks/useTemplates";
 
 interface ChatWorkspaceProps {
   sessionId?: string | null;
@@ -18,6 +20,7 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
   const router = useRouter();
   const { selectedModel } = useModels();
   const { refreshSessions } = useSession();
+  const { setPickerOpen } = useTemplates();
 
   const handleSessionCreated = useCallback(
     (newSessionId: string) => {
@@ -30,6 +33,11 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
   const {
     sessionId: activeSessionId,
     sessionTitle,
+    framework,
+    templateName,
+    templateSteps,
+    activeTemplateStep,
+    setActiveTemplateStep,
     messages,
     isLoadingHistory,
     isStreaming,
@@ -43,12 +51,21 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
   });
 
   const handleSend = useCallback(
-    async (text: string) => {
-      await sendMessage(text);
+    async (text: string, stepOverride?: number | null) => {
+      await sendMessage(text, { templateStep: stepOverride });
       void refreshSessions();
     },
     [refreshSessions, sendMessage]
   );
+
+  const frameworkLabel =
+    framework === "template" && templateName
+      ? `Template · ${templateName}`
+      : framework === "scamper"
+        ? "SCAMPER"
+        : framework === "sixhats"
+          ? "Six Hats"
+          : "Freeform";
 
   return (
     <div className="flex flex-1 flex-col justify-between">
@@ -57,7 +74,23 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
           <SessionWorkspaceBar
             sessionId={activeSessionId}
             title={sessionTitle ?? "Brainstorming Session"}
-            frameworkLabel="Freeform"
+            frameworkLabel={frameworkLabel}
+          />
+        )}
+
+        {templateName && templateSteps && templateSteps.length > 0 && (
+          <TemplateStepsGuide
+            templateName={templateName}
+            steps={templateSteps}
+            activeStep={activeTemplateStep}
+            isStreaming={isStreaming}
+            onSelectStep={setActiveTemplateStep}
+            onRunStep={(step) =>
+              void handleSend(
+                `Let's work on Step ${step.step} (${step.title}): ${step.prompt}`,
+                step.step
+              )
+            }
           />
         )}
 
@@ -66,7 +99,9 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
             messages={messages}
             isLoadingHistory={isLoadingHistory}
             isStreaming={isStreaming}
+            templateName={templateName}
             onSelectStarter={(prompt) => void handleSend(prompt)}
+            onOpenTemplates={() => setPickerOpen(true)}
           />
         </div>
       </div>
@@ -84,7 +119,7 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
           )}
 
           <ChatInput
-            onSend={handleSend}
+            onSend={(text) => void handleSend(text)}
             onStop={stopStreaming}
             isStreaming={isStreaming}
             selectedModel={selectedModel}

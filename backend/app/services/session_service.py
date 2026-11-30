@@ -151,6 +151,9 @@ def create_user_session(
     """Create a new BrainstormSession after validating free model & optional template."""
     validated_model = validate_session_model_choice(model)
 
+    effective_framework = framework
+    effective_settings = dict(settings_dict)
+
     if template_id is not None:
         template = db.scalar(select(Template).where(Template.id == template_id))
         if template is None:
@@ -158,15 +161,19 @@ def create_user_session(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Template not found",
             )
+        if effective_framework == FrameworkType.FREEFORM:
+            effective_framework = FrameworkType.TEMPLATE
+        if "template_step" not in effective_settings and template.steps:
+            effective_settings["template_step"] = template.steps[0].get("step", 1)
 
     session = BrainstormSession(
         user_id=user_id,
         title=title,
-        framework=framework,
+        framework=effective_framework,
         template_id=template_id,
         status=SessionStatus.ACTIVE,
         model=validated_model,
-        settings=settings_dict,
+        settings=effective_settings,
     )
     db.add(session)
     db.commit()

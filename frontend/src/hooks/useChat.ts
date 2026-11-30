@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, getSessionMessages, streamChatMessage } from "@/lib/api";
-import type { Message } from "@/types";
+import type { FrameworkType, Message, TemplateStep } from "@/types";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -25,6 +25,10 @@ export function useChat({
   const [sessionTitle, setSessionTitle] = useState<string | null>(
     initialSessionId && !hasPersistedUuid ? "Preview Session Shell" : null
   );
+  const [framework, setFramework] = useState<FrameworkType>("freeform");
+  const [templateName, setTemplateName] = useState<string | null>(null);
+  const [templateSteps, setTemplateSteps] = useState<TemplateStep[] | null>(null);
+  const [activeTemplateStep, setActiveTemplateStep] = useState<number>(1);
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(hasPersistedUuid);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -44,6 +48,15 @@ export function useChat({
       .then((res) => {
         if (!active) return;
         setSessionTitle(res.title);
+        setFramework(res.framework);
+        setTemplateName(res.template_name ?? null);
+        setTemplateSteps(res.template_steps ?? null);
+        const stepVal = res.settings?.template_step;
+        if (typeof stepVal === "number") {
+          setActiveTemplateStep(stepVal);
+        } else if (res.template_steps && res.template_steps.length > 0) {
+          setActiveTemplateStep(res.template_steps[0].step);
+        }
         setMessages(res.messages);
       })
       .catch((err) => {
@@ -77,9 +90,23 @@ export function useChat({
   }, []);
 
   const sendMessage = useCallback(
-    async (rawText: string) => {
+    async (
+      rawText: string,
+      options?: { templateStep?: number | null }
+    ) => {
       const content = rawText.trim();
       if (!content || isStreaming) return;
+
+      const stepToSend =
+        options?.templateStep !== undefined
+          ? options.templateStep
+          : templateSteps && templateSteps.length > 0
+            ? activeTemplateStep
+            : null;
+
+      if (typeof stepToSend === "number") {
+        setActiveTemplateStep(stepToSend);
+      }
 
       setError(null);
       setIsStreaming(true);
@@ -122,6 +149,7 @@ export function useChat({
       try {
         await streamChatMessage({
           sessionId: targetSessionId,
+          templateStep: stepToSend,
           message: content,
           model: selectedModel,
           signal: controller.signal,
@@ -208,12 +236,25 @@ export function useChat({
         setIsStreaming(false);
       }
     },
-    [isStreaming, messages.length, onSessionCreated, selectedModel, sessionId]
+    [
+      activeTemplateStep,
+      isStreaming,
+      messages.length,
+      onSessionCreated,
+      selectedModel,
+      sessionId,
+      templateSteps,
+    ]
   );
 
   return {
     sessionId,
     sessionTitle,
+    framework,
+    templateName,
+    templateSteps,
+    activeTemplateStep,
+    setActiveTemplateStep,
     messages,
     isLoadingHistory,
     isStreaming,

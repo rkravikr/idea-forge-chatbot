@@ -69,6 +69,10 @@ export interface SessionMessagesResponse {
   session_id: string;
   title: string;
   framework: FrameworkType;
+  template_id?: string | null;
+  template_name?: string | null;
+  template_steps?: TemplateStep[] | null;
+  settings?: Record<string, unknown>;
   model: string;
   messages: Message[];
 }
@@ -100,6 +104,19 @@ export interface Template {
   steps: TemplateStep[] | null;
   is_built_in: boolean;
   created_at: string;
+}
+
+export interface TemplateListResponse {
+  templates: Template[];
+  total: number;
+}
+
+export interface TemplateCreatePayload {
+  name: string;
+  description?: string | null;
+  category?: string | null;
+  system_prompt: string;
+  steps?: TemplateStep[] | null;
 }
 
 export interface BrainstormSession {

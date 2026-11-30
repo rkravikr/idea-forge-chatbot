@@ -16,9 +16,12 @@ from app.database import get_db
 from app.models.message import Message, MessageRole
 from app.models.mixins import utc_now
 from app.models.session import BrainstormSession, FrameworkType, SessionStatus
+from app.models.template import Template
 from app.models.user import User
 from app.prompts.base import build_base_system_prompt
+from app.prompts.templates import build_template_prompt_layer
 from app.schemas.chat import ChatStreamRequest, MessagePublic, SessionMessagesResponse
+from app.schemas.template import TemplateStepSchema
 from app.services.ai_service import (
     AIConfigurationError,
     AIUpstreamError,
@@ -60,10 +63,24 @@ def get_session_messages(
         .order_by(Message.order_index.asc(), Message.created_at.asc())
     ).all()
 
+    template: Template | None = None
+    if session.template_id is not None:
+        template = db.scalar(select(Template).where(Template.id == session.template_id))
+
+    template_steps = (
+        [TemplateStepSchema.model_validate(step) for step in template.steps]
+        if template and template.steps
+        else None
+    )
+
     return SessionMessagesResponse(
         session_id=session.id,
         title=session.title,
         framework=session.framework,
+        template_id=session.template_id,
+        template_name=template.name if template else None,
+        template_steps=template_steps,
+        settings=session.settings or {},
         model=session.model,
         messages=[MessagePublic.model_validate(msg) for msg in messages],
     )
@@ -92,6 +109,7 @@ async def stream_chat(
             detail=str(exc),
         ) from exc
 
+    selected_template: Template | None = None
     if payload.session_id is not None:
         session = get_owned_session(
             db,
@@ -100,14 +118,38 @@ async def stream_chat(
         )
         if requested_model:
             session.model = requested_model
+        if payload.template_step is not None:
+            session.settings = {**(session.settings or {}), "template_step": payload.template_step}
+        if session.template_id is not None:
+            selected_template = db.scalar(
+                select(Template).where(Template.id == session.template_id)
+            )
     else:
+        session_framework = FrameworkType.FREEFORM
+        session_settings: dict[str, Any] = {"temperature": payload.temperature}
+        if payload.template_id is not None:
+            selected_template = db.scalar(
+                select(Template).where(Template.id == payload.template_id)
+            )
+            if selected_template is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Template not found",
+                )
+            session_framework = FrameworkType.TEMPLATE
+            if payload.template_step is not None:
+                session_settings["template_step"] = payload.template_step
+            elif selected_template.steps:
+                session_settings["template_step"] = selected_template.steps[0].get("step", 1)
+
         session = BrainstormSession(
             user_id=current_user.id,
             title=_derive_session_title(payload.message),
-            framework=FrameworkType.FREEFORM,
+            framework=session_framework,
+            template_id=selected_template.id if selected_template else None,
             status=SessionStatus.ACTIVE,
             model=requested_model or settings.DEFAULT_MODEL,
-            settings={"temperature": payload.temperature},
+            settings=session_settings,
         )
         db.add(session)
         db.flush()
@@ -138,10 +180,19 @@ async def stream_chat(
     ).all()
     recent_history = history[-30:]
 
+    system_prompt = build_base_system_prompt(settings.APP_NAME, session.title)
+    if selected_template is not None:
+        raw_step = payload.template_step or (session.settings or {}).get("template_step")
+        current_step = int(raw_step) if isinstance(raw_step, int) else None
+        system_prompt = (
+            f"{system_prompt}\n\n"
+            f"{build_template_prompt_layer(selected_template, current_step=current_step)}"
+        )
+
     ai_messages: list[dict[str, str]] = [
         {
             "role": "system",
-            "content": build_base_system_prompt(settings.APP_NAME, session.title),
+            "content": system_prompt,
         }
     ]
     for msg in recent_history:

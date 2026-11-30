@@ -25,6 +25,12 @@ from app.schemas.session import (
     SessionPublic,
     SessionUpdate,
 )
+from app.schemas.template import (
+    TemplateCreate,
+    TemplateListResponse,
+    TemplatePublic,
+    TemplateStepSchema,
+)
 
 
 class HealthResponse(BaseModel):
@@ -53,4 +59,8 @@ __all__ = [
     "SessionUpdate",
     "SessionPublic",
     "SessionListResponse",
+    "TemplateStepSchema",
+    "TemplateCreate",
+    "TemplatePublic",
+    "TemplateListResponse",
 ]

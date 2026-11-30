@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Compass, Loader2, Sparkles } from "lucide-react";
+import { Compass, Layers, Loader2, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { APP_NAME, FRAMEWORK_ITEMS } from "@/lib/constants";
@@ -30,14 +31,18 @@ interface ChatAreaProps {
   messages: Message[];
   isLoadingHistory: boolean;
   isStreaming: boolean;
+  templateName?: string | null;
   onSelectStarter: (prompt: string) => void;
+  onOpenTemplates?: () => void;
 }
 
 export function ChatArea({
   messages,
   isLoadingHistory,
   isStreaming,
+  templateName = null,
   onSelectStarter,
+  onOpenTemplates,
 }: ChatAreaProps) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -65,11 +70,14 @@ export function ChatArea({
             <span>{APP_NAME} · Free-Only OpenRouter Brainstorming</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            What are we brainstorming today?
+            {templateName
+              ? `Ready to brainstorm with ${templateName}`
+              : "What are we brainstorming today?"}
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Enter a topic below or pick a starter prompt to begin streaming ideas in
-            real time. Only verified zero-cost OpenRouter models are used.
+            {templateName
+              ? "Run Step 1 from the guided template bar above or type your context below."
+              : "Enter a topic below, pick a starter prompt, or launch from a structured brainstorming template."}
           </p>
         </div>
 
@@ -101,25 +109,52 @@ export function ChatArea({
           ))}
         </div>
 
-        <Card className="rounded-[4px] border-border bg-[#141417]">
-          <CardHeader className="p-4 pb-2">
-            <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-              <Compass className="size-3.5 text-[#a78bfa]" />
-              <span>Available Thinking Modes</span>
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-1.5 p-4 pt-1">
-            {FRAMEWORK_ITEMS.map((fw) => (
-              <Badge
-                key={fw.id}
-                variant="outline"
-                className="rounded-[2px] border-border bg-[#1c1c1f] px-2 py-0.5 text-[11px] text-zinc-300"
-              >
-                {fw.label}
-              </Badge>
-            ))}
-          </CardContent>
-        </Card>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Card className="rounded-[4px] border-border bg-[#141417]">
+            <CardHeader className="p-4 pb-2">
+              <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+                <Compass className="size-3.5 text-[#a78bfa]" />
+                <span>Available Thinking Modes</span>
+              </div>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-1.5 p-4 pt-1">
+              {FRAMEWORK_ITEMS.map((fw) => (
+                <Badge
+                  key={fw.id}
+                  variant="outline"
+                  className="rounded-[2px] border-border bg-[#1c1c1f] px-2 py-0.5 text-[11px] text-zinc-300"
+                >
+                  {fw.label}
+                </Badge>
+              ))}
+            </CardContent>
+          </Card>
+
+          {onOpenTemplates && (
+            <Card className="rounded-[4px] border-border bg-[#141417]">
+              <CardHeader className="p-4 pb-2">
+                <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+                  <Layers className="size-3.5 text-[#a78bfa]" />
+                  <span>Structured Templates</span>
+                </div>
+              </CardHeader>
+              <CardContent className="flex items-center justify-between gap-3 p-4 pt-1">
+                <span className="text-xs text-muted-foreground">
+                  Choose from 7 built-in presets or build your own custom template.
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={onOpenTemplates}
+                  className="h-7 shrink-0 rounded-[4px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 text-xs text-[#a78bfa] hover:bg-[#8b5cf6]/20"
+                >
+                  Browse Templates
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </div>
       </div>
     );
   }

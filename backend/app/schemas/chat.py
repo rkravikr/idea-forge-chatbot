@@ -8,12 +8,15 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.message import MessageRole
 from app.models.session import FrameworkType
+from app.schemas.template import TemplateStepSchema
 
 
 class ChatStreamRequest(BaseModel):
     """Request body for POST /api/chat/stream."""
 
     session_id: uuid.UUID | None = None
+    template_id: uuid.UUID | None = None
+    template_step: int | None = Field(default=None, ge=1)
     message: str = Field(..., min_length=1, max_length=16000)
     model: str | None = Field(default=None, max_length=255)
     temperature: float = Field(default=0.85, ge=0.0, le=1.5)
@@ -50,5 +53,9 @@ class SessionMessagesResponse(BaseModel):
     session_id: uuid.UUID
     title: str
     framework: FrameworkType
+    template_id: uuid.UUID | None = None
+    template_name: str | None = None
+    template_steps: list[TemplateStepSchema] | None = None
+    settings: dict[str, Any] = Field(default_factory=dict)
     model: str
     messages: list[MessagePublic]

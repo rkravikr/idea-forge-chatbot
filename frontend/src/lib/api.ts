@@ -15,6 +15,9 @@ import type {
   SessionStatus,
   SessionUpdatePayload,
   BrainstormSession,
+  Template,
+  TemplateCreatePayload,
+  TemplateListResponse,
   User,
 } from "@/types";
 
@@ -205,6 +208,38 @@ export async function deleteSession(
   );
 }
 
+export async function listTemplates(
+  category?: string
+): Promise<TemplateListResponse> {
+  const query = category && category.trim()
+    ? `?category=${encodeURIComponent(category.trim())}`
+    : "";
+  return apiFetch<TemplateListResponse>(`/api/templates${query}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+}
+
+export async function createTemplate(
+  payload: TemplateCreatePayload
+): Promise<Template> {
+  return apiFetch<Template>("/api/templates", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteTemplate(
+  templateId: string
+): Promise<MessageResponse> {
+  return apiFetch<MessageResponse>(
+    `/api/templates/${encodeURIComponent(templateId)}`,
+    {
+      method: "DELETE",
+    }
+  );
+}
+
 export interface ParsedSseEvent {
   event: string;
   data: unknown;
@@ -246,6 +281,8 @@ export function parseSseChunkBuffer(buffer: string): {
 
 export interface StreamChatOptions {
   sessionId?: string | null;
+  templateId?: string | null;
+  templateStep?: number | null;
   message: string;
   model?: string;
   temperature?: number;
@@ -263,6 +300,8 @@ export async function streamChatMessage(options: StreamChatOptions): Promise<voi
     signal: options.signal,
     body: JSON.stringify({
       session_id: options.sessionId ?? null,
+      template_id: options.templateId ?? null,
+      template_step: options.templateStep ?? null,
       message: options.message,
       model: options.model ?? "auto",
       temperature: options.temperature ?? 0.85,

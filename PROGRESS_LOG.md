@@ -18,7 +18,7 @@
 | 3  | Auth (Backend + Frontend)       | Completed   | 2026-11-30 | `PASS` (25/25 backend + 8/8 frontend + build) |
 | 4  | Core Chat + Streaming           | Completed   | 2026-11-30 | `PASS` (53/53 backend + 12/12 frontend + live OpenRouter SSE) |
 | 5  | Sessions CRUD                   | Completed   | 2026-11-30 | `PASS` (57/57 backend + 14/14 frontend + build) |
-| 6  | Templates                       | Pending     | —          | —                    |
+| 6  | Templates                       | Completed   | 2026-11-30 | `PASS` (62/62 backend + 17/17 frontend + build) |
 | 7  | Frameworks (SCAMPER + Six Hats) | Pending     | —          | —                    |
 | 8  | Idea Extraction & Cards         | Pending     | —          | —                    |
 | 9  | Idea Refinement                 | Pending     | —          | —                    |
@@ -421,3 +421,63 @@ Implemented full brainstorming session lifecycle management across FastAPI and N
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `1.4s`, TypeScript in `3.0s`, generated 8/8 pages cleanly.
 - **Live Full-Stack Session CRUD Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
   - `POST /api/sessions` (`201`) → `GET /api/sessions` (`200`, `total: 1`) → `PATCH /api/sessions/{id}` (`200`, renamed & archived) → `GET /chat/{id}` (`200`) → `DELETE /api/sessions/{id}` (`200` + `404` verify), followed by cleanup of the smoke-test user row.
+
+
+---
+
+## Phase 6 — Templates (2026-11-30)
+
+### Summary
+Implemented end-to-end brainstorming templates across FastAPI and Next.js: built-in & custom template API (`GET/POST /api/templates`, `DELETE /api/templates/{id}` with built-in protection), template prompt-layer + guided step injection into `POST /api/chat/stream`, automatic promotion of template-backed sessions, and the interactive `TemplatePicker` modal, `TemplateCard`, `TemplateStepsGuide` bar, and live clickable templates in `Sidebar` and `ChatArea`.
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "compact",
+  "context_depth": "dependency",
+  "verification_depth": "impact",
+  "delegation": "none",
+  "reason_codes": ["multiple-files", "template-system", "prompt-layer"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Backend Templates API & Prompt Injection (`backend/`)
+- `backend/app/schemas/template.py` *(created)* & `backend/app/schemas/__init__.py` *(modified)* — Added `TemplateStepSchema`, `TemplateCreate`, `TemplatePublic`, and `TemplateListResponse`.
+- `backend/app/prompts/templates.py` *(created)* — Added `build_template_prompt_layer()` injecting template guidance, category, step list, and `[CURRENT STEP]` focus into the system prompt.
+- `backend/app/routers/templates.py` *(created)* & `backend/app/main.py` *(modified)* — Implemented and mounted `GET /api/templates` (with optional `category` filter), `POST /api/templates` (case-insensitive duplicate `409` check), and `DELETE /api/templates/{id}` (`403` protection for built-in templates).
+- `backend/app/schemas/chat.py` *(modified)* — Added `template_id` and `template_step` to `ChatStreamRequest`, plus `template_id`, `template_name`, `template_steps`, and `settings` to `SessionMessagesResponse`.
+- `backend/app/routers/chat.py` *(modified)* — Injected `build_template_prompt_layer()` when a session has an attached template, tracked `template_step` in `session.settings`, and returned template metadata/steps in `get_session_messages()`.
+- `backend/app/services/session_service.py` *(modified)* — Automatically promotes `framework` to `FrameworkType.TEMPLATE` and initializes `template_step` when `create_user_session()` receives a `template_id`.
+- `backend/tests/test_templates.py` *(created)* — Added 5 test suites covering auth gating, seeded listing & category filter, custom creation/duplicate `409`/built-in `403` delete guard, template prompt + step injection, and direct `template_id` streaming.
+
+#### 2. Frontend Template Picker & Guided Steps UI (`frontend/`)
+- `frontend/src/types/index.ts` *(modified)* & `frontend/src/lib/api.ts` *(modified)* — Added `TemplateListResponse`, `TemplateCreatePayload`, extended `SessionMessagesResponse` & `StreamChatOptions`, and added `listTemplates()`, `createTemplate()`, `deleteTemplate()`.
+- `frontend/src/components/templates/TemplateProvider.tsx` *(created)* & `frontend/src/hooks/useTemplates.ts` *(created)* — React context and `useTemplates()` hook loading templates, managing modal open state, creating/deleting custom templates, and launching template sessions via `startFromTemplate()`.
+- `frontend/src/components/templates/TemplateCard.tsx` *(created)* — Template preview card with category badge, built-in/custom badge, step count, launch button, and delete action on custom templates.
+- `frontend/src/components/templates/TemplatePicker.tsx` *(created)* — Modal `Dialog` with category filters, optional session topic input, template grid, and inline `Create Custom` template builder form.
+- `frontend/src/components/templates/TemplateStepsGuide.tsx` *(created)* — Interactive step bar displayed in template-backed sessions allowing users to switch steps or run a step prompt directly.
+- `frontend/src/hooks/useChat.ts` *(modified)*, `frontend/src/components/chat/ChatArea.tsx` *(modified)*, `frontend/src/components/chat/ChatWorkspace.tsx` *(modified)* — Wired `templateName`, `templateSteps`, `activeTemplateStep`, `"Browse Templates"` card, and `TemplateStepsGuide` step execution.
+- `frontend/src/components/sidebar/Sidebar.tsx` *(modified)* & `frontend/src/components/layout/DashboardShell.tsx` *(modified)* — Mounted `<TemplateProvider>` and `<TemplatePicker />` in `DashboardShell`, and replaced static sidebar templates with live clickable templates + `Browse` modal trigger.
+- `frontend/src/lib/__tests__/templates.test.ts` *(created)* — Added unit tests for `listTemplates()`, `createTemplate()`, `deleteTemplate()`, and `streamChatMessage()` template parameters.
+
+### Technical Decisions & Issues Resolved
+1. **Automatic Template Session Promotion:** Updated both `session_service.create_user_session()` and `routers/chat.py` to promote `framework` to `"template"` and default `settings.template_step` to step 1 whenever `template_id` is supplied.
+2. **Built-In Template Protection:** Enforced `403 Forbidden` on `DELETE /api/templates/{id}` when `is_built_in` is true, while allowing users to create and delete custom templates safely.
+3. **Test Isolation Preserved:** Kept `seed_templates()` explicit in `seed.py` and test fixtures rather than hitting `SessionLocal()` inside FastAPI `lifespan`, ensuring `TestClient` tests stay isolated from disk `app.db`.
+
+### Verification Evidence (Executed After Final Code Edit)
+- **Backend Lint (`ruff check .`):** `All checks passed!` (exit code `0`)
+- **Backend Migrations (`alembic check`):** `No new upgrade operations detected.`
+- **Backend Gravitas Runner (`verify.py --lang python --cmd ".venv/Scripts/python.exe -m pytest -v"`):**
+  - `62 passed, 2 warnings in 5.97s` (5 new template tests + 57 prior tests)
+  - `VERDICT: PASS`
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (exit code `0`)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):**
+  - `5 passed (5)` files, `17 passed (17)` tests
+  - `VERDICT: PASS`
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `1.4s`, TypeScript in `2.4s`, generated 8/8 pages cleanly.
+- **Live Full-Stack Templates Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
+  - `GET /api/templates` (`200`, `7` built-in templates) → `POST /api/sessions` with `template_id` (`201`, `framework: "template"`) → `GET /api/sessions/{id}/messages` (`200`, template name & `3` steps) → `POST /api/templates` custom (`201`) → `DELETE` built-in (`403`) → `DELETE` custom (`200`) → `GET /chat/{id}` (`200`), followed by smoke-user cleanup.
