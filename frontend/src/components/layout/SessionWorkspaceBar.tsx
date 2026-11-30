@@ -15,8 +15,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ExportDialog } from "@/components/export/ExportDialog";
 import { useSession } from "@/hooks/useSession";
 import { cn } from "@/lib/utils";
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface SessionWorkspaceBarProps {
   sessionId: string;
@@ -42,6 +46,8 @@ export function SessionWorkspaceBar({
   const [isEditing, setIsEditing] = useState(false);
   const [draftTitle, setDraftTitle] = useState(displayTitle);
   const [isSaving, setIsSaving] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const canExport = UUID_REGEX.test(sessionId);
 
   const safeId = encodeURIComponent(sessionId);
 
@@ -192,14 +198,24 @@ export function SessionWorkspaceBar({
           type="button"
           variant="outline"
           size="sm"
-          disabled
-          title="Export activates in Phase 11"
-          className="h-7 rounded-[4px] border-border bg-[#18181b] text-xs text-muted-foreground"
+          disabled={!canExport}
+          onClick={() => setExportOpen(true)}
+          title={canExport ? "Export session (Markdown, PDF, JSON)" : "Start chatting to enable export"}
+          className="h-7 rounded-[4px] border-border bg-[#18181b] text-xs text-zinc-200 hover:border-[#8b5cf6]/50 hover:text-white disabled:text-muted-foreground"
         >
           <Download className="mr-1.5 size-3" />
           Export
         </Button>
       </div>
+
+      {canExport && (
+        <ExportDialog
+          open={exportOpen}
+          onOpenChange={setExportOpen}
+          sessionId={sessionId}
+          sessionTitle={displayTitle}
+        />
+      )}
     </div>
   );
 }

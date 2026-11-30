@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routers.auth import router as auth_router
 from app.routers.chat import router as chat_router
+from app.routers.export import router as export_router
 from app.routers.health import router as health_router
 from app.routers.ideas import router as ideas_router
 from app.routers.models import router as models_router
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["Content-Disposition"],
     )
 
     application.include_router(health_router)
@@ -51,6 +53,7 @@ def create_app() -> FastAPI:
     application.include_router(templates_router)
     application.include_router(chat_router)
     application.include_router(ideas_router)
+    application.include_router(export_router)
 
     @application.get("/", tags=["root"])
     def root() -> dict[str, str]:

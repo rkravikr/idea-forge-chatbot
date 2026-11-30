@@ -23,7 +23,7 @@
 | 8  | Idea Extraction & Cards         | Completed   | 2026-11-30 | `PASS` (72/72 backend + 25/25 frontend + build) |
 | 9  | Idea Refinement                 | Completed   | 2026-11-30 | `PASS` (75/75 backend + 28/28 frontend + build) |
 | 10 | Mind Map Visualization          | Completed   | 2026-11-30 | `PASS` (78/78 backend + 30/30 frontend + build) |
-| 11 | Export                          | Pending     | —          | —                    |
+| 11 | Export                          | Completed   | 2026-11-30 | `PASS` (80/80 backend + 33/33 frontend + build) |
 | 12 | Polish & QA                     | Pending     | —          | —                    |
 
 ---
@@ -706,3 +706,55 @@ Implemented interactive Mind Map visualization across FastAPI and Next.js: deter
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `1761ms`, TypeScript in `3.5s`, generated 8/8 pages cleanly.
 - **Live Full-Stack Phase 10 Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
   - Registered `smoke_phase10@example.com` (`201`) → `GET /api/sessions/{id}/mindmap` (`200`, `nodes=5`, `edges=4` with `idea-refinement` edge) → paid-model rejection (`400`) → live OpenRouter `POST /api/sessions/{id}/mindmap/ai` (`200` in `6.85s`, `method=ai`, `model=nvidia/nemotron-3.5-lightning:free`, `branches=2`) → `GET /mindmap/{id}` (`200`), followed by smoke-user cleanup (`deleted_users=1`).
+
+
+
+---
+
+## Phase 11 — Export (2026-11-30)
+
+### Summary
+Implemented full session export across FastAPI and Next.js supporting formatted Markdown (`.md`), structured JSON (`.json`), and clean vector PDF reports (`.pdf`): owner-scoped backend endpoints (`GET /api/export/{session_id}/markdown`, `/json`, `/pdf`) powered by `export_service.py` + `fpdf2==2.9.0` with Unicode-to-Latin-1 normalization, `Content-Disposition` filename exposure in CORS, and an interactive `ExportDialog` modal wired into the workspace `Export` button with format cards, transcript/archived toggles, live Markdown preview, clipboard copy, and authenticated Blob download.
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "compact",
+  "context_depth": "dependency",
+  "verification_depth": "impact",
+  "delegation": "none",
+  "reason_codes": ["multiple-files", "export-service", "binary-pdf", "new-dependency"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Backend Export Service & Endpoints (`backend/`)
+- `backend/pyproject.toml` *(modified)* — Added `"fpdf2>=2.8.0,<3.0.0"` dependency (`fpdf2==2.9.0`, `fonttools==4.69.1`, `pillow==13.0.0` installed into `.venv` via `uv`).
+- `backend/app/services/export_service.py` *(created)* — Implemented `ExportBundle`, `load_export_bundle()`, `build_export_filename()`, `_pdf_safe_text()`, `render_markdown_export()`, `render_json_export()`, and `render_pdf_export()` (`_SessionReportPDF` using `fpdf2.FPDF`), including grouped status sections (`Actionable`, `Refined`, `Raw`, optional `Archived`), parent-child lineage (`Derived from`), tags/priority annotations, and optional chat transcript.
+- `backend/app/routers/export.py` *(created)* & `backend/app/main.py` *(modified)* — Implemented and mounted `GET /api/export/{session_id}/markdown`, `/json`, and `/pdf` with `include_transcript` & `include_archived` query parameters, strict `get_owned_session()` authorization, and `expose_headers=["Content-Disposition"]` on `CORSMiddleware`.
+- `backend/tests/test_export.py` *(created)* — Added tests covering auth (`401`) & owner isolation (`404`) across all three export formats, parent-child lineage & status grouping in Markdown, transcript/archive flags in JSON, Unicode/emoji punctuation resilience, and `%PDF-` binary output validation.
+
+#### 2. Frontend Export Dialog & Download Client (`frontend/`)
+- `frontend/src/lib/api.ts` *(modified)* — Added `ExportFormat`, `ExportOptions`, `buildExportUrl()`, `parseContentDispositionFilename()`, `fetchExportPreviewMarkdown()`, and `downloadSessionExport()` performing credentialed Blob downloads.
+- `frontend/src/components/export/ExportDialog.tsx` *(created)* — Built interactive export modal with Markdown/PDF/JSON format cards, `includeTranscript` & `includeArchived` checkboxes, live Markdown preview pane (`ScrollArea`), `Copy Markdown` clipboard action, and format-aware download button.
+- `frontend/src/components/layout/SessionWorkspaceBar.tsx` *(modified)* — Activated the previously disabled `Export` button for persisted UUID sessions and mounted `<ExportDialog />`.
+- `frontend/src/lib/__tests__/export.test.ts` *(created)* — Added 3 tests verifying `buildExportUrl()`, `parseContentDispositionFilename()`, `fetchExportPreviewMarkdown()`, and `ApiError` propagation.
+
+### Technical Decisions & Issues Resolved
+1. **Server-Side Vector PDF Generation via `fpdf2`:** Implemented `GET /api/export/{id}/pdf` cleanly on the backend with pure-Python `fpdf2` + `_pdf_safe_text()` punctuation/Unicode normalization instead of relying solely on browser `html2pdf.js` / `html2canvas` (which frequently fails on Tailwind v4 `oklch()` styles), ensuring reliable downloads even for sessions containing emojis (`🚀`, `★`) and typographic dashes/arrows (`—`, `→`).
+2. **CORS Attachment Filename Exposure:** Exposed `Content-Disposition` via `CORSMiddleware` so client-side authenticated Blob downloads preserve sanitized `ideaforge-<title>.<ext>` filenames across `:3000` → `:3001`.
+
+### Verification Evidence (Executed After Final Edit)
+- **Backend Lint (`ruff check .`):** `All checks passed!` (exit code `0`)
+- **Backend Migrations (`alembic check`):** `No new upgrade operations detected.`
+- **Backend Gravitas Runner (`verify.py --lang python --cmd ".venv/Scripts/python.exe -m pytest -v"`):**
+  - `80 passed, 2 warnings in 10.46s` (2 new export tests + 78 prior tests)
+  - `VERDICT: PASS`
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (exit code `0`, 0 warnings)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):**
+  - `10 passed (10)` files, `33 passed (33)` tests (`VERDICT: PASS`)
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `1386ms`, TypeScript in `2.9s`, generated 8/8 pages cleanly.
+- **Live Full-Stack Phase 11 Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
+  - Registered `smoke_phase11@example.com` (`201`) → `GET /api/export/{id}/markdown` (`200`, `549B`) → `GET /api/export/{id}/json` (`200`, `ideas=2`) → `GET /api/export/{id}/pdf` (`200`, `1730B` `%PDF-` binary) → `GET /chat/{id}` (`200`), followed by smoke-user cleanup (`deleted_users=1`).

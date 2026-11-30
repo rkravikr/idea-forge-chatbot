@@ -355,6 +355,116 @@ export async function clusterMindMapWithAi(
   );
 }
 
+export type ExportFormat = "markdown" | "json" | "pdf";
+
+export interface ExportOptions {
+  includeTranscript?: boolean;
+  includeArchived?: boolean;
+}
+
+export function buildExportUrl(
+  sessionId: string,
+  format: ExportFormat,
+  options: ExportOptions = {}
+): string {
+  const params = new URLSearchParams();
+  params.set(
+    "include_transcript",
+    String(options.includeTranscript ?? true)
+  );
+  params.set("include_archived", String(options.includeArchived ?? false));
+  return buildApiUrl(
+    `/api/export/${encodeURIComponent(sessionId)}/${format}?${params.toString()}`
+  );
+}
+
+export function parseContentDispositionFilename(
+  headerValue: string | null,
+  fallback: string
+): string {
+  if (!headerValue) return fallback;
+  const quoted = /filename="([^"]+)"/i.exec(headerValue);
+  if (quoted?.[1]) return quoted[1];
+  const bare = /filename=([^;\s]+)/i.exec(headerValue);
+  if (bare?.[1]) return bare[1];
+  return fallback;
+}
+
+export async function fetchExportPreviewMarkdown(
+  sessionId: string,
+  options: ExportOptions = {}
+): Promise<string> {
+  const response = await fetch(
+    buildExportUrl(sessionId, "markdown", options),
+    {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    }
+  );
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    const detail =
+      payload && typeof payload === "object" && "detail" in payload
+        ? (payload as { detail: unknown }).detail
+        : payload;
+    throw new ApiError(
+      extractErrorMessage(detail, response.status),
+      response.status,
+      detail
+    );
+  }
+
+  return response.text();
+}
+
+export async function downloadSessionExport(
+  sessionId: string,
+  format: ExportFormat,
+  options: ExportOptions = {}
+): Promise<string> {
+  const response = await fetch(buildExportUrl(sessionId, format, options), {
+    method: "GET",
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    const detail =
+      payload && typeof payload === "object" && "detail" in payload
+        ? (payload as { detail: unknown }).detail
+        : payload;
+    throw new ApiError(
+      extractErrorMessage(detail, response.status),
+      response.status,
+      detail
+    );
+  }
+
+  const ext = format === "markdown" ? "md" : format;
+  const filename = parseContentDispositionFilename(
+    response.headers.get("content-disposition"),
+    `ideaforge-export.${ext}`
+  );
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+
+  return filename;
+}
+
 export interface ParsedSseEvent {
   event: string;
   data: unknown;
