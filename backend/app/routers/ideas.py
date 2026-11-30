@@ -18,7 +18,12 @@ from app.schemas.idea import (
     IdeaPublic,
     IdeaUpdate,
 )
-from app.services.ai_service import PaidModelBlockedError
+from app.schemas.mindmap import MindMapGenerateRequest, MindMapResponse
+from app.services.ai_service import (
+    AIConfigurationError,
+    AIUpstreamError,
+    PaidModelBlockedError,
+)
 from app.services.idea_service import (
     create_session_idea,
     delete_user_idea,
@@ -27,6 +32,7 @@ from app.services.idea_service import (
     list_session_ideas,
     update_user_idea,
 )
+from app.services.mindmap_service import generate_ai_mindmap, get_session_mindmap
 from app.utils.dependencies import get_current_user
 
 router = APIRouter(tags=["ideas"])
@@ -133,3 +139,53 @@ def delete_idea(
     idea = get_owned_idea(db, idea_id=idea_id, user_id=current_user.id)
     delete_user_idea(db, idea=idea)
     return MessageResponse(detail="Idea deleted")
+
+
+@router.get("/api/sessions/{session_id}/mindmap", response_model=MindMapResponse)
+def get_mindmap(
+    session_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    include_archived: bool = False,
+) -> MindMapResponse:
+    """Return structured nodes, edges, and branches for a session's mind map."""
+    return get_session_mindmap(
+        db,
+        session_id=session_id,
+        user_id=current_user.id,
+        include_archived=include_archived,
+    )
+
+
+@router.post("/api/sessions/{session_id}/mindmap/ai", response_model=MindMapResponse)
+async def cluster_mindmap_with_ai(
+    session_id: uuid.UUID,
+    payload: MindMapGenerateRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> MindMapResponse:
+    """Use a verified free OpenRouter model to cluster session ideas into branches."""
+    try:
+        return await generate_ai_mindmap(
+            db,
+            session_id=session_id,
+            user_id=current_user.id,
+            model=payload.model,
+            include_archived=payload.include_archived,
+        )
+    except PaidModelBlockedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except AIConfigurationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except AIUpstreamError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+

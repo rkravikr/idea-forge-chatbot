@@ -16,6 +16,7 @@ import type {
   IdeaUpdatePayload,
   LoginPayload,
   MessageResponse,
+  MindMapResponse,
   ModelsListResponse,
   OpenRouterStatusResponse,
   RegisterPayload,
@@ -325,6 +326,33 @@ export async function refineIdeas(
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function getSessionMindMap(
+  sessionId: string,
+  includeArchived = false
+): Promise<MindMapResponse> {
+  const query = includeArchived ? "?include_archived=true" : "";
+  return apiFetch<MindMapResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/mindmap${query}`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+}
+
+export async function clusterMindMapWithAi(
+  sessionId: string,
+  payload: { model?: string | null; include_archived?: boolean } = {}
+): Promise<MindMapResponse> {
+  return apiFetch<MindMapResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/mindmap/ai`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
 }
 
 export interface ParsedSseEvent {

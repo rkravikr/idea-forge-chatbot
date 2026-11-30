@@ -242,3 +242,50 @@ export interface ChatRefineResponse {
   refined_idea: Idea | null;
   parent_idea_ids: string[];
 }
+
+export interface MindMapNodeData {
+  kind: "topic" | "branch" | "idea";
+  label: string;
+  description: string | null;
+  category: string | null;
+  status: IdeaStatus | null;
+  priority: number | null;
+  tags: string[];
+  idea_id: string | null;
+  parent_idea_id: string | null;
+  child_count: number;
+  idea_count: number;
+}
+
+export interface MindMapNodeItem {
+  id: string;
+  type: "topicNode" | "branchNode" | "ideaNode";
+  position: { x: number; y: number };
+  data: MindMapNodeData;
+}
+
+export interface MindMapEdgeItem {
+  id: string;
+  source: string;
+  target: string;
+  kind: "topic-branch" | "branch-idea" | "idea-refinement";
+  animated: boolean;
+}
+
+export interface MindMapBranch {
+  id: string;
+  label: string;
+  ideas: Idea[];
+}
+
+export interface MindMapResponse {
+  session_id: string;
+  topic: string;
+  framework: FrameworkType;
+  total_ideas: number;
+  method: "structured" | "ai";
+  model: string | null;
+  branches: MindMapBranch[];
+  nodes: MindMapNodeItem[];
+  edges: MindMapEdgeItem[];
+}

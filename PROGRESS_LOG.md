@@ -22,7 +22,7 @@
 | 7  | Frameworks (SCAMPER + Six Hats) | Completed   | 2026-11-30 | `PASS` (67/67 backend + 22/22 frontend + build) |
 | 8  | Idea Extraction & Cards         | Completed   | 2026-11-30 | `PASS` (72/72 backend + 25/25 frontend + build) |
 | 9  | Idea Refinement                 | Completed   | 2026-11-30 | `PASS` (75/75 backend + 28/28 frontend + build) |
-| 10 | Mind Map Visualization          | Pending     | —          | —                    |
+| 10 | Mind Map Visualization          | Completed   | 2026-11-30 | `PASS` (78/78 backend + 30/30 frontend + build) |
 | 11 | Export                          | Pending     | —          | —                    |
 | 12 | Polish & QA                     | Pending     | —          | —                    |
 
@@ -652,3 +652,57 @@ Implemented AI-assisted idea refinement actions (`Expand`, `Combine`, `Challenge
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `2.4s`, TypeScript in `3.5s`, generated 8/8 pages cleanly.
 - **Live Full-Stack Phase 9 Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
   - Registered `smoke_phase9@example.com` (`201`) → paid-model rejection (`400`) → live OpenRouter `expand` (`200` in `20.77s`, `nvidia/nemotron-3.5-lightning:free`, linked child `"Apartment Roof Smart Pre-Drain"`) → live OpenRouter `combine` (`200` in `9.56s`, `nvidia/nemotron-3.5-lightning:free`, hybrid `"Sponge-Irrigation Mesh"`) → `msgs=4`, `ideas=4`, `GET /ideas/{id}` (`200`), followed by smoke-user cleanup (`deleted_users=1`).
+
+
+
+---
+
+## Phase 10 — Mind Map Visualization (2026-11-30)
+
+### Summary
+Implemented interactive Mind Map visualization across FastAPI and Next.js: deterministic hierarchical graph assembly preserving Phase 9 parent-child refinement edges (`GET /api/sessions/{session_id}/mindmap`), free-only OpenRouter thematic clustering (`POST /api/sessions/{session_id}/mindmap/ai`), and an interactive dark-themed `@xyflow/react` v13 canvas (`MindMapView`, custom `TopicNode` / `BranchNode` / `IdeaNode`, client-side Tree vs Radial auto-layout engine, MiniMap, Controls, Fit View, archive toggle, and a live Node Details inspector supporting inline priority/status updates) at `/mindmap/[sessionId]`.
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "compact",
+  "context_depth": "dependency",
+  "verification_depth": "impact",
+  "delegation": "none",
+  "reason_codes": ["multiple-files", "mindmap-graph", "react-flow-ui", "new-dependency"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Backend Mind Map Graph & AI Clustering (`backend/`)
+- `backend/app/schemas/mindmap.py` *(created)* & `backend/app/schemas/__init__.py` *(modified)* — Defined `MindMapNodeData`, `MindMapNode`, `MindMapEdge`, `MindMapBranch`, `MindMapGenerateRequest`, and `MindMapResponse`.
+- `backend/app/prompts/mindmap.py` *(created)* — Added `build_mindmap_clustering_messages()` prompting free models to emit strict `{ "topic": ..., "branches": [{"label": ..., "idea_ids": [...]}] }` JSON clusters.
+- `backend/app/services/mindmap_service.py` *(created)* — Implemented `build_mindmap_from_ideas()` with collision-free subtree span spacing, recursive child-refinement tree placement (`parent_idea_id`), cycle protection, `get_session_mindmap()`, and `generate_ai_mindmap()` enforcing `validate_session_model_choice()` and persisting clustered branch labels onto owned `Idea.category` rows.
+- `backend/app/routers/ideas.py` *(modified)* — Mounted `GET /api/sessions/{session_id}/mindmap` (with `include_archived` query support) and `POST /api/sessions/{session_id}/mindmap/ai` (mapping `PaidModelBlockedError` → `400`, `AIConfigurationError` → `503`, `AIUpstreamError` → `502`).
+- `backend/tests/test_mindmap.py` *(created)* — Added 3 tests verifying auth (`401`) & owner isolation (`404`), empty-session topic node, parent-child horizontal depth placement & `idea-refinement` edge generation, `include_archived` toggling, paid-model blocking (`400`), and mocked AI branch clustering persistence.
+
+#### 2. Frontend React Flow Canvas & Auto-Layout (`frontend/`)
+- `frontend/package.json` & `frontend/package-lock.json` *(modified)* — Installed `@xyflow/react` `^13.0.3` (React 19 compatible, 0 vulnerabilities).
+- `frontend/src/types/index.ts` *(modified)* & `frontend/src/lib/api.ts` *(modified)* — Added Mind Map graph TypeScript interfaces plus `getSessionMindMap()` and `clusterMindMapWithAi()`.
+- `frontend/src/lib/mindmapLayout.ts` *(created)* — Implemented pure `buildFlowElements()` supporting both `"tree"` (server-computed horizontal subtree layout) and `"radial"` (weighted 360-degree polar orbit coordinates around the central topic).
+- `frontend/src/components/mindmap/MindMapNodes.tsx` *(created)* & `frontend/src/components/mindmap/MindMapView.tsx` *(created)* — Built studio-dark custom React Flow nodes (`TopicNode`, `BranchNode`, color-coded `IdeaNode` by status with priority badge and child branch count), `<ReactFlow forceColorMode="dark">` with dotted `<Background>`, `<Controls>`, color-coded `<MiniMap>`, toolbar (`Tree`/`Radial`, `Fit View`, `Archived`, `Refresh`, `AI Organize`), and interactive right-hand Node Details drawer with live status & 1–5 priority editing.
+- `frontend/src/app/(dashboard)/mindmap/[sessionId]/page.tsx` *(modified)* — Replaced the Phase 2 placeholder shell with `<MindMapView sessionId={sessionId} />`.
+- `frontend/src/lib/__tests__/mindmap.test.ts` *(created)* — Added 2 tests verifying API calls (`getSessionMindMap`, `clusterMindMapWithAi`) and `"tree"` / `"radial"` layout geometry.
+
+### Technical Decisions & Issues Resolved
+1. **Verified `@xyflow/react` v13 API Compatibility:** Inspected `node_modules/@xyflow/react/dist/index.d.ts` before authoring components, catching the v13 `forceColorMode="dark"` prop naming and `NodeProps<MindMapFlowNode>` generic typing upfront so TypeScript compiled cleanly on the first run.
+2. **Instant Client-Side Tree/Radial Switching:** Kept `layoutMode` decoupled from `useEffect` fetch dependencies via `layoutModeRef` so toggling between horizontal Tree and Radial layouts re-computes coordinates in-memory without redundant API calls.
+
+### Verification Evidence (Executed After Final Edit)
+- **Backend Lint & Migrations:** `ruff check .` (`All checks passed!`) and `alembic check` (`No new upgrade operations detected.`)
+- **Backend Gravitas Runner (`verify.py --lang python --cmd ".venv/Scripts/python.exe -m pytest -v"`):**
+  - `78 passed, 2 warnings in 10.02s` (3 new mindmap tests + 75 prior tests)
+  - `VERDICT: PASS`
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (exit code `0`, 0 warnings)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):**
+  - `9 passed (9)` files, `30 passed (30)` tests (`VERDICT: PASS`)
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `1761ms`, TypeScript in `3.5s`, generated 8/8 pages cleanly.
+- **Live Full-Stack Phase 10 Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
+  - Registered `smoke_phase10@example.com` (`201`) → `GET /api/sessions/{id}/mindmap` (`200`, `nodes=5`, `edges=4` with `idea-refinement` edge) → paid-model rejection (`400`) → live OpenRouter `POST /api/sessions/{id}/mindmap/ai` (`200` in `6.85s`, `method=ai`, `model=nvidia/nemotron-3.5-lightning:free`, `branches=2`) → `GET /mindmap/{id}` (`200`), followed by smoke-user cleanup (`deleted_users=1`).

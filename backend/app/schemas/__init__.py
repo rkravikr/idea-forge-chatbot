@@ -24,6 +24,14 @@ from app.schemas.idea import (
     IdeaPublic,
     IdeaUpdate,
 )
+from app.schemas.mindmap import (
+    MindMapBranch,
+    MindMapEdge,
+    MindMapGenerateRequest,
+    MindMapNode,
+    MindMapNodeData,
+    MindMapResponse,
+)
 from app.schemas.model import (
     FreeModelInfo,
     ModelsListResponse,
@@ -77,6 +85,12 @@ __all__ = [
     "IdeaExtractResponse",
     "ChatRefineRequest",
     "ChatRefineResponse",
+    "MindMapNodeData",
+    "MindMapNode",
+    "MindMapEdge",
+    "MindMapBranch",
+    "MindMapGenerateRequest",
+    "MindMapResponse",
     "TemplateStepSchema",
     "TemplateCreate",
     "TemplatePublic",
