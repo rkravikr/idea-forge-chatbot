@@ -122,8 +122,8 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
   }
 
   return (
-    <div className="flex h-full flex-col bg-[#111114] text-sidebar-foreground">
-      <div className="p-3">
+    <div className="flex h-full min-h-0 flex-col bg-[#111114] text-sidebar-foreground">
+      <div className="shrink-0 p-3">
         <Button
           type="button"
           onClick={() => void handleNewSession()}
@@ -134,8 +134,8 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
         </Button>
       </div>
 
-      <ScrollArea className="flex-1 px-3 pb-4">
-        <div className="space-y-5">
+      <ScrollArea className="min-h-0 flex-1 overflow-hidden">
+        <div className="space-y-4 px-3 pb-8">
           {/* Primary Workspace Navigation */}
           <section className="space-y-1">
             <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -199,7 +199,7 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
               </button>
             </div>
             <div className="space-y-0.5">
-              {templates.slice(0, 7).map((template) => (
+              {templates.slice(0, 5).map((template) => (
                 <button
                   key={template.id}
                   type="button"
@@ -261,7 +261,7 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
 
 export function Sidebar() {
   return (
-    <aside className="hidden w-[260px] shrink-0 border-r border-border lg:block">
+    <aside className="hidden h-full min-h-0 w-[260px] shrink-0 overflow-hidden border-r border-border lg:block">
       <SidebarContent />
     </aside>
   );

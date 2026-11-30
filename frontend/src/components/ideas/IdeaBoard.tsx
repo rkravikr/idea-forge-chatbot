@@ -208,14 +208,17 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
     : "Session";
 
   return (
-    <div className="flex flex-1 flex-col">
-      <SessionWorkspaceBar
-        sessionId={sessionId}
-        title={sessionMeta?.title ?? "Idea Board"}
-        frameworkLabel={frameworkLabel}
-      />
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="shrink-0">
+        <SessionWorkspaceBar
+          sessionId={sessionId}
+          title={sessionMeta?.title ?? "Idea Board"}
+          frameworkLabel={frameworkLabel}
+        />
+      </div>
 
-      <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
         {/* Header & Primary Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
@@ -537,6 +540,7 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
         onActionChange={setRefineAction}
         onSubmit={refineSelectedIdeas}
       />
+      </div>
     </div>
   );
 }

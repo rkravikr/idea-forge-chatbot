@@ -65,37 +65,37 @@ export function DashboardShell({ children }: DashboardShellProps) {
     <ModelProvider>
       <SessionProvider>
         <TemplateProvider>
-          <div className="flex min-h-screen flex-col bg-background text-foreground">
-        <Header
-          onOpenMobileSidebar={() => setMobileOpen(true)}
-          onOpenCommandPalette={() => setCommandOpen(true)}
-        />
+          <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+            <Header
+              onOpenMobileSidebar={() => setMobileOpen(true)}
+              onOpenCommandPalette={() => setCommandOpen(true)}
+            />
 
-        <div className="flex flex-1 overflow-hidden">
-          <Sidebar />
+            <div className="flex min-h-0 flex-1 overflow-hidden">
+              <Sidebar />
 
-          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetContent
-              side="left"
-              className="w-[260px] border-r border-border bg-[#111114] p-0"
-            >
-              <SheetHeader className="sr-only">
-                <SheetTitle>{APP_NAME} Navigation</SheetTitle>
-              </SheetHeader>
-              <SidebarContent onNavigate={() => setMobileOpen(false)} />
-            </SheetContent>
-          </Sheet>
+              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                <SheetContent
+                  side="left"
+                  className="w-[260px] border-r border-border bg-[#111114] p-0"
+                >
+                  <SheetHeader className="sr-only">
+                    <SheetTitle>{APP_NAME} Navigation</SheetTitle>
+                  </SheetHeader>
+                  <SidebarContent onNavigate={() => setMobileOpen(false)} />
+                </SheetContent>
+              </Sheet>
 
-          <motion.main
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="flex min-w-0 flex-1 flex-col studio-header-wash"
-          >
-            {children}
-          </motion.main>
-        </div>
-      </div>
+              <motion.main
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+                className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto studio-header-wash"
+              >
+                {children}
+              </motion.main>
+            </div>
+          </div>
           <TemplatePicker />
           <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
         </TemplateProvider>

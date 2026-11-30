@@ -79,8 +79,8 @@ export function ChatArea({
 
   if (messages.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-8 p-4 pt-8 sm:p-8">
-        <div className="space-y-3">
+      <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col justify-center space-y-6 px-4 py-6 sm:px-6">
+        <div className="space-y-2.5">
           <div className="inline-flex items-center gap-2 rounded-[4px] border border-[#8b5cf6]/35 bg-[#8b5cf6]/10 px-2.5 py-1 text-xs text-[#a78bfa]">
             <Sparkles className="size-3.5" />
             <span>{APP_NAME} · Free-Only OpenRouter Brainstorming</span>
@@ -126,7 +126,7 @@ export function ChatArea({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Card className="rounded-[4px] border-border bg-[#141417]">
+          <Card className="flex h-full flex-col justify-between rounded-[4px] border-border bg-[#141417]">
             <CardHeader className="p-4 pb-2">
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-zinc-300">
                 <span className="flex items-center gap-2">
@@ -144,7 +144,7 @@ export function ChatArea({
                 </span>
               </div>
             </CardHeader>
-            <CardContent className="flex flex-wrap gap-1.5 p-4 pt-1">
+            <CardContent className="grid grid-cols-2 gap-1.5 p-4 pt-1">
               {FRAMEWORK_ITEMS.map((fw) => {
                 const selected = activeMode === fw.id;
                 return (
@@ -154,7 +154,7 @@ export function ChatArea({
                     onClick={() => onSelectMode?.(fw.id)}
                     title={fw.description}
                     className={cn(
-                      "rounded-[4px] border px-2.5 py-1 text-[11px] transition-colors",
+                      "rounded-[4px] border px-2.5 py-1.5 text-left text-[11px] transition-colors",
                       selected
                         ? "border-[#8b5cf6]/55 bg-[#8b5cf6]/20 font-medium text-foreground shadow-[0_0_10px_rgba(139,92,246,0.18)]"
                         : "border-border bg-[#1c1c1f] text-zinc-300 hover:border-[#8b5cf6]/35 hover:text-white"
@@ -168,7 +168,7 @@ export function ChatArea({
           </Card>
 
           {onOpenTemplates && (
-            <Card className="rounded-[4px] border-border bg-[#141417]">
+            <Card className="flex h-full flex-col justify-between rounded-[4px] border-border bg-[#141417]">
               <CardHeader className="p-4 pb-2">
                 <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
                   <Layers className="size-3.5 text-[#a78bfa]" />
@@ -176,7 +176,7 @@ export function ChatArea({
                 </div>
               </CardHeader>
               <CardContent className="flex items-center justify-between gap-3 p-4 pt-1">
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs leading-relaxed text-muted-foreground">
                   Choose from 7 built-in presets or build your own custom template.
                 </span>
                 <Button
@@ -184,7 +184,7 @@ export function ChatArea({
                   size="sm"
                   variant="outline"
                   onClick={onOpenTemplates}
-                  className="h-7 shrink-0 rounded-[4px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 text-xs text-[#a78bfa] hover:bg-[#8b5cf6]/20"
+                  className="h-8 shrink-0 rounded-[4px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-3 text-xs text-[#a78bfa] hover:bg-[#8b5cf6]/20"
                 >
                   Browse Templates
                 </Button>
@@ -197,7 +197,7 @@ export function ChatArea({
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 p-4 sm:p-6">
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-6 sm:px-6">
       {messages.map((msg, index) => {
         const isLastAssistant =
           isStreaming &&

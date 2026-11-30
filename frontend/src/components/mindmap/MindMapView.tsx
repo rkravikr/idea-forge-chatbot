@@ -210,7 +210,7 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
     : "Mind Map";
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       <SessionWorkspaceBar
         sessionId={sessionId}
         title={mindmap?.topic ?? "Mind Map"}
@@ -361,7 +361,7 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
       )}
 
       {/* Main Canvas + Inspector */}
-      <div className="relative flex min-h-[540px] flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {!isValidSession ? (
           <div className="m-6 flex flex-1 flex-col items-center justify-center rounded-[4px] border border-dashed border-border bg-[#111114] p-8 text-center">
             <Network className="mb-2 size-6 text-[#a78bfa]" />

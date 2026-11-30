@@ -155,9 +155,9 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
             : "Freeform";
 
   return (
-    <div className="flex flex-1 flex-col justify-between">
-      <div className="flex flex-1 flex-col">
-        {activeSessionId && (
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+      {activeSessionId && (
+        <div className="shrink-0">
           <SessionWorkspaceBar
             sessionId={activeSessionId}
             title={sessionTitle ?? "Brainstorming Session"}
@@ -187,9 +187,11 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
               </button>
             }
           />
-        )}
+        </div>
+      )}
 
-        {framework === "scamper" && (
+      {framework === "scamper" && (
+        <div className="shrink-0">
           <ScamperGuide
             activeKey={scamperStep}
             isStreaming={isStreaming}
@@ -201,9 +203,11 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
               )
             }
           />
-        )}
+        </div>
+      )}
 
-        {framework === "sixhats" && (
+      {framework === "sixhats" && (
+        <div className="shrink-0">
           <SixHatsGuide
             activeHatId={thinkingHat}
             isStreaming={isStreaming}
@@ -215,32 +219,34 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
               )
             }
           />
-        )}
+        </div>
+      )}
 
-        {framework === "freeform" && activeMode === "shower" && (
-          <div className="border-b border-border bg-[#141418]/90 px-4 py-2 sm:px-6">
-            <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2 text-zinc-200">
-                <Flame className="size-3.5 text-amber-400" />
-                <span className="font-medium">Idea Shower Mode</span>
-                <span className="hidden sm:inline text-muted-foreground">
-                  — Rapid, unfiltered burst ideation
-                </span>
-              </div>
-              <Badge
-                variant="outline"
-                className="h-4 rounded-[2px] border-amber-500/40 bg-amber-500/10 px-1.5 font-mono text-[10px] text-amber-300"
-              >
-                Temp 1.0
-              </Badge>
+      {framework === "freeform" && activeMode === "shower" && (
+        <div className="shrink-0 border-b border-border bg-[#141418]/90 px-4 py-2 sm:px-6">
+          <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-zinc-200">
+              <Flame className="size-3.5 text-amber-400" />
+              <span className="font-medium">Idea Shower Mode</span>
+              <span className="hidden sm:inline text-muted-foreground">
+                — Rapid, unfiltered burst ideation
+              </span>
             </div>
+            <Badge
+              variant="outline"
+              className="h-4 rounded-[2px] border-amber-500/40 bg-amber-500/10 px-1.5 font-mono text-[10px] text-amber-300"
+            >
+              Temp 1.0
+            </Badge>
           </div>
-        )}
+        </div>
+      )}
 
-        {framework === "template" &&
-          templateName &&
-          templateSteps &&
-          templateSteps.length > 0 && (
+      {framework === "template" &&
+        templateName &&
+        templateSteps &&
+        templateSteps.length > 0 && (
+          <div className="shrink-0">
             <TemplateStepsGuide
               templateName={templateName}
               steps={templateSteps}
@@ -254,37 +260,37 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
                 )
               }
             />
-          )}
+          </div>
+        )}
 
-        <div className="flex-1 overflow-y-auto">
-          <ChatArea
-            messages={messages}
-            isLoadingHistory={isLoadingHistory}
-            isStreaming={isStreaming}
-            activeMode={currentModeValue}
-            templateName={templateName}
-            canExtract={Boolean(activeSessionId)}
-            extractingMessageId={extractingMessageId}
-            extractedMessageStatus={extractedMessageStatus}
-            sessionIdeasHref={
-              activeSessionId
-                ? `/ideas/${encodeURIComponent(activeSessionId)}`
-                : null
+      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        <ChatArea
+          messages={messages}
+          isLoadingHistory={isLoadingHistory}
+          isStreaming={isStreaming}
+          activeMode={currentModeValue}
+          templateName={templateName}
+          canExtract={Boolean(activeSessionId)}
+          extractingMessageId={extractingMessageId}
+          extractedMessageStatus={extractedMessageStatus}
+          sessionIdeasHref={
+            activeSessionId
+              ? `/ideas/${encodeURIComponent(activeSessionId)}`
+              : null
+          }
+          onExtractMessageIdeas={(messageId) => {
+            if (activeSessionId) {
+              void runMessageExtraction(activeSessionId, messageId);
             }
-            onExtractMessageIdeas={(messageId) => {
-              if (activeSessionId) {
-                void runMessageExtraction(activeSessionId, messageId);
-              }
-            }}
-            onSelectStarter={(prompt) => void handleSend(prompt)}
-            onSelectMode={(mode) => void handleModeChange(mode)}
-            onOpenTemplates={() => setPickerOpen(true)}
-          />
-        </div>
+          }}
+          onSelectStarter={(prompt) => void handleSend(prompt)}
+          onSelectMode={(mode) => void handleModeChange(mode)}
+          onOpenTemplates={() => setPickerOpen(true)}
+        />
       </div>
 
-      <div className="border-t border-border bg-[#09090b]/90 p-4">
-        <div className="mx-auto max-w-4xl space-y-2.5">
+      <div className="shrink-0 border-t border-border bg-[#09090b]/95 px-4 py-3 backdrop-blur-md sm:px-6">
+        <div className="mx-auto w-full max-w-4xl space-y-2.5">
           {error && (
             <div
               role="alert"

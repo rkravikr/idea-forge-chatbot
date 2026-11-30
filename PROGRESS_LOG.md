@@ -805,3 +805,31 @@ Completed final polish, keyboard-first ergonomics, error resilience, cross-cutti
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `1859ms`, TypeScript in `2.0s`, generated 8/8 routes cleanly.
 - **Full 12-Phase Live E2E Smoke Suite (Uvicorn `:3001` + Next.js `:3000` + Live OpenRouter):**
   - Registered `qa_final@example.com` (`201`) → `free_only_enforced=True`, `templates>=7`, paid model rejected (`400`) → live SCAMPER SSE stream (`nvidia/nemotron-3-ultra-550b-a55b:free`) → extracted `2` ideas → `expand` refinement (`nvidia/nemotron-3.5-lightning:free`, linked `parent_idea_id`) → Mind Map graph (`5` nodes with `idea-refinement` edge) → exported `.md`, `.json`, and `.pdf` (`5222B`) → verified `7/7` Next.js routes returned `200` and unknown path returned `404`, followed by database cleanup (`deleted_users=1`).
+
+
+
+---
+
+## Post-Phase 12 UI Hotfix — Locked Viewport, Fixed Sidebar & Sticky Chat Composer (2026-11-30)
+
+### Summary
+Resolved viewport height overflow, sidebar/composer scroll detachment, and horizontal card/composer alignment issues reported after reviewing the live `/chat` view:
+- Locked `DashboardShell` to `h-dvh overflow-hidden` with `min-h-0` inner flex constraints so the top `Header` and left `Sidebar` remain fixed inside the viewport and `Sidebar` scrolls strictly inside its internal `ScrollArea`.
+- Refactored `ChatWorkspace` to a strict `h-full min-h-0 overflow-hidden` flex column keeping `SessionWorkspaceBar` + framework guides pinned at top, `ChatInput` permanently docked/sticky at bottom (`shrink-0`), and only `ChatArea` scrolling independently with `[scrollbar-gutter:stable]`.
+- Standardized horizontal padding (`max-w-4xl px-4 sm:px-6`) across welcome view, streamed messages, and composer input, centered the empty welcome view cleanly inside remaining height, converted the 4 Thinking Mode chips into a balanced `2x2` grid with matched card heights, applied independent scroll containers to `IdeaBoard` and `MindMapView`, and styled subtle dark 6px scrollbars in `globals.css`.
+
+### Files Modified
+- `frontend/src/components/layout/DashboardShell.tsx`
+- `frontend/src/components/sidebar/Sidebar.tsx`
+- `frontend/src/components/chat/ChatWorkspace.tsx`
+- `frontend/src/components/chat/ChatArea.tsx`
+- `frontend/src/components/ideas/IdeaBoard.tsx`
+- `frontend/src/components/mindmap/MindMapView.tsx`
+- `frontend/src/app/globals.css`
+
+### Verification Evidence (After Final Edit)
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (exit code `0`, 0 warnings)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` files, `36 passed (36)` tests (`VERDICT: PASS`)
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `838ms`, TypeScript in `1885ms`, generated 8/8 routes cleanly.
+- **Note on Live Browser Inspection:** Attempted automated Chrome verification via the `browser` subagent, which could not connect because Chrome DevTools remote debugging was not active in the user's running browser session (`DevToolsActivePort` not found). All static typechecks, lint, unit tests, and production builds passed cleanly.
