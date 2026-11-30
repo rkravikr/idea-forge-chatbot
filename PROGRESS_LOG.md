@@ -904,3 +904,18 @@ Inspecting the live CSS chunk served by the previously running Next.js 16 Turbop
 - **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` test files, `36 passed (36)` tests (`VERDICT: PASS`)
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `3.7s`, TypeScript in `3.3s`, generated `8/8` routes cleanly (`exit code 0`).
 - **Live Browser Subagent Note:** Attempted live Chrome verification via `browser` subagent, which could not attach because `DevToolsActivePort` remote debugging is disabled in Chrome. Direct inspection of the live `http://localhost:3000/` CSS chunk verified `HAS_f8f6f2=True`, `HAS_b86843=True`, `HAS_0c0c0b=True`, and `HAS_OLD_8b5cf6=False`.
+
+---
+
+## Post-Phase 12 Typography & Font Scale Upgrade — Newsreader + Plus Jakarta Sans (2026-12-01)
+
+### Root Cause & Changes
+- **Fixed Global Root Scaling (`frontend/src/app/globals.css`):** Changed `html { font-size: 14px; }` to `font-size: 16px;` so all Tailwind `rem`-based text sizes (`text-xs`, `text-sm`, `text-base`, `text-3xl`, `text-5xl`) render at full legible proportions instead of being scaled down 12.5%.
+- **Upgraded Font Pairing (`frontend/src/app/layout.tsx`, `globals.css`):** Replaced narrow single-weight `Instrument Serif` + `Geist` with **Newsreader** (`400`, `500`, `600`, normal + italic) for expressive calm-editorial display headings paired with **Plus Jakarta Sans** (`400`, `500`, `600`, `700`) for clean open UI readability and **Geist Mono** for technical labels/chips.
+- **Refined Typographic Hierarchy:** Scaled headings, subtitles, form fields, card prose, and navigation labels across `LandingPage.tsx`, `AuthCardForm.tsx`, `(auth)/layout.tsx`, `Header.tsx`, `ChatArea.tsx`, `ChatInput.tsx`, `MessageBubble.tsx`, `Sidebar.tsx`, and `SessionItem.tsx`.
+
+### Verification Evidence (After Final Edit)
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (`tsc --noEmit`, exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (`eslint`, exit code `0`)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` test files, `36 passed (36)` tests (`VERDICT: PASS`)
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `4.2s`, TypeScript in `3.7s`, generated `8/8` routes cleanly (`exit code 0`).

@@ -38,7 +38,7 @@ export function Header({
           <span className="flex size-7 items-center justify-center rounded-lg border border-border bg-card shadow-xs transition-colors group-hover:border-[var(--editorial-accent-border)]">
             <span className="size-2.5 rotate-45 rounded-[2px] bg-foreground transition-colors group-hover:bg-[var(--editorial-accent)]" />
           </span>
-          <span className="font-serif text-lg tracking-tight text-foreground">
+          <span className="font-serif text-xl font-medium tracking-tight text-foreground">
             {APP_NAME}
           </span>
         </Link>

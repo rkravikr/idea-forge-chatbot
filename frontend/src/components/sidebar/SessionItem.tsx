@@ -148,7 +148,7 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
     <>
       <div
         className={cn(
-          "group flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition-colors",
+          "group flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors",
           isActive
             ? "bg-card font-medium text-foreground shadow-2xs ring-1 ring-border"
             : "text-muted-foreground hover:bg-sidebar-accent/75 hover:text-foreground"

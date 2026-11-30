@@ -106,19 +106,19 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
       <CardHeader className="space-y-4 border-b border-border/75 pb-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg border border-border bg-[var(--editorial-accent-soft)]">
-              <Sparkles className="size-3.5 text-[var(--editorial-accent)]" />
+            <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-[var(--editorial-accent-soft)]">
+              <Sparkles className="size-4 text-[var(--editorial-accent)]" />
             </span>
-            <span className="font-serif text-base tracking-tight text-foreground">
+            <span className="font-serif text-lg font-medium tracking-tight text-foreground">
               {APP_NAME}
             </span>
           </div>
 
-          <div className="inline-flex rounded-full border border-border bg-secondary/75 p-0.5 text-[11px]">
+          <div className="inline-flex rounded-full border border-border bg-secondary/75 p-0.5 text-xs">
             <Link
               href={`/login${switchSuffix}`}
               className={cn(
-                "rounded-full px-3 py-1 font-medium transition-colors",
+                "rounded-full px-3.5 py-1 font-medium transition-colors",
                 !isRegister
                   ? "bg-card text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
@@ -129,7 +129,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
             <Link
               href={`/register${switchSuffix}`}
               className={cn(
-                "rounded-full px-3 py-1 font-medium transition-colors",
+                "rounded-full px-3.5 py-1 font-medium transition-colors",
                 isRegister
                   ? "bg-card text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
@@ -141,24 +141,24 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
         </div>
 
         <div>
-          <CardTitle className="font-serif text-3xl font-normal tracking-tight text-foreground">
+          <CardTitle className="font-serif text-3xl font-medium tracking-tight text-foreground">
             {isRegister ? (
               <>
                 Begin with clean slate{" "}
-                <span className="italic text-[var(--editorial-accent)]">
+                <span className="italic font-normal text-[var(--editorial-accent)]">
                   clarity.
                 </span>
               </>
             ) : (
               <>
                 Welcome back to your{" "}
-                <span className="italic text-[var(--editorial-accent)]">
+                <span className="italic font-normal text-[var(--editorial-accent)]">
                   canvas.
                 </span>
               </>
             )}
           </CardTitle>
-          <CardDescription className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+          <CardDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {pendingPrompt
               ? "Authenticate to immediately open your concept inside the studio."
               : isRegister
@@ -173,9 +173,9 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3 py-2.5 text-xs text-red-600 dark:text-red-300"
+              className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-300"
             >
-              <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-500 dark:text-red-400" />
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-500 dark:text-red-400" />
               <span>{error}</span>
             </div>
           )}
@@ -184,7 +184,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
             <div className="space-y-1.5">
               <label
                 htmlFor="name"
-                className="text-xs font-medium text-foreground/85"
+                className="text-sm font-medium text-foreground/90"
               >
                 Name
               </label>
@@ -198,7 +198,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ada Lovelace"
                 disabled={isSubmitting}
-                className="h-10 rounded-xl border-border bg-background text-xs glow-violet"
+                className="h-11 rounded-xl border-border bg-background text-sm glow-violet"
               />
             </div>
           )}
@@ -206,7 +206,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
           <div className="space-y-1.5">
             <label
               htmlFor="email"
-              className="text-xs font-medium text-foreground/85"
+              className="text-sm font-medium text-foreground/90"
             >
               Email
             </label>
@@ -220,14 +220,14 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               disabled={isSubmitting}
-              className="h-10 rounded-xl border-border bg-background text-xs glow-violet"
+              className="h-11 rounded-xl border-border bg-background text-sm glow-violet"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="password"
-              className="text-xs font-medium text-foreground/85"
+              className="text-sm font-medium text-foreground/90"
             >
               Password
             </label>
@@ -241,31 +241,31 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
               onChange={(e) => setPassword(e.target.value)}
               placeholder={isRegister ? "At least 8 characters" : "••••••••"}
               disabled={isSubmitting}
-              className="h-10 rounded-xl border-border bg-background text-xs glow-violet"
+              className="h-11 rounded-xl border-border bg-background text-sm glow-violet"
             />
           </div>
 
           <Button
             type="submit"
             disabled={isSubmitting || isAuthLoading}
-            className="h-10 w-full rounded-full bg-primary text-xs font-medium text-primary-foreground shadow-sm transition-all hover:opacity-90"
+            className="h-11 w-full rounded-full bg-primary text-sm font-medium text-primary-foreground shadow-sm transition-all hover:opacity-90"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                <Loader2 className="mr-1.5 size-4 animate-spin" />
                 {isRegister ? "Creating account..." : "Signing in..."}
               </>
             ) : (
               <>
                 <span>{isRegister ? "Create Workspace" : "Sign In"}</span>
-                <ArrowRight className="ml-1.5 size-3.5" />
+                <ArrowRight className="ml-1.5 size-4" />
               </>
             )}
           </Button>
         </CardContent>
       </form>
 
-      <CardFooter className="flex w-full items-center justify-between border-t border-border/75 pt-4 text-xs text-muted-foreground">
+      <CardFooter className="flex w-full items-center justify-between border-t border-border/75 pt-4 text-xs text-muted-foreground sm:text-sm">
         <span>
           {isRegister ? "Already have an account?" : "Need a workspace?"}
         </span>

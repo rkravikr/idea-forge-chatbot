@@ -80,7 +80,7 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
         <Button
           type="button"
           onClick={() => void handleNewSession()}
-          className="w-full justify-start gap-2 rounded-full bg-primary text-xs font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
+          className="h-9 w-full justify-start gap-2 rounded-full bg-primary text-[13px] font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
         >
           <Plus className="size-4" />
           New Brainstorm
@@ -102,7 +102,7 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
               setPickerOpen(true);
               onNavigate?.();
             }}
-            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
             <Layers className="size-3.5 text-[var(--editorial-accent)]" />
             <span>Templates</span>
@@ -116,7 +116,7 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
                 href={tool.href}
                 onClick={tool.onClick}
                 className={cn(
-                  "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] transition-colors",
+                  "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors",
                   tool.active
                     ? "bg-sidebar-accent font-medium text-sidebar-foreground"
                     : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"

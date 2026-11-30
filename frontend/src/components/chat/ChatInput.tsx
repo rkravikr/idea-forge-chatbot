@@ -76,8 +76,8 @@ export function ChatInput({
         className={cn(
           "resize-none border-0 bg-transparent p-0 text-foreground shadow-none placeholder:text-muted-foreground/75 focus-visible:ring-0",
           isHero
-            ? "min-h-[82px] max-h-48 text-[15px] leading-relaxed"
-            : "min-h-[44px] max-h-36 text-sm leading-relaxed"
+            ? "min-h-[86px] max-h-48 text-base leading-relaxed"
+            : "min-h-[44px] max-h-36 text-[15px] leading-relaxed"
         )}
       />
 
@@ -101,7 +101,7 @@ export function ChatInput({
                     onClick={() => onSelectMode(item.id)}
                     title={item.description}
                     className={cn(
-                      "rounded-full px-2.5 py-1 text-[11px] font-medium transition-all",
+                      "rounded-full px-3 py-1 text-xs font-medium transition-all",
                       isSelected
                         ? "bg-[var(--editorial-accent-soft)] text-[var(--editorial-accent)] ring-1 ring-[var(--editorial-accent-border)]"
                         : "text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -116,7 +116,7 @@ export function ChatInput({
               <button
                 type="button"
                 onClick={onOpenTemplates}
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-[11px] font-medium text-foreground/85 transition-colors hover:border-[var(--editorial-accent-border)] hover:bg-secondary"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-3 py-1 text-xs font-medium text-foreground/85 transition-colors hover:border-[var(--editorial-accent-border)] hover:bg-secondary"
               >
                 <LayoutTemplate className="size-3 text-[var(--editorial-accent)]" />
                 Templates

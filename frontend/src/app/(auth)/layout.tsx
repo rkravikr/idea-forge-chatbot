@@ -20,7 +20,7 @@ export default function AuthLayout({
           <span className="flex size-7 items-center justify-center rounded-lg border border-border bg-card shadow-xs">
             <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
           </span>
-          <span className="font-serif text-lg tracking-tight text-foreground">
+          <span className="font-serif text-xl font-medium tracking-tight text-foreground">
             {APP_NAME}
           </span>
         </Link>

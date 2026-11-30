@@ -98,25 +98,25 @@ export function ChatArea({
               </span>
             </div>
 
-            <h1 className="font-serif text-4xl leading-tight tracking-tight text-foreground sm:text-5xl">
+            <h1 className="font-serif text-4xl font-medium leading-tight tracking-[-0.015em] text-foreground sm:text-5xl">
               {templateName ? (
                 <>
                   Spark with{" "}
-                  <span className="italic text-[var(--editorial-accent)]">
+                  <span className="italic font-normal text-[var(--editorial-accent)]">
                     {templateName}
                   </span>
                 </>
               ) : (
                 <>
                   What will we{" "}
-                  <span className="italic text-[var(--editorial-accent)]">
+                  <span className="italic font-normal text-[var(--editorial-accent)]">
                     spark today?
                   </span>
                 </>
               )}
             </h1>
 
-            <p className="mx-auto max-w-lg text-sm leading-relaxed text-muted-foreground">
+            <p className="mx-auto max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
               {templateName
                 ? "Run Step 1 above or drop your first thought below to begin."
                 : "Drop a raw thought, switch a thinking lens, or launch a structured spark."}
@@ -151,7 +151,7 @@ export function ChatArea({
                 key={topic.label}
                 type="button"
                 onClick={() => onSelectStarter(topic.prompt)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-3.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-[var(--editorial-accent-border)] hover:text-foreground"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-4 py-2 text-xs text-muted-foreground transition-colors hover:border-[var(--editorial-accent-border)] hover:text-foreground sm:text-[13px]"
               >
                 <Sparkles className="size-3 text-[var(--editorial-accent)]" />
                 <span>{topic.label}</span>

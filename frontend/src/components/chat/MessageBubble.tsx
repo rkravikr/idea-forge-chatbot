@@ -47,7 +47,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
 function FormattedProse({ content }: { content: string }) {
   const lines = content.split("\n");
   return (
-    <div className="space-y-1.5 text-sm leading-relaxed text-foreground/90">
+    <div className="space-y-1.5 text-[15px] leading-relaxed text-foreground/90">
       {lines.map((line, idx) => {
         if (!line.trim()) {
           return <div key={idx} className="h-1" />;
@@ -100,7 +100,7 @@ export function MessageBubble({
 
         <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-serif text-sm tracking-tight text-foreground">
+            <span className="font-serif text-base font-medium tracking-tight text-foreground">
               {APP_NAME}
             </span>
 
