@@ -148,10 +148,10 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
     <>
       <div
         className={cn(
-          "group flex items-center gap-1 rounded-[4px] border px-2 py-1.5 text-xs transition-colors",
+          "group flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition-colors",
           isActive
-            ? "border-[#8b5cf6]/45 bg-[#8b5cf6]/12 text-foreground shadow-[0_0_12px_rgba(139,92,246,0.12)]"
-            : "border-transparent text-muted-foreground hover:border-border hover:bg-[#1c1c1f] hover:text-foreground"
+            ? "bg-[#8b5cf6]/15 text-foreground"
+            : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100"
         )}
       >
         <Link
@@ -162,14 +162,14 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
           <MessageSquare
             className={cn(
               "size-3 shrink-0",
-              isActive ? "text-[#a78bfa]" : "text-zinc-500"
+              isActive ? "text-[#a78bfa]" : "text-zinc-600 group-hover:text-zinc-400"
             )}
           />
           <span className="truncate">{session.title}</span>
         </Link>
 
         {typeof session.message_count === "number" && session.message_count > 0 && (
-          <span className="shrink-0 font-mono text-[10px] text-zinc-500 group-hover:hidden">
+          <span className="shrink-0 font-mono text-[10px] text-zinc-600 group-hover:hidden">
             {session.message_count}
           </span>
         )}
@@ -182,7 +182,7 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
               size="icon"
               disabled={isBusy}
               aria-label={`Manage session ${session.title}`}
-              className="h-5 w-5 shrink-0 rounded-[2px] opacity-70 transition-opacity hover:bg-[#27272a] group-hover:opacity-100"
+              className="h-5 w-5 shrink-0 rounded-md opacity-0 transition-opacity hover:bg-white/[0.08] focus-visible:opacity-100 group-hover:opacity-100"
             >
               <MoreHorizontal className="size-3.5" />
             </Button>

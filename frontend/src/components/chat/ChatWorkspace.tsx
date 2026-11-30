@@ -268,6 +268,8 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
           messages={messages}
           isLoadingHistory={isLoadingHistory}
           isStreaming={isStreaming}
+          selectedModel={selectedModel}
+          error={error}
           activeMode={currentModeValue}
           templateName={templateName}
           canExtract={Boolean(activeSessionId)}
@@ -283,42 +285,47 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
               void runMessageExtraction(activeSessionId, messageId);
             }
           }}
+          onSend={(text) => void handleSend(text)}
+          onStop={stopStreaming}
           onSelectStarter={(prompt) => void handleSend(prompt)}
           onSelectMode={(mode) => void handleModeChange(mode)}
           onOpenTemplates={() => setPickerOpen(true)}
         />
       </div>
 
-      <div className="shrink-0 border-t border-border bg-[#09090b]/95 px-4 py-3 backdrop-blur-md sm:px-6">
-        <div className="mx-auto w-full max-w-4xl space-y-2.5">
-          {error && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300"
-            >
-              <div className="flex items-start gap-2">
-                <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-400" />
-                <span>{error}</span>
+      {(messages.length > 0 || isLoadingHistory) && (
+        <div className="shrink-0 border-t border-white/[0.06] bg-[#07070a]/85 px-4 py-3 backdrop-blur-xl sm:px-6">
+          <div className="mx-auto w-full max-w-3xl space-y-2.5">
+            {error && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2 text-xs text-red-200"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-400" />
+                  <span>{error}</span>
+                </div>
+                {activeSessionId && (
+                  <Link
+                    href="/chat"
+                    className="shrink-0 rounded-full border border-red-400/40 bg-red-500/15 px-2.5 py-0.5 text-[11px] font-medium text-red-100 hover:bg-red-500/25"
+                  >
+                    New Chat
+                  </Link>
+                )}
               </div>
-              {activeSessionId && (
-                <Link
-                  href="/chat"
-                  className="shrink-0 rounded-[4px] border border-red-400/40 bg-red-500/15 px-2 py-0.5 text-[11px] font-medium text-red-100 hover:bg-red-500/25"
-                >
-                  New Chat
-                </Link>
-              )}
-            </div>
-          )}
+            )}
 
-          <ChatInput
-            onSend={(text) => void handleSend(text)}
-            onStop={stopStreaming}
-            isStreaming={isStreaming}
-            selectedModel={selectedModel}
-          />
+            <ChatInput
+              variant="docked"
+              onSend={(text) => void handleSend(text)}
+              onStop={stopStreaming}
+              isStreaming={isStreaming}
+              selectedModel={selectedModel}
+            />
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

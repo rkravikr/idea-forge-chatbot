@@ -833,3 +833,32 @@ Resolved viewport height overflow, sidebar/composer scroll detachment, and horiz
 - **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` files, `36 passed (36)` tests (`VERDICT: PASS`)
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `838ms`, TypeScript in `1885ms`, generated 8/8 routes cleanly.
 - **Note on Live Browser Inspection:** Attempted automated Chrome verification via the `browser` subagent, which could not connect because Chrome DevTools remote debugging was not active in the user's running browser session (`DevToolsActivePort` not found). All static typechecks, lint, unit tests, and production builds passed cleanly.
+
+---
+
+## Post-Phase 12 UI Redesign — Minimal & Futuristic Home Experience (2026-11-30)
+
+### Summary
+Redesigned the `/chat` home experience and overall workspace chrome to remove visual clutter and establish a clean, minimal, slightly futuristic obsidian studio look while retaining all 12 phases of functionality and the locked fixed-sidebar + sticky-composer layout:
+- **Atmospheric Surfaces (`frontend/src/app/globals.css`):** Refined `.studio-header-wash` to a `#07070a` obsidian backdrop with subtle violet aura and added `.futuristic-grid` (radially masked 44px architectural grid) plus `.glass-composer` (translucent blurred dark surface with soft violet glow on `:focus-within`).
+- **Streamlined Header & Model Pill (`Header.tsx`, `ModelSelector.tsx`):** Removed debug `[TEMP NAME]` and redundant `BackendStatusBadge` chrome from the top bar; upgraded branding with a subtle glowing violet prism icon and refined `ModelSelector` into a `rounded-full` glass pill with an inline emerald free-only indicator.
+- **Calm Navigation Rail (`Sidebar.tsx`, `SessionItem.tsx`):** Consolidated the overcrowded 4-section sidebar (~22 stacked items) into a clean `252px` `#0a0a0e` rail featuring a pinned `New Brainstorm` CTA, a focused scrollable `SessionList` with hover-revealed row actions (`opacity-0 group-hover:opacity-100`), and a compact 2×2 bottom utility dock (`Templates`, `Ideas`, `Mind Map`, `Settings`).
+- **Centered Futuristic Home Hero & Sticky Chat Composer (`ChatArea.tsx`, `ChatInput.tsx`, `ChatWorkspace.tsx`):** Replaced the 5-card welcome clutter + stranded bottom box on `/chat` with a vertically centered `.futuristic-grid` Hero (*"What will we spark today?"*), an integrated `.glass-composer` `ChatInput` (`variant="hero"`) housing inline mode pills (`Freeform`, `SCAMPER`, `Six Hats`, `Idea Shower`) + `Templates` button, and 3 single-line starter spark chips. Once a conversation begins (`messages.length > 0 || isLoadingHistory`), `ChatWorkspace` smoothly switches to the active `max-w-3xl` stream with `ChatInput` (`variant="docked"`) pinned in the sticky bottom bar.
+- **Modernized Message Bubbles (`MessageBubble.tsx`):** Styled user prompts into compact right-aligned glass pills and assistant turns into airy obsidian cards with subtle violet identity and rounded-full `Extract Ideas` / `Open Board` actions.
+
+### Files Modified
+- `frontend/src/app/globals.css`
+- `frontend/src/components/layout/Header.tsx`
+- `frontend/src/components/layout/ModelSelector.tsx`
+- `frontend/src/components/sidebar/Sidebar.tsx`
+- `frontend/src/components/sidebar/SessionItem.tsx`
+- `frontend/src/components/chat/ChatInput.tsx`
+- `frontend/src/components/chat/MessageBubble.tsx`
+- `frontend/src/components/chat/ChatArea.tsx`
+- `frontend/src/components/chat/ChatWorkspace.tsx`
+
+### Verification Evidence (After Final Edit)
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (`tsc --noEmit`, exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (`eslint`, exit code `0`, 0 errors, 0 warnings)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` files, `36 passed (36)` tests (`VERDICT: PASS`)
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `2.5s`, TypeScript in `3.0s`, generated 8/8 routes cleanly (`exit code 0`).

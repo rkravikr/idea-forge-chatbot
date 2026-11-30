@@ -18,11 +18,12 @@ export function ModelSelector() {
     <Select value={selectedModel} onValueChange={setSelectedModel}>
       <SelectTrigger
         aria-label="Select AI model"
-        className="h-8 w-[195px] sm:w-[240px] rounded-[4px] border-border bg-[#18181b] text-xs glow-violet"
+        className="h-8 w-[175px] sm:w-[215px] rounded-full border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-200 transition-colors hover:border-[#8b5cf6]/40 hover:bg-white/[0.06]"
       >
         <div className="flex items-center gap-2 truncate">
-          <Cpu className="size-3.5 shrink-0 text-[#a78bfa]" />
-          <SelectValue placeholder="Select free model" />
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]" />
+          <Cpu className="size-3 shrink-0 text-[#a78bfa]" />
+          <SelectValue placeholder="Free model" />
         </div>
       </SelectTrigger>
       <SelectContent className="max-w-[340px] rounded-[4px] border-border bg-[#18181b]">

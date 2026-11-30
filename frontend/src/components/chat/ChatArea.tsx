@@ -1,31 +1,26 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Compass, Layers, Loader2, Sparkles } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertCircle, Loader2, Sparkles } from "lucide-react";
+import { ChatInput } from "@/components/chat/ChatInput";
 import { MessageBubble } from "@/components/chat/MessageBubble";
-import { FRAMEWORK_ITEMS, SCAMPER_STEPS, SIX_HATS } from "@/lib/constants";
-import { APP_NAME } from "@/lib/constants";
-import { cn } from "@/lib/utils";
 import type { BrainstormMode, Message } from "@/types";
 
 const STARTER_TOPICS = [
   {
-    title: "Sustainable SaaS Product",
-    prompt: "Brainstorm 5 B2B micro-SaaS products for automated carbon footprint tracking.",
-    tag: "Product Ideas",
+    label: "Micro-SaaS for carbon tracking",
+    prompt:
+      "Brainstorm 5 B2B micro-SaaS products for automated carbon footprint tracking.",
   },
   {
-    title: "Developer Tooling Angle",
-    prompt: "Generate 5 local-first developer workflow automations powered by open AI.",
-    tag: "Startup Ideas",
+    label: "Local-first AI dev automations",
+    prompt:
+      "Generate 5 local-first developer workflow automations powered by open AI.",
   },
   {
-    title: "Interactive Content Series",
-    prompt: "Design a 5-part technical storytelling series for software engineers.",
-    tag: "Content & Blog",
+    label: "Technical storytelling series",
+    prompt:
+      "Design a 5-part technical storytelling series for software engineers.",
   },
 ];
 
@@ -33,6 +28,8 @@ interface ChatAreaProps {
   messages: Message[];
   isLoadingHistory: boolean;
   isStreaming: boolean;
+  selectedModel?: string;
+  error?: string | null;
   activeMode?: BrainstormMode;
   templateName?: string | null;
   canExtract?: boolean;
@@ -40,6 +37,8 @@ interface ChatAreaProps {
   extractedMessageStatus?: Record<string, string>;
   sessionIdeasHref?: string | null;
   onExtractMessageIdeas?: (messageId: string) => void;
+  onSend?: (message: string) => void | Promise<void>;
+  onStop?: () => void;
   onSelectStarter: (prompt: string) => void;
   onSelectMode?: (mode: BrainstormMode) => void;
   onOpenTemplates?: () => void;
@@ -49,6 +48,8 @@ export function ChatArea({
   messages,
   isLoadingHistory,
   isStreaming,
+  selectedModel = "auto",
+  error = null,
   activeMode = "freeform",
   templateName = null,
   canExtract = false,
@@ -56,6 +57,8 @@ export function ChatArea({
   extractedMessageStatus = {},
   sessionIdeasHref = null,
   onExtractMessageIdeas,
+  onSend,
+  onStop,
   onSelectStarter,
   onSelectMode,
   onOpenTemplates,
@@ -68,10 +71,10 @@ export function ChatArea({
 
   if (isLoadingHistory) {
     return (
-      <div className="flex flex-1 items-center justify-center p-8">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="size-4 animate-spin text-[#a78bfa]" />
-          <span>Loading conversation history...</span>
+      <div className="flex min-h-full flex-1 items-center justify-center p-8">
+        <div className="flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-4 py-2 text-xs text-zinc-400">
+          <Loader2 className="size-3.5 animate-spin text-[#a78bfa]" />
+          <span>Loading conversation...</span>
         </div>
       </div>
     );
@@ -79,125 +82,75 @@ export function ChatArea({
 
   if (messages.length === 0) {
     return (
-      <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col justify-center space-y-6 px-4 py-6 sm:px-6">
-        <div className="space-y-2.5">
-          <div className="inline-flex items-center gap-2 rounded-[4px] border border-[#8b5cf6]/35 bg-[#8b5cf6]/10 px-2.5 py-1 text-xs text-[#a78bfa]">
-            <Sparkles className="size-3.5" />
-            <span>{APP_NAME} · Free-Only OpenRouter Brainstorming</span>
+      <div className="relative flex min-h-full w-full flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
+        <div className="futuristic-grid pointer-events-none absolute inset-0 opacity-80" />
+        <div className="pointer-events-none absolute top-1/2 left-1/2 h-[320px] w-[580px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#8b5cf6]/[0.09] blur-[120px]" />
+
+        <div className="relative z-10 w-full max-w-2xl space-y-6">
+          <div className="space-y-3 text-center">
+            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3.5 py-1 text-[11px] font-medium tracking-wide text-zinc-300 backdrop-blur-md">
+              <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
+              <span>
+                {templateName
+                  ? `Template · ${templateName}`
+                  : "Free-Only OpenRouter Studio"}
+              </span>
+            </div>
+
+            <h1 className="bg-gradient-to-b from-white via-zinc-100 to-zinc-400 bg-clip-text text-3xl font-semibold tracking-tight text-transparent sm:text-4xl">
+              {templateName
+                ? `Spark with ${templateName}`
+                : "What will we spark today?"}
+            </h1>
+
+            <p className="mx-auto max-w-lg text-sm leading-relaxed text-zinc-400">
+              {templateName
+                ? "Run Step 1 above or drop your first thought below to begin."
+                : "Drop a raw thought, pick a thinking lens, or launch a structured spark."}
+            </p>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            {templateName
-              ? `Ready to brainstorm with ${templateName}`
-              : "What are we brainstorming today?"}
-          </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            {templateName
-              ? "Run Step 1 from the guided template bar above or type your context below."
-              : "Enter a topic below, pick a starter prompt, or launch from a structured brainstorming template."}
-          </p>
-        </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
-          {STARTER_TOPICS.map((topic) => (
-            <button
-              key={topic.title}
-              type="button"
-              onClick={() => onSelectStarter(topic.prompt)}
-              className="text-left"
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-200"
             >
-              <Card className="h-full rounded-[4px] border-border studio-surface glow-violet">
-                <CardHeader className="space-y-2 p-4 pb-2">
-                  <Badge
-                    variant="outline"
-                    className="w-fit rounded-[2px] border-border bg-[#18181b] px-1.5 py-0 text-[10px] text-zinc-400"
-                  >
-                    {topic.tag}
-                  </Badge>
-                  <CardTitle className="text-sm font-medium">{topic.title}</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                  <CardDescription className="text-xs leading-relaxed text-muted-foreground">
-                    {topic.prompt}
-                  </CardDescription>
-                </CardContent>
-              </Card>
-            </button>
-          ))}
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Card className="flex h-full flex-col justify-between rounded-[4px] border-border bg-[#141417]">
-            <CardHeader className="p-4 pb-2">
-              <div className="flex items-center justify-between gap-2 text-xs font-medium text-zinc-300">
-                <span className="flex items-center gap-2">
-                  <Compass className="size-3.5 text-[#a78bfa]" />
-                  <span>Thinking Mode</span>
-                </span>
-                <span className="text-[10px] font-normal text-zinc-500">
-                  {activeMode === "scamper"
-                    ? `${SCAMPER_STEPS.length} steps`
-                    : activeMode === "sixhats"
-                      ? `${SIX_HATS.length} perspectives`
-                      : activeMode === "shower"
-                        ? "Temp 1.0"
-                        : "Open-ended"}
-                </span>
-              </div>
-            </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-1.5 p-4 pt-1">
-              {FRAMEWORK_ITEMS.map((fw) => {
-                const selected = activeMode === fw.id;
-                return (
-                  <button
-                    key={fw.id}
-                    type="button"
-                    onClick={() => onSelectMode?.(fw.id)}
-                    title={fw.description}
-                    className={cn(
-                      "rounded-[4px] border px-2.5 py-1.5 text-left text-[11px] transition-colors",
-                      selected
-                        ? "border-[#8b5cf6]/55 bg-[#8b5cf6]/20 font-medium text-foreground shadow-[0_0_10px_rgba(139,92,246,0.18)]"
-                        : "border-border bg-[#1c1c1f] text-zinc-300 hover:border-[#8b5cf6]/35 hover:text-white"
-                    )}
-                  >
-                    {fw.label}
-                  </button>
-                );
-              })}
-            </CardContent>
-          </Card>
-
-          {onOpenTemplates && (
-            <Card className="flex h-full flex-col justify-between rounded-[4px] border-border bg-[#141417]">
-              <CardHeader className="p-4 pb-2">
-                <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-                  <Layers className="size-3.5 text-[#a78bfa]" />
-                  <span>Structured Templates</span>
-                </div>
-              </CardHeader>
-              <CardContent className="flex items-center justify-between gap-3 p-4 pt-1">
-                <span className="text-xs leading-relaxed text-muted-foreground">
-                  Choose from 7 built-in presets or build your own custom template.
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={onOpenTemplates}
-                  className="h-8 shrink-0 rounded-[4px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-3 text-xs text-[#a78bfa] hover:bg-[#8b5cf6]/20"
-                >
-                  Browse Templates
-                </Button>
-              </CardContent>
-            </Card>
+              <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-400" />
+              <span>{error}</span>
+            </div>
           )}
+
+          <ChatInput
+            variant="hero"
+            onSend={onSend ?? onSelectStarter}
+            onStop={onStop}
+            isStreaming={isStreaming}
+            selectedModel={selectedModel}
+            activeMode={activeMode}
+            onSelectMode={onSelectMode}
+            onOpenTemplates={onOpenTemplates}
+          />
+
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {STARTER_TOPICS.map((topic) => (
+              <button
+                key={topic.label}
+                type="button"
+                onClick={() => onSelectStarter(topic.prompt)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.025] px-3.5 py-1.5 text-xs text-zinc-300 transition-all hover:border-[#8b5cf6]/45 hover:bg-[#8b5cf6]/10 hover:text-white"
+              >
+                <Sparkles className="size-3 text-[#a78bfa]" />
+                <span>{topic.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6">
       {messages.map((msg, index) => {
         const isLastAssistant =
           isStreaming &&
