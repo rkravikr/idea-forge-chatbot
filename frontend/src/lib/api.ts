@@ -5,6 +5,13 @@ import type {
   ChatStreamMeta,
   FrameworkType,
   HealthStatus,
+  Idea,
+  IdeaCreatePayload,
+  IdeaExtractPayload,
+  IdeaExtractResponse,
+  IdeaListResponse,
+  IdeaStatus,
+  IdeaUpdatePayload,
   LoginPayload,
   MessageResponse,
   ModelsListResponse,
@@ -239,6 +246,74 @@ export async function deleteTemplate(
       method: "DELETE",
     }
   );
+}
+
+export async function listSessionIdeas(
+  sessionId: string,
+  params?: {
+    status?: IdeaStatus;
+    category?: string;
+    q?: string;
+  }
+): Promise<IdeaListResponse> {
+  const search = new URLSearchParams();
+  if (params?.status) search.set("status", params.status);
+  if (params?.category && params.category.trim()) {
+    search.set("category", params.category.trim());
+  }
+  if (params?.q && params.q.trim()) {
+    search.set("q", params.q.trim());
+  }
+  const query = search.toString();
+  return apiFetch<IdeaListResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/ideas${query ? `?${query}` : ""}`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+}
+
+export async function createIdea(
+  sessionId: string,
+  payload: IdeaCreatePayload
+): Promise<Idea> {
+  return apiFetch<Idea>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/ideas`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function extractSessionIdeas(
+  sessionId: string,
+  payload: IdeaExtractPayload = {}
+): Promise<IdeaExtractResponse> {
+  return apiFetch<IdeaExtractResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/ideas/extract`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function updateIdea(
+  ideaId: string,
+  payload: IdeaUpdatePayload
+): Promise<Idea> {
+  return apiFetch<Idea>(`/api/ideas/${encodeURIComponent(ideaId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteIdea(ideaId: string): Promise<MessageResponse> {
+  return apiFetch<MessageResponse>(`/api/ideas/${encodeURIComponent(ideaId)}`, {
+    method: "DELETE",
+  });
 }
 
 export interface ParsedSseEvent {

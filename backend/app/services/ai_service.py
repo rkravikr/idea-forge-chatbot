@@ -354,6 +354,63 @@ async def get_openrouter_status() -> OpenRouterStatusResponse:
     )
 
 
+def _openrouter_headers() -> dict[str, str]:
+    """Build standard OpenRouter attribution headers."""
+    referer = settings.CORS_ORIGINS[0] if settings.CORS_ORIGINS else "http://localhost:3000"
+    return {
+        "HTTP-Referer": referer,
+        "X-Title": settings.APP_NAME,
+    }
+
+
+async def complete_free_prompt(
+    *,
+    messages: list[dict[str, str]],
+    requested_model: str | None = None,
+    task_type: str = "general",
+    temperature: float = 0.25,
+    max_tokens: int = 1600,
+    client: AsyncOpenAI | None = None,
+) -> tuple[str, str, bool]:
+    """Run a non-streaming completion strictly against verified free OpenRouter models.
+
+    Returns `(content, resolved_model, fallback_used)`.
+    """
+    catalog, _ = await fetch_free_models()
+    candidates = build_free_candidate_chain(requested_model, catalog, task_type=task_type)
+    ai_client = client or get_openrouter_client()
+    extra_headers = _openrouter_headers()
+
+    last_error: Exception | None = None
+    for idx, model_id in enumerate(candidates):
+        if not is_free_model_id(model_id):
+            raise PaidModelBlockedError(f"Refusing non-free model call: {model_id}")
+
+        try:
+            response = await ai_client.chat.completions.create(
+                model=model_id,
+                messages=messages,  # type: ignore[arg-type]
+                temperature=temperature,
+                max_tokens=max_tokens,
+                stream=False,
+                extra_headers=extra_headers,
+            )
+            if not getattr(response, "choices", None):
+                last_error = AIUpstreamError(f"Model '{model_id}' returned no choices.")
+                continue
+            content = (getattr(response.choices[0].message, "content", None) or "").strip()
+            if content:
+                return content, model_id, idx > 0
+            last_error = AIUpstreamError(f"Model '{model_id}' returned an empty response.")
+        except (APIStatusError, OpenAIError, httpx.HTTPError) as exc:
+            last_error = exc
+            continue
+
+    raise AIUpstreamError(
+        f"All verified free models failed for structured completion: {last_error}"
+    )
+
+
 async def stream_free_completion(
     *,
     messages: list[dict[str, str]],
@@ -371,11 +428,7 @@ async def stream_free_completion(
     catalog, _ = await fetch_free_models()
     candidates = build_free_candidate_chain(requested_model, catalog, task_type=task_type)
     ai_client = client or get_openrouter_client()
-
-    extra_headers = {
-        "HTTP-Referer": settings.CORS_ORIGINS[0] if settings.CORS_ORIGINS else "http://localhost:3000",
-        "X-Title": settings.APP_NAME,
-    }
+    extra_headers = _openrouter_headers()
 
     last_error: Exception | None = None
     for idx, model_id in enumerate(candidates):

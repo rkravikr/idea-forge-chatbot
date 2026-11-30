@@ -181,3 +181,43 @@ export interface Idea {
   created_at: string;
   updated_at: string;
 }
+
+export interface IdeaListResponse {
+  ideas: Idea[];
+  total: number;
+}
+
+export interface IdeaCreatePayload {
+  title: string;
+  description?: string | null;
+  category?: string | null;
+  tags?: string[];
+  priority?: number | null;
+  status?: IdeaStatus;
+  message_id?: string | null;
+  parent_idea_id?: string | null;
+}
+
+export interface IdeaUpdatePayload {
+  title?: string;
+  description?: string | null;
+  category?: string | null;
+  tags?: string[];
+  priority?: number | null;
+  status?: IdeaStatus;
+}
+
+export interface IdeaExtractPayload {
+  message_id?: string | null;
+  text?: string | null;
+  model?: string | null;
+  max_ideas?: number;
+}
+
+export interface IdeaExtractResponse {
+  extracted: Idea[];
+  created_count: number;
+  skipped_duplicates: number;
+  method: "ai" | "heuristic" | "hybrid";
+  model?: string | null;
+}

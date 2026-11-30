@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Flame } from "lucide-react";
+import { AlertCircle, Flame, Sparkles } from "lucide-react";
 import { ChatArea } from "@/components/chat/ChatArea";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { FrameworkSelector } from "@/components/frameworks/FrameworkSelector";
@@ -15,6 +15,7 @@ import { useChat } from "@/hooks/useChat";
 import { useModels } from "@/hooks/useModels";
 import { useSession } from "@/hooks/useSession";
 import { useTemplates } from "@/hooks/useTemplates";
+import { extractSessionIdeas } from "@/lib/api";
 import type { BrainstormMode } from "@/types";
 
 interface ChatWorkspaceProps {
@@ -26,6 +27,49 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
   const { selectedModel } = useModels();
   const { refreshSessions, updateSessionFramework } = useSession();
   const { setPickerOpen } = useTemplates();
+  const [autoExtract, setAutoExtract] = useState(true);
+  const [extractingMessageId, setExtractingMessageId] = useState<string | null>(null);
+  const [extractedMessageStatus, setExtractedMessageStatus] = useState<
+    Record<string, string>
+  >({});
+
+  const runMessageExtraction = useCallback(
+    async (targetSessionId: string, messageId: string) => {
+      setExtractingMessageId(messageId);
+      try {
+        const res = await extractSessionIdeas(targetSessionId, {
+          message_id: messageId,
+          model: selectedModel,
+        });
+        const label =
+          res.created_count > 0
+            ? `+${res.created_count} idea${res.created_count === 1 ? "" : "s"} saved`
+            : res.skipped_duplicates > 0
+              ? "Already saved to board"
+              : "No distinct ideas found";
+        setExtractedMessageStatus((prev) => ({ ...prev, [messageId]: label }));
+        if (res.created_count > 0) {
+          void refreshSessions();
+        }
+      } catch {
+        setExtractedMessageStatus((prev) => ({
+          ...prev,
+          [messageId]: "Extraction skipped",
+        }));
+      } finally {
+        setExtractingMessageId((prev) => (prev === messageId ? null : prev));
+      }
+    },
+    [refreshSessions, selectedModel]
+  );
+
+  const handleAssistantMessageComplete = useCallback(
+    (payload: { sessionId: string; messageId: string }) => {
+      if (!autoExtract) return;
+      void runMessageExtraction(payload.sessionId, payload.messageId);
+    },
+    [autoExtract, runMessageExtraction]
+  );
 
   const handleSessionCreated = useCallback(
     (newSessionId: string) => {
@@ -59,6 +103,7 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
     initialSessionId: sessionId,
     selectedModel,
     onSessionCreated: handleSessionCreated,
+    onAssistantMessageComplete: handleAssistantMessageComplete,
   });
 
   const handleModeChange = useCallback(
@@ -122,6 +167,23 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
                 disabled={isStreaming}
                 onChange={(mode) => void handleModeChange(mode)}
               />
+            }
+            extraActions={
+              <button
+                type="button"
+                onClick={() => setAutoExtract((prev) => !prev)}
+                title="Automatically extract discrete ideas after each AI response"
+                className={`inline-flex h-7 items-center gap-1.5 rounded-[4px] border px-2 text-[11px] transition-colors ${
+                  autoExtract
+                    ? "border-[#8b5cf6]/45 bg-[#8b5cf6]/15 text-[#c4b5fd]"
+                    : "border-border bg-[#18181b] text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                <Sparkles className="size-3" />
+                <span className="hidden sm:inline">
+                  Auto-extract: {autoExtract ? "On" : "Off"}
+                </span>
+              </button>
             }
           />
         )}
@@ -200,6 +262,19 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
             isStreaming={isStreaming}
             activeMode={currentModeValue}
             templateName={templateName}
+            canExtract={Boolean(activeSessionId)}
+            extractingMessageId={extractingMessageId}
+            extractedMessageStatus={extractedMessageStatus}
+            sessionIdeasHref={
+              activeSessionId
+                ? `/ideas/${encodeURIComponent(activeSessionId)}`
+                : null
+            }
+            onExtractMessageIdeas={(messageId) => {
+              if (activeSessionId) {
+                void runMessageExtraction(activeSessionId, messageId);
+              }
+            }}
             onSelectStarter={(prompt) => void handleSend(prompt)}
             onSelectMode={(mode) => void handleModeChange(mode)}
             onOpenTemplates={() => setPickerOpen(true)}

@@ -1,8 +1,10 @@
 "use client";
 
 import { Fragment } from "react";
-import { Bot, User } from "lucide-react";
+import Link from "next/link";
+import { Bot, Lightbulb, Loader2, Sparkles, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { StreamingIndicator } from "@/components/chat/StreamingIndicator";
 import { APP_NAME } from "@/lib/constants";
@@ -11,6 +13,11 @@ import type { Message } from "@/types";
 interface MessageBubbleProps {
   message: Message;
   isStreamingHere?: boolean;
+  canExtract?: boolean;
+  isExtractingHere?: boolean;
+  extractedNotice?: string | null;
+  sessionIdeasHref?: string | null;
+  onExtractIdeas?: (messageId: string) => void;
 }
 
 function renderInlineFormatting(text: string): React.ReactNode[] {
@@ -58,6 +65,11 @@ function FormattedProse({ content }: { content: string }) {
 export function MessageBubble({
   message,
   isStreamingHere = false,
+  canExtract = false,
+  isExtractingHere = false,
+  extractedNotice = null,
+  sessionIdeasHref = null,
+  onExtractIdeas,
 }: MessageBubbleProps) {
   const isUser = message.role === "user";
   const modelUsed =
@@ -115,6 +127,40 @@ export function MessageBubble({
 
           {isStreamingHere && (
             <StreamingIndicator model={modelUsed} fallbackUsed={fallbackUsed} />
+          )}
+
+          {!isUser && !isStreamingHere && canExtract && message.content && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isExtractingHere}
+                onClick={() => onExtractIdeas?.(message.id)}
+                className="h-6 gap-1 rounded-[4px] border-border bg-[#18181b] px-2 text-[11px] text-zinc-300 hover:border-[#8b5cf6]/45 hover:bg-[#8b5cf6]/15 hover:text-white"
+              >
+                {isExtractingHere ? (
+                  <Loader2 className="size-3 animate-spin text-[#a78bfa]" />
+                ) : (
+                  <Sparkles className="size-3 text-[#a78bfa]" />
+                )}
+                <span>{isExtractingHere ? "Extracting..." : "Extract Ideas"}</span>
+              </Button>
+
+              {extractedNotice && (
+                <span className="text-[11px] text-[#c4b5fd]">{extractedNotice}</span>
+              )}
+
+              {extractedNotice && sessionIdeasHref && (
+                <Link
+                  href={sessionIdeasHref}
+                  className="inline-flex items-center gap-1 rounded-[4px] border border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-2 py-0.5 text-[11px] text-[#c4b5fd] hover:bg-[#8b5cf6]/20"
+                >
+                  <Lightbulb className="size-3" />
+                  <span>Open Board</span>
+                </Link>
+              )}
+            </div>
           )}
         </div>
       </CardContent>

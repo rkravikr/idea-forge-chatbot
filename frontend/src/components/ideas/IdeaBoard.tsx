@@ -1,0 +1,408 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  AlertCircle,
+  Archive,
+  Columns3,
+  LayoutGrid,
+  Lightbulb,
+  Loader2,
+  MessageSquare,
+  Plus,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { CreateIdeaDialog } from "@/components/ideas/CreateIdeaDialog";
+import { IdeaCard } from "@/components/ideas/IdeaCard";
+import { SessionWorkspaceBar } from "@/components/layout/SessionWorkspaceBar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useIdeas } from "@/hooks/useIdeas";
+import { cn } from "@/lib/utils";
+import type { IdeaStatus } from "@/types";
+
+const PRIMARY_COLUMNS: Array<{
+  status: IdeaStatus;
+  label: string;
+  emptyHint: string;
+}> = [
+  {
+    status: "raw",
+    label: "Raw Ideas",
+    emptyHint: "Brainstorm in Chat or extract ideas to populate raw concepts.",
+  },
+  {
+    status: "refined",
+    label: "Refined",
+    emptyHint: "Move promising ideas here as you sharpen and structure them.",
+  },
+  {
+    status: "actionable",
+    label: "Actionable",
+    emptyHint: "Promote validated concepts ready for prototyping or execution.",
+  },
+];
+
+interface IdeaBoardProps {
+  sessionId: string;
+}
+
+export function IdeaBoard({ sessionId }: IdeaBoardProps) {
+  const {
+    isValidSession,
+    ideas,
+    sessionMeta,
+    isLoading,
+    isExtracting,
+    error,
+    extractNotice,
+    clearNotice,
+    addIdea,
+    patchIdea,
+    removeIdea,
+    runExtraction,
+  } = useIdeas(sessionId);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [viewMode, setViewMode] = useState<"board" | "grid">("board");
+  const [showArchived, setShowArchived] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+
+  const categories = useMemo(() => {
+    const unique = new Set<string>();
+    for (const idea of ideas) {
+      if (idea.category && idea.category.trim()) {
+        unique.add(idea.category.trim());
+      }
+    }
+    return Array.from(unique).sort((a, b) => a.localeCompare(b));
+  }, [ideas]);
+
+  const filteredIdeas = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return ideas.filter((idea) => {
+      if (!showArchived && idea.status === "archived") return false;
+      if (
+        categoryFilter !== "all" &&
+        (idea.category ?? "").trim().toLowerCase() !== categoryFilter.toLowerCase()
+      ) {
+        return false;
+      }
+      if (!query) return true;
+      const haystack = [
+        idea.title,
+        idea.description ?? "",
+        idea.category ?? "",
+        idea.tags.join(" "),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [categoryFilter, ideas, searchQuery, showArchived]);
+
+  const archivedCount = useMemo(
+    () => ideas.filter((idea) => idea.status === "archived").length,
+    [ideas]
+  );
+
+  const columnsToRender = useMemo(() => {
+    if (!showArchived) return PRIMARY_COLUMNS;
+    return [
+      ...PRIMARY_COLUMNS,
+      {
+        status: "archived" as IdeaStatus,
+        label: "Archived",
+        emptyHint: "No archived ideas in this session.",
+      },
+    ];
+  }, [showArchived]);
+
+  const frameworkLabel = sessionMeta
+    ? sessionMeta.framework === "scamper"
+      ? "SCAMPER"
+      : sessionMeta.framework === "sixhats"
+        ? "Six Hats"
+        : sessionMeta.framework === "template"
+          ? "Template"
+          : sessionMeta.settings?.mode === "shower"
+            ? "Idea Shower"
+            : "Freeform"
+    : "Session";
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <SessionWorkspaceBar
+        sessionId={sessionId}
+        title={sessionMeta?.title ?? "Idea Board"}
+        frameworkLabel={frameworkLabel}
+      />
+
+      <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+        {/* Header & Primary Actions */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground">
+                Extracted Idea Board
+              </h2>
+              <Badge
+                variant="outline"
+                className="h-5 rounded-[2px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-1.5 font-mono text-[10px] text-[#a78bfa]"
+              >
+                {ideas.length} total
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Rate priority, organize status stages, edit cards, or extract ideas directly from your brainstorm chat.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isValidSession && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isExtracting}
+                onClick={() => void runExtraction()}
+                className="h-8 gap-1.5 rounded-[4px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 text-xs text-[#c4b5fd] hover:bg-[#8b5cf6]/20"
+              >
+                {isExtracting ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="size-3.5" />
+                )}
+                <span>{isExtracting ? "Extracting..." : "Extract from Chat"}</span>
+              </Button>
+            )}
+
+            <Button
+              type="button"
+              size="sm"
+              disabled={!isValidSession}
+              onClick={() => setCreateOpen(true)}
+              className="h-8 gap-1.5 rounded-[4px] bg-[#8b5cf6] text-xs text-white hover:bg-[#7c3aed]"
+            >
+              <Plus className="size-3.5" />
+              <span>New Idea</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Status / Error Banners */}
+        {error && (
+          <div className="flex items-center gap-2 rounded-[4px] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+            <AlertCircle className="size-4 shrink-0 text-red-400" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {extractNotice && (
+          <div className="flex items-center justify-between gap-2 rounded-[4px] border border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-3 py-2 text-xs text-zinc-200">
+            <div className="flex items-center gap-2">
+              <Sparkles className="size-3.5 shrink-0 text-[#a78bfa]" />
+              <span>{extractNotice}</span>
+            </div>
+            <button
+              type="button"
+              onClick={clearNotice}
+              aria-label="Dismiss notice"
+              className="text-zinc-400 hover:text-zinc-100"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Filter & View Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-border bg-[#111114] p-2.5">
+          <div className="flex flex-1 flex-wrap items-center gap-2">
+            <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-2.5 top-2 size-3.5 text-zinc-500" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search title, notes, or tags..."
+                aria-label="Search ideas"
+                className="h-7 rounded-[4px] border-border bg-[#09090b] pl-8 text-xs"
+              />
+            </div>
+
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger
+                aria-label="Filter by category"
+                className="h-7 w-[160px] rounded-[4px] border-border bg-[#09090b] text-xs"
+              >
+                <SelectValue placeholder="All categories" />
+              </SelectTrigger>
+              <SelectContent className="border-border bg-[#141417] text-zinc-200">
+                <SelectItem value="all" className="text-xs">
+                  All categories
+                </SelectItem>
+                {categories.map((cat) => (
+                  <SelectItem key={cat} value={cat} className="text-xs">
+                    {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowArchived((prev) => !prev)}
+              className={cn(
+                "h-7 gap-1.5 rounded-[4px] border-border text-xs",
+                showArchived
+                  ? "border-[#8b5cf6]/45 bg-[#8b5cf6]/15 text-[#c4b5fd]"
+                  : "bg-[#09090b] text-zinc-400 hover:text-zinc-200"
+              )}
+            >
+              <Archive className="size-3" />
+              <span>Archived ({archivedCount})</span>
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-1 rounded-[4px] border border-border bg-[#09090b] p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode("board")}
+              className={cn(
+                "flex items-center gap-1 rounded-[2px] px-2 py-1 text-[11px] transition-colors",
+                viewMode === "board"
+                  ? "bg-[#8b5cf6]/20 font-medium text-foreground"
+                  : "text-zinc-400 hover:text-zinc-200"
+              )}
+            >
+              <Columns3 className="size-3" />
+              <span>Board</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("grid")}
+              className={cn(
+                "flex items-center gap-1 rounded-[2px] px-2 py-1 text-[11px] transition-colors",
+                viewMode === "grid"
+                  ? "bg-[#8b5cf6]/20 font-medium text-foreground"
+                  : "text-zinc-400 hover:text-zinc-200"
+              )}
+            >
+              <LayoutGrid className="size-3" />
+              <span>Grid</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        {!isValidSession ? (
+          <div className="flex flex-col items-center justify-center rounded-[4px] border border-dashed border-border bg-[#111114] p-8 text-center">
+            <Lightbulb className="mb-2 size-6 text-[#a78bfa]" />
+            <p className="text-sm font-medium text-foreground">
+              Select a valid brainstorm session to view its Idea Board
+            </p>
+            <Link
+              href="/chat"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-[4px] bg-[#8b5cf6] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#7c3aed]"
+            >
+              <MessageSquare className="size-3.5" />
+              Start a Brainstorm
+            </Link>
+          </div>
+        ) : isLoading ? (
+          <div className="flex items-center justify-center p-12 text-xs text-muted-foreground">
+            <Loader2 className="mr-2 size-4 animate-spin text-[#a78bfa]" />
+            Loading extracted idea cards...
+          </div>
+        ) : viewMode === "grid" ? (
+          filteredIdeas.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-[4px] border border-dashed border-border bg-[#111114] p-10 text-center">
+              <Lightbulb className="mb-2 size-5 text-zinc-500" />
+              <p className="text-sm font-medium text-zinc-300">No matching ideas yet</p>
+              <p className="mt-1 text-xs text-zinc-500">
+                Click &quot;Extract from Chat&quot; to pull concepts from your conversation or add one manually.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredIdeas.map((idea) => (
+                <IdeaCard
+                  key={idea.id}
+                  idea={idea}
+                  onUpdate={patchIdea}
+                  onDelete={removeIdea}
+                />
+              ))}
+            </div>
+          )
+        ) : (
+          <div
+            className={cn(
+              "grid gap-4",
+              showArchived ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"
+            )}
+          >
+            {columnsToRender.map((col) => {
+              const items = filteredIdeas.filter(
+                (idea) => idea.status === col.status
+              );
+              return (
+                <div
+                  key={col.status}
+                  className="flex flex-col gap-3 rounded-[4px] border border-border bg-[#111114] p-3"
+                >
+                  <div className="flex items-center justify-between border-b border-border pb-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                      {col.label}
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className="h-5 rounded-[2px] border-border px-1.5 font-mono text-[10px] text-zinc-400"
+                    >
+                      {items.length}
+                    </Badge>
+                  </div>
+
+                  {items.length === 0 ? (
+                    <div className="flex min-h-[130px] flex-col items-center justify-center rounded-[4px] border border-dashed border-border/80 p-4 text-center">
+                      <Lightbulb className="mb-1.5 size-4 text-zinc-600" />
+                      <p className="text-xs text-zinc-500">{col.emptyHint}</p>
+                    </div>
+                  ) : (
+                    items.map((idea) => (
+                      <IdeaCard
+                        key={idea.id}
+                        idea={idea}
+                        onUpdate={patchIdea}
+                        onDelete={removeIdea}
+                      />
+                    ))
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <CreateIdeaDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onCreate={addIdea}
+      />
+    </div>
+  );
+}

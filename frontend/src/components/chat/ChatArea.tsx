@@ -35,6 +35,11 @@ interface ChatAreaProps {
   isStreaming: boolean;
   activeMode?: BrainstormMode;
   templateName?: string | null;
+  canExtract?: boolean;
+  extractingMessageId?: string | null;
+  extractedMessageStatus?: Record<string, string>;
+  sessionIdeasHref?: string | null;
+  onExtractMessageIdeas?: (messageId: string) => void;
   onSelectStarter: (prompt: string) => void;
   onSelectMode?: (mode: BrainstormMode) => void;
   onOpenTemplates?: () => void;
@@ -46,6 +51,11 @@ export function ChatArea({
   isStreaming,
   activeMode = "freeform",
   templateName = null,
+  canExtract = false,
+  extractingMessageId = null,
+  extractedMessageStatus = {},
+  sessionIdeasHref = null,
+  onExtractMessageIdeas,
   onSelectStarter,
   onSelectMode,
   onOpenTemplates,
@@ -198,6 +208,11 @@ export function ChatArea({
             key={msg.id}
             message={msg}
             isStreamingHere={isLastAssistant}
+            canExtract={canExtract}
+            isExtractingHere={extractingMessageId === msg.id}
+            extractedNotice={extractedMessageStatus[msg.id] ?? null}
+            sessionIdeasHref={sessionIdeasHref}
+            onExtractIdeas={onExtractMessageIdeas}
           />
         );
       })}

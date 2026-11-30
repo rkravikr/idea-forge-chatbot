@@ -14,6 +14,14 @@ from app.schemas.chat import (
     MessagePublic,
     SessionMessagesResponse,
 )
+from app.schemas.idea import (
+    IdeaCreate,
+    IdeaExtractRequest,
+    IdeaExtractResponse,
+    IdeaListResponse,
+    IdeaPublic,
+    IdeaUpdate,
+)
 from app.schemas.model import (
     FreeModelInfo,
     ModelsListResponse,
@@ -59,6 +67,12 @@ __all__ = [
     "SessionUpdate",
     "SessionPublic",
     "SessionListResponse",
+    "IdeaCreate",
+    "IdeaUpdate",
+    "IdeaExtractRequest",
+    "IdeaPublic",
+    "IdeaListResponse",
+    "IdeaExtractResponse",
     "TemplateStepSchema",
     "TemplateCreate",
     "TemplatePublic",

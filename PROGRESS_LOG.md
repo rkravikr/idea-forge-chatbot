@@ -20,7 +20,7 @@
 | 5  | Sessions CRUD                   | Completed   | 2026-11-30 | `PASS` (57/57 backend + 14/14 frontend + build) |
 | 6  | Templates                       | Completed   | 2026-11-30 | `PASS` (62/62 backend + 17/17 frontend + build) |
 | 7  | Frameworks (SCAMPER + Six Hats) | Completed   | 2026-11-30 | `PASS` (67/67 backend + 22/22 frontend + build) |
-| 8  | Idea Extraction & Cards         | Pending     | —          | —                    |
+| 8  | Idea Extraction & Cards         | Completed   | 2026-11-30 | `PASS` (72/72 backend + 25/25 frontend + build) |
 | 9  | Idea Refinement                 | Pending     | —          | —                    |
 | 10 | Mind Map Visualization          | Pending     | —          | —                    |
 | 11 | Export                          | Pending     | —          | —                    |
@@ -541,3 +541,60 @@ Implemented structured ideation frameworks across FastAPI and Next.js: SCAMPER (
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `1507ms`, TypeScript in `2.5s`, generated 8/8 pages cleanly.
 - **Live Full-Stack Framework Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
   - Registered `smoke_phase7@example.com` (`201`) → `POST /api/sessions` (`201`, `framework: "scamper"`, `settings.scamper_step: "S"`) → `PATCH /api/sessions/{id}` (`200`, `framework: "sixhats"`, `settings.hat: "black"`) → `GET /api/sessions/{id}/messages` (`200`) → `GET /chat/{id}` (`200`), followed by smoke-user cleanup (`deleted_users=1`).
+
+
+
+---
+
+## Phase 8 — Idea Extraction & Cards (2026-11-30)
+
+### Summary
+Implemented end-to-end idea extraction and structured Idea Board / Card management across FastAPI and Next.js: a strict free-only non-streaming OpenRouter completion helper (`complete_free_prompt()`), hybrid AI + deterministic markdown/JSON idea extraction with case-insensitive deduplication (`POST /api/sessions/{session_id}/ideas/extract`), owner-scoped Idea CRUD + status/priority/tag updates (`GET/POST /api/sessions/{session_id}/ideas`, `PATCH/DELETE /api/ideas/{idea_id}`), interactive Kanban/Grid Idea Board (`IdeaBoard`, `IdeaCard`, `CreateIdeaDialog`, `useIdeas`) at `/ideas/[sessionId]`, and in-chat auto-extract toggle + per-message `"Extract Ideas"` triggers (`ChatWorkspace`, `ChatArea`, `MessageBubble`, `SessionWorkspaceBar`).
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "compact",
+  "context_depth": "dependency",
+  "verification_depth": "impact",
+  "delegation": "none",
+  "reason_codes": ["multiple-files", "ai-extraction", "crud-endpoints", "idea-board-ui"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Backend Idea Extraction Engine & CRUD API (`backend/`)
+- `backend/app/schemas/idea.py` *(created)* & `backend/app/schemas/__init__.py` *(modified)* — Added `IdeaCreate`, `IdeaUpdate`, `IdeaExtractRequest`, `IdeaPublic`, `IdeaListResponse`, and `IdeaExtractResponse`, including tag normalization (`_clean_tags`) and `priority` validation (`1–5`).
+- `backend/app/prompts/extraction.py` *(created)* — Added `build_idea_extraction_messages()` instructing OpenRouter free models to emit strict JSON `{ "ideas": [...] }` records.
+- `backend/app/services/ai_service.py` *(modified)* — Extracted shared `_openrouter_headers()` and added `complete_free_prompt()` enforcing `is_free_model_id()` and `build_free_candidate_chain()` with free-only fallback across verified `$0/$0` models.
+- `backend/app/services/idea_service.py` *(created)* — Implemented `get_owned_idea()`, `list_session_ideas()` (status/category/search filters + priority ordering), `create_session_idea()`, `update_user_idea()` (explicit `model_fields_set` handling allowing priority clearing), `delete_user_idea()`, `parse_ideas_from_raw_output()`, `parse_ideas_heuristic()`, and `extract_ideas_for_session()` with session-level duplicate title filtering.
+- `backend/app/routers/ideas.py` *(created)* & `backend/app/main.py` *(modified)* — Implemented and mounted `GET /api/sessions/{session_id}/ideas`, `POST /api/sessions/{session_id}/ideas`, `POST /api/sessions/{session_id}/ideas/extract`, `PATCH /api/ideas/{idea_id}`, and `DELETE /api/ideas/{idea_id}` with `PaidModelBlockedError` → `400` enforcement.
+- `backend/tests/test_ideas.py` *(created)* — Added 5 tests covering auth gating (`401`), CRUD/filtering/priority-clearing/`idea_count` sync, cross-user `404` owner isolation, deterministic markdown parsing, paid-model rejection (`400`), AI extraction + duplicate skipping, and heuristic fallback.
+
+#### 2. Frontend Idea Board, Cards & In-Chat Extraction (`frontend/`)
+- `frontend/src/types/index.ts` *(modified)* & `frontend/src/lib/api.ts` *(modified)* — Added `IdeaListResponse`, `IdeaCreatePayload`, `IdeaUpdatePayload`, `IdeaExtractPayload`, `IdeaExtractResponse`, and API helpers `listSessionIdeas()`, `createIdea()`, `extractSessionIdeas()`, `updateIdea()`, and `deleteIdea()`.
+- `frontend/src/hooks/useIdeas.ts` *(created)* — Built session idea state loader, CRUD mutators, `runExtraction()`, extraction summary notices, and `refreshSessions()` sync for global idea counts.
+- `frontend/src/components/ideas/IdeaCard.tsx` *(created)* — Built interactive Idea Card supporting priority star rating (`1–5` with toggle-off clear), status transitions (`raw`, `refined`, `actionable`, `archived`), copy-to-clipboard, inline edit `Dialog`, tags/category badges, and deletion.
+- `frontend/src/components/ideas/CreateIdeaDialog.tsx` *(created)* & `frontend/src/components/ideas/IdeaBoard.tsx` *(created)* — Built manual idea creation modal and full Kanban Board / Grid switcher with search, category filter, archived column toggle, and `Extract from Chat` action.
+- `frontend/src/app/(dashboard)/ideas/[sessionId]/page.tsx` *(modified)* — Replaced the Phase 2 static layout shell with the live `<IdeaBoard sessionId={sessionId} />`.
+- `frontend/src/hooks/useChat.ts`, `frontend/src/components/chat/MessageBubble.tsx`, `frontend/src/components/chat/ChatArea.tsx`, `frontend/src/components/chat/ChatWorkspace.tsx`, `frontend/src/components/layout/SessionWorkspaceBar.tsx` *(modified)* — Added `onAssistantMessageComplete` callback, `"Auto-extract: On/Off"` toggle, per-message `"Extract Ideas"` + `"Open Board"` controls, and live `idea_count` badge on the `Ideas` workspace tab.
+- `frontend/src/lib/__tests__/ideas.test.ts` *(created)* — Added 3 unit tests covering `listSessionIdeas()` query serialization, `createIdea()`/`updateIdea()`/`deleteIdea()`, and `extractSessionIdeas()`.
+
+### Technical Decisions & Issues Resolved
+1. **Non-Blocking Hybrid Extraction Pipeline:** Kept `POST /api/chat/stream` focused on responsive SSE token delivery while wiring automatic post-stream extraction (`Auto-extract: On`) plus manual per-message and board-level `Extract from Chat` actions backed by `complete_free_prompt()` and deterministic markdown/JSON fallback so rate-limit blips never break ideation.
+2. **Duplicate Suppression & Explicit Nullability:** Deduplicated extracted titles case-insensitively per session and used `payload.model_fields_set` in `update_user_idea()` so users can both assign and clear 1–5 priority stars cleanly.
+
+### Verification Evidence (Executed After Final Code Edit)
+- **Backend Lint (`ruff check .`):** `All checks passed!` (exit code `0`)
+- **Backend Migrations (`alembic check`):** `No new upgrade operations detected.`
+- **Backend Gravitas Runner (`verify.py --lang python --cmd ".venv/Scripts/python.exe -m pytest -v"`):**
+  - `72 passed, 2 warnings in 16.32s` (5 new idea tests + 67 prior tests)
+  - `VERDICT: PASS`
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (exit code `0`, 0 warnings)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):**
+  - `7 passed (7)` files, `25 passed (25)` tests (`VERDICT: PASS`)
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `3.5s`, TypeScript in `4.4s`, generated 8/8 pages cleanly.
+- **Live Full-Stack Phase 8 Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
+  - Registered `smoke_phase8@example.com` (`201`) → manual `POST /api/sessions/{id}/ideas` (`201`) → paid-model rejection on `extract` (`400`) → live OpenRouter free-model `POST /api/sessions/{id}/ideas/extract` (`200`, `method=ai`, `model=nvidia/nemotron-3-ultra-550b-a55b:free`, `created=2`) → `GET /api/sessions/{id}/ideas` (`list_total=3`) → `PATCH /api/ideas/{id}` (`200`, `status=actionable`, `priority=5`) → `DELETE /api/ideas/{id}` (`200`) → `GET /ideas/{id}` (`200`), followed by smoke-user cleanup (`deleted_users=1`).

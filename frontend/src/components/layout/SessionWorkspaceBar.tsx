@@ -23,6 +23,7 @@ interface SessionWorkspaceBarProps {
   title?: string;
   frameworkLabel?: string;
   frameworkControl?: React.ReactNode;
+  extraActions?: React.ReactNode;
 }
 
 export function SessionWorkspaceBar({
@@ -30,6 +31,7 @@ export function SessionWorkspaceBar({
   title = "Brainstorm Session",
   frameworkLabel = "Freeform",
   frameworkControl,
+  extraActions,
 }: SessionWorkspaceBarProps) {
   const pathname = usePathname();
   const { sessions, renameSession } = useSession();
@@ -157,9 +159,12 @@ export function SessionWorkspaceBar({
       </div>
 
       <div className="flex items-center gap-1.5">
+        {extraActions}
         <nav className="flex items-center gap-1 rounded-[4px] border border-border bg-[#18181b] p-0.5">
           {views.map((view) => {
             const Icon = view.icon;
+            const ideaCount =
+              view.label === "Ideas" ? (liveSession?.idea_count ?? 0) : 0;
             return (
               <Link
                 key={view.href}
@@ -173,6 +178,11 @@ export function SessionWorkspaceBar({
               >
                 <Icon className="size-3.5" />
                 <span>{view.label}</span>
+                {ideaCount > 0 && (
+                  <span className="rounded-[2px] bg-[#8b5cf6]/25 px-1 font-mono text-[10px] text-[#c4b5fd]">
+                    {ideaCount}
+                  </span>
+                )}
               </Link>
             );
           })}

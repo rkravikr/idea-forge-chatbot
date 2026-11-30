@@ -11,12 +11,17 @@ export interface UseChatOptions {
   initialSessionId?: string | null;
   selectedModel: string;
   onSessionCreated?: (sessionId: string) => void;
+  onAssistantMessageComplete?: (payload: {
+    sessionId: string;
+    messageId: string;
+  }) => void;
 }
 
 export function useChat({
   initialSessionId = null,
   selectedModel,
   onSessionCreated,
+  onAssistantMessageComplete,
 }: UseChatOptions) {
   const hasPersistedUuid = Boolean(
     initialSessionId && UUID_REGEX.test(initialSessionId)
@@ -186,6 +191,7 @@ export function useChat({
       const controller = new AbortController();
       abortControllerRef.current = controller;
       let createdNewSessionId: string | null = null;
+      let completedPayload: { sessionId: string; messageId: string } | null = null;
 
       try {
         await streamChatMessage({
@@ -232,6 +238,10 @@ export function useChat({
             );
           },
           onDone: (done) => {
+            completedPayload = {
+              sessionId: done.session_id,
+              messageId: done.assistant_message_id,
+            };
             setActiveStreamModel(done.model);
             setFallbackUsed(done.fallback_used);
             setMessages((prev) =>
@@ -260,6 +270,10 @@ export function useChat({
           },
         });
 
+        if (completedPayload) {
+          onAssistantMessageComplete?.(completedPayload);
+        }
+
         if (createdNewSessionId) {
           onSessionCreated?.(createdNewSessionId);
         }
@@ -286,6 +300,7 @@ export function useChat({
       framework,
       isStreaming,
       messages.length,
+      onAssistantMessageComplete,
       onSessionCreated,
       scamperStep,
       selectedModel,
