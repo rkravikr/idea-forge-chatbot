@@ -24,7 +24,7 @@
 | 9  | Idea Refinement                 | Completed   | 2026-11-30 | `PASS` (75/75 backend + 28/28 frontend + build) |
 | 10 | Mind Map Visualization          | Completed   | 2026-11-30 | `PASS` (78/78 backend + 30/30 frontend + build) |
 | 11 | Export                          | Completed   | 2026-11-30 | `PASS` (80/80 backend + 33/33 frontend + build) |
-| 12 | Polish & QA                     | Pending     | —          | —                    |
+| 12 | Polish & QA                     | Completed   | 2026-11-30 | `PASS` (82/82 backend + 36/36 frontend + build + E2E) |
 
 ---
 
@@ -758,3 +758,50 @@ Implemented full session export across FastAPI and Next.js supporting formatted 
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `1386ms`, TypeScript in `2.9s`, generated 8/8 pages cleanly.
 - **Live Full-Stack Phase 11 Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
   - Registered `smoke_phase11@example.com` (`201`) → `GET /api/export/{id}/markdown` (`200`, `549B`) → `GET /api/export/{id}/json` (`200`, `ideas=2`) → `GET /api/export/{id}/pdf` (`200`, `1730B` `%PDF-` binary) → `GET /chat/{id}` (`200`), followed by smoke-user cleanup (`deleted_users=1`).
+
+
+
+---
+
+## Phase 12 — Polish & QA (2026-11-30)
+
+### Summary
+Completed final polish, keyboard-first ergonomics, error resilience, cross-cutting edge-case QA, and project documentation across all 12 phases: implemented the global `Ctrl+K` / `Cmd+K` **Quick Jump Command Palette** (`CommandPalette.tsx` + pure command builder `commands.ts`), dark-studio `not-found.tsx` and global/dashboard `error.tsx` recovery boundaries, session-error recovery link in `ChatWorkspace.tsx`, updated Settings copy + Keyboard Shortcuts reference, backend UUID validation & CORS header QA tests, comprehensive `README.md`, and full 12-phase live OpenRouter E2E QA verification.
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "compact",
+  "context_depth": "dependency",
+  "verification_depth": "suite",
+  "delegation": "none",
+  "reason_codes": ["multiple-files", "command-palette", "error-boundaries", "qa-documentation"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Quick Jump Command Palette, Error Boundaries & Polish (`frontend/`)
+- `frontend/src/lib/commands.ts` *(created)* & `frontend/src/components/layout/CommandPalette.tsx` *(created)* — Implemented `buildCommandItems()`, `filterCommandItems()`, and the keyboard-navigable (`ArrowUp`/`ArrowDown`/`Enter`/`Esc`) modal switching active sessions, workspace views (`Chat`, `Ideas`, `Mind Map`), framework starters (`Freeform`, `SCAMPER`, `Six Thinking Hats`, `Idea Shower`), Templates modal, and Settings.
+- `frontend/src/components/layout/Header.tsx` *(modified)* & `frontend/src/components/layout/DashboardShell.tsx` *(modified)* — Wired the global `Ctrl+K` / `Cmd+K` shortcut listener and added the `Quick Jump Ctrl+K` trigger button to the sticky header.
+- `frontend/src/app/not-found.tsx`, `frontend/src/app/error.tsx`, `frontend/src/app/(dashboard)/error.tsx` *(created)* — Added dark-themed 404 and client error recovery boundaries with retry & safe chat links.
+- `frontend/src/app/(dashboard)/settings/page.tsx` *(modified)* & `frontend/src/components/chat/ChatWorkspace.tsx` *(modified)* — Updated backend connectivity description to reflect live `httpOnly` JWT sessions, added a **Keyboard Shortcuts** panel, and added a `New Chat` recovery action inside chat error alerts.
+- `frontend/src/lib/__tests__/commands.test.ts` *(created)* — Added 3 tests verifying context-aware `Switch View` injection and case-insensitive command filtering.
+
+#### 2. Edge-Case QA Tests & Documentation (`backend/` & root)
+- `backend/tests/test_qa_edge_cases.py` *(created)* — Added QA integration tests confirming malformed UUIDs return HTTP `422` across session, message, idea, mindmap, and export routes, and verifying CORS exposes `Content-Disposition`.
+- `README.md` *(created)* — Authored complete repository overview, strict free-only model policy, project tree, Windows/local setup guide, and verification commands.
+
+### Verification Evidence (Final Post-Edit Full QA)
+- **Backend Lint (`ruff check .`):** `All checks passed!` (exit code `0`)
+- **Backend Migrations (`alembic check`):** `No new upgrade operations detected.`
+- **Backend Gravitas Runner (`verify.py --lang python --cmd ".venv/Scripts/python.exe -m pytest -v"`):**
+  - `82 passed, 2 warnings in 11.06s` (2 new QA tests + 80 prior tests)
+  - `VERDICT: PASS`
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (exit code `0`, 0 warnings)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):**
+  - `11 passed (11)` files, `36 passed (36)` tests (`VERDICT: PASS`)
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `1859ms`, TypeScript in `2.0s`, generated 8/8 routes cleanly.
+- **Full 12-Phase Live E2E Smoke Suite (Uvicorn `:3001` + Next.js `:3000` + Live OpenRouter):**
+  - Registered `qa_final@example.com` (`201`) → `free_only_enforced=True`, `templates>=7`, paid model rejected (`400`) → live SCAMPER SSE stream (`nvidia/nemotron-3-ultra-550b-a55b:free`) → extracted `2` ideas → `expand` refinement (`nvidia/nemotron-3.5-lightning:free`, linked `parent_idea_id`) → Mind Map graph (`5` nodes with `idea-refinement` edge) → exported `.md`, `.json`, and `.pdf` (`5222B`) → verified `7/7` Next.js routes returned `200` and unknown path returned `404`, followed by database cleanup (`deleted_users=1`).

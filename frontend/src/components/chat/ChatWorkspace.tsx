@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Flame, Sparkles } from "lucide-react";
 import { ChatArea } from "@/components/chat/ChatArea";
@@ -287,10 +288,20 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-[4px] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300"
             >
-              <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-400" />
-              <span>{error}</span>
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-400" />
+                <span>{error}</span>
+              </div>
+              {activeSessionId && (
+                <Link
+                  href="/chat"
+                  className="shrink-0 rounded-[4px] border border-red-400/40 bg-red-500/15 px-2 py-0.5 text-[11px] font-medium text-red-100 hover:bg-red-500/25"
+                >
+                  New Chat
+                </Link>
+              )}
             </div>
           )}
 

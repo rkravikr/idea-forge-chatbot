@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Palette, Server, Tag } from "lucide-react";
+import { Keyboard, Palette, Server, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BackendStatusBadge } from "@/components/layout/BackendStatusBadge";
@@ -69,8 +69,8 @@ export default function SettingsPage() {
               <code className="font-mono text-foreground">{API_BASE_URL}</code>
             </div>
             <p className="leading-relaxed">
-              Checked against <code className="font-mono text-zinc-300">GET /api/health</code>{" "}
-              with credentials enabled for upcoming JWT cookie auth.
+              Verified against <code className="font-mono text-zinc-300">GET /api/health</code>{" "}
+              with credentials enabled using httpOnly JWT cookie sessions.
             </p>
           </CardContent>
         </Card>
@@ -110,6 +110,35 @@ export default function SettingsPage() {
       </Card>
 
       <OpenRouterModelsCard />
+
+      <Card className="rounded-[4px] border-border studio-surface">
+        <CardHeader className="p-4 pb-2">
+          <CardTitle className="flex items-center gap-2 text-sm font-medium">
+            <Keyboard className="size-3.5 text-[#a78bfa]" />
+            Keyboard Shortcuts
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Built for fast keyboard-first brainstorming and navigation.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-2 p-4 pt-2 sm:grid-cols-3">
+          {[
+            { keys: "Ctrl / Cmd + K", action: "Open Quick Jump palette" },
+            { keys: "Enter", action: "Send brainstorm prompt" },
+            { keys: "Shift + Enter", action: "Insert multiline break" },
+          ].map((item) => (
+            <div
+              key={item.keys}
+              className="flex items-center justify-between gap-2 rounded-[4px] border border-border bg-[#141417] px-3 py-2 text-xs"
+            >
+              <span className="text-zinc-300">{item.action}</span>
+              <kbd className="shrink-0 rounded-[2px] border border-border bg-[#09090b] px-1.5 py-0.5 font-mono text-[10px] text-[#c4b5fd]">
+                {item.keys}
+              </kbd>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
     </div>
   );
 }

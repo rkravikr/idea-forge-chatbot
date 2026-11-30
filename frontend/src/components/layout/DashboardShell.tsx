@@ -10,6 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { CommandPalette } from "@/components/layout/CommandPalette";
 import { Header } from "@/components/layout/Header";
 import { ModelProvider } from "@/components/layout/ModelProvider";
 import { SessionProvider } from "@/components/sidebar/SessionProvider";
@@ -25,6 +26,7 @@ interface DashboardShellProps {
 
 export function DashboardShell({ children }: DashboardShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
@@ -33,6 +35,17 @@ export function DashboardShell({ children }: DashboardShellProps) {
       router.replace("/login");
     }
   }, [isLoading, user, router]);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   if (isLoading || !user) {
     return (
@@ -53,7 +66,10 @@ export function DashboardShell({ children }: DashboardShellProps) {
       <SessionProvider>
         <TemplateProvider>
           <div className="flex min-h-screen flex-col bg-background text-foreground">
-        <Header onOpenMobileSidebar={() => setMobileOpen(true)} />
+        <Header
+          onOpenMobileSidebar={() => setMobileOpen(true)}
+          onOpenCommandPalette={() => setCommandOpen(true)}
+        />
 
         <div className="flex flex-1 overflow-hidden">
           <Sidebar />
@@ -81,6 +97,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
         </div>
       </div>
           <TemplatePicker />
+          <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
         </TemplateProvider>
       </SessionProvider>
     </ModelProvider>

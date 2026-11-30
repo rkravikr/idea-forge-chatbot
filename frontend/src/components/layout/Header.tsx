@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, Settings, Sparkles } from "lucide-react";
+import { Menu, Search, Settings, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,9 +16,13 @@ import { APP_NAME } from "@/lib/constants";
 
 interface HeaderProps {
   onOpenMobileSidebar?: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
-export function Header({ onOpenMobileSidebar }: HeaderProps) {
+export function Header({
+  onOpenMobileSidebar,
+  onOpenCommandPalette,
+}: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border bg-[#09090b]/95 px-3 sm:px-4 backdrop-blur-md">
       <div className="flex items-center gap-2.5">
@@ -61,6 +65,22 @@ export function Header({ onOpenMobileSidebar }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-2">
+        {onOpenCommandPalette && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onOpenCommandPalette}
+            aria-label="Open command palette"
+            className="hidden md:inline-flex h-8 items-center gap-2 rounded-[4px] border border-border bg-[#18181b] px-2.5 text-xs text-zinc-400 hover:bg-[#27272a] hover:text-zinc-200 glow-violet"
+          >
+            <Search className="size-3.5" />
+            <span>Quick Jump</span>
+            <kbd className="rounded-[2px] border border-border bg-[#09090b] px-1 font-mono text-[10px] text-zinc-400">
+              Ctrl+K
+            </kbd>
+          </Button>
+        )}
         <BackendStatusBadge />
         <ModelSelector />
         <Button
