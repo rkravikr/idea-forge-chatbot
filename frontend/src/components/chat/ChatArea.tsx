@@ -1,0 +1,145 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { Compass, Loader2, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { MessageBubble } from "@/components/chat/MessageBubble";
+import { APP_NAME, FRAMEWORK_ITEMS } from "@/lib/constants";
+import type { Message } from "@/types";
+
+const STARTER_TOPICS = [
+  {
+    title: "Sustainable SaaS Product",
+    prompt: "Brainstorm 5 B2B micro-SaaS products for automated carbon footprint tracking.",
+    tag: "Product Ideas",
+  },
+  {
+    title: "Developer Tooling Angle",
+    prompt: "Generate 5 local-first developer workflow automations powered by open AI.",
+    tag: "Startup Ideas",
+  },
+  {
+    title: "Interactive Content Series",
+    prompt: "Design a 5-part technical storytelling series for software engineers.",
+    tag: "Content & Blog",
+  },
+];
+
+interface ChatAreaProps {
+  messages: Message[];
+  isLoadingHistory: boolean;
+  isStreaming: boolean;
+  onSelectStarter: (prompt: string) => void;
+}
+
+export function ChatArea({
+  messages,
+  isLoadingHistory,
+  isStreaming,
+  onSelectStarter,
+}: ChatAreaProps) {
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, isStreaming]);
+
+  if (isLoadingHistory) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-8">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="size-4 animate-spin text-[#a78bfa]" />
+          <span>Loading conversation history...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (messages.length === 0) {
+    return (
+      <div className="mx-auto w-full max-w-4xl space-y-8 p-4 pt-8 sm:p-8">
+        <div className="space-y-3">
+          <div className="inline-flex items-center gap-2 rounded-[4px] border border-[#8b5cf6]/35 bg-[#8b5cf6]/10 px-2.5 py-1 text-xs text-[#a78bfa]">
+            <Sparkles className="size-3.5" />
+            <span>{APP_NAME} · Free-Only OpenRouter Brainstorming</span>
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            What are we brainstorming today?
+          </h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Enter a topic below or pick a starter prompt to begin streaming ideas in
+            real time. Only verified zero-cost OpenRouter models are used.
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          {STARTER_TOPICS.map((topic) => (
+            <button
+              key={topic.title}
+              type="button"
+              onClick={() => onSelectStarter(topic.prompt)}
+              className="text-left"
+            >
+              <Card className="h-full rounded-[4px] border-border studio-surface glow-violet">
+                <CardHeader className="space-y-2 p-4 pb-2">
+                  <Badge
+                    variant="outline"
+                    className="w-fit rounded-[2px] border-border bg-[#18181b] px-1.5 py-0 text-[10px] text-zinc-400"
+                  >
+                    {topic.tag}
+                  </Badge>
+                  <CardTitle className="text-sm font-medium">{topic.title}</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 pt-0">
+                  <CardDescription className="text-xs leading-relaxed text-muted-foreground">
+                    {topic.prompt}
+                  </CardDescription>
+                </CardContent>
+              </Card>
+            </button>
+          ))}
+        </div>
+
+        <Card className="rounded-[4px] border-border bg-[#141417]">
+          <CardHeader className="p-4 pb-2">
+            <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+              <Compass className="size-3.5 text-[#a78bfa]" />
+              <span>Available Thinking Modes</span>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-1.5 p-4 pt-1">
+            {FRAMEWORK_ITEMS.map((fw) => (
+              <Badge
+                key={fw.id}
+                variant="outline"
+                className="rounded-[2px] border-border bg-[#1c1c1f] px-2 py-0.5 text-[11px] text-zinc-300"
+              >
+                {fw.label}
+              </Badge>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-4 p-4 sm:p-6">
+      {messages.map((msg, index) => {
+        const isLastAssistant =
+          isStreaming &&
+          msg.role === "assistant" &&
+          index === messages.length - 1;
+        return (
+          <MessageBubble
+            key={msg.id}
+            message={msg}
+            isStreamingHere={isLastAssistant}
+          />
+        );
+      })}
+      <div ref={bottomRef} />
+    </div>
+  );
+}

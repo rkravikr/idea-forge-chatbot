@@ -1,0 +1,141 @@
+export type FrameworkType = "freeform" | "scamper" | "sixhats" | "template";
+
+export type SessionStatus = "active" | "archived";
+
+export type MessageRole = "user" | "assistant" | "system";
+
+export type IdeaStatus = "raw" | "refined" | "actionable" | "archived";
+
+export interface HealthStatus {
+  status: string;
+  app: string;
+  environment: string;
+  database: string;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  settings: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RegisterPayload {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  user: User;
+}
+
+export interface MessageResponse {
+  detail: string;
+}
+
+export interface FreeModelInfo {
+  id: string;
+  name: string;
+  tier: "Auto" | "S" | "A" | "B";
+  context_length: number | null;
+  summary: string;
+  is_free_verified: boolean;
+}
+
+export interface ModelsListResponse {
+  default_model: string;
+  free_only_enforced: boolean;
+  models: FreeModelInfo[];
+}
+
+export interface OpenRouterStatusResponse {
+  configured: boolean;
+  reachable: boolean;
+  free_only_enforced: boolean;
+  free_model_count: number;
+  default_model: string;
+  detail: string;
+}
+
+export interface SessionMessagesResponse {
+  session_id: string;
+  title: string;
+  framework: FrameworkType;
+  model: string;
+  messages: Message[];
+}
+
+export interface ChatStreamMeta {
+  session_id: string;
+  session_title?: string;
+  user_message_id: string;
+  model: string;
+  fallback_used: boolean;
+}
+
+export interface ChatStreamDone extends ChatStreamMeta {
+  assistant_message_id: string;
+}
+
+export interface TemplateStep {
+  step: number;
+  title: string;
+  prompt: string;
+}
+
+export interface Template {
+  id: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  system_prompt: string;
+  steps: TemplateStep[] | null;
+  is_built_in: boolean;
+  created_at: string;
+}
+
+export interface BrainstormSession {
+  id: string;
+  user_id: string;
+  title: string;
+  framework: FrameworkType;
+  template_id: string | null;
+  status: SessionStatus;
+  model: string;
+  settings: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Message {
+  id: string;
+  session_id: string;
+  role: MessageRole;
+  content: string;
+  metadata: Record<string, unknown>;
+  order_index: number;
+  created_at: string;
+}
+
+export interface Idea {
+  id: string;
+  session_id: string;
+  message_id: string | null;
+  title: string;
+  description: string | null;
+  category: string | null;
+  tags: string[];
+  priority: number | null;
+  status: IdeaStatus;
+  parent_idea_id: string | null;
+  created_at: string;
+  updated_at: string;
+}

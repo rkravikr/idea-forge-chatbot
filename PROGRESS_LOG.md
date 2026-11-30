@@ -1,0 +1,362 @@
+# Project Progress & Engineering Log
+
+> **Working Project Name:** `IdeaForge` *(temporary placeholder — final branding TBD)*  
+> **Workspace:** `e:\Projects\chatbot`  
+> **Git Repository:** `https://github.com/rkravikr/idea-forge-chatbot.git` *(push after every verified phase)*  
+> **Architecture Plan:** [PLAN.md](PLAN.md)  
+> **Purpose:** Living record of all changes, architectural decisions, issues resolved, and verified test evidence across every implementation phase, maintained for final project reporting.
+
+---
+
+## Phase Tracker
+
+| #  | Phase                           | Status      | Date       | Verification Verdict |
+| -- | ------------------------------- | ----------- | ---------- | -------------------- |
+| 0  | Planning & Architecture         | Completed   | 2026-11-30 | Approved             |
+| 1  | Backend Scaffold                | Completed   | 2026-11-30 | `PASS` (12/12 tests) |
+| 2  | Frontend Scaffold               | Completed   | 2026-11-30 | `PASS` (4/4 tests + build) |
+| 3  | Auth (Backend + Frontend)       | Completed   | 2026-11-30 | `PASS` (25/25 backend + 8/8 frontend + build) |
+| 4  | Core Chat + Streaming           | Completed   | 2026-11-30 | `PASS` (53/53 backend + 12/12 frontend + live OpenRouter SSE) |
+| 5  | Sessions CRUD                   | Pending     | —          | —                    |
+| 6  | Templates                       | Pending     | —          | —                    |
+| 7  | Frameworks (SCAMPER + Six Hats) | Pending     | —          | —                    |
+| 8  | Idea Extraction & Cards         | Pending     | —          | —                    |
+| 9  | Idea Refinement                 | Pending     | —          | —                    |
+| 10 | Mind Map Visualization          | Pending     | —          | —                    |
+| 11 | Export                          | Pending     | —          | —                    |
+| 12 | Polish & QA                     | Pending     | —          | —                    |
+
+---
+
+## Phase 0 — Planning & Architecture (2026-11-30)
+
+### Summary
+Established full system architecture, database schema, AI provider strategy, UI/UX direction, API contract, and phased execution workflow before writing application code.
+
+### Key Decisions Locked
+- **Frontend:** Next.js 14+ (App Router, TypeScript), Tailwind CSS, shadcn/ui, Framer Motion, React Flow (auto-generated mind maps).
+- **Backend:** Decoupled FastAPI (Python 3.12) API server on port `3001`, communicating via REST + Server-Sent Events (SSE).
+- **AI Provider:** OpenRouter free-tier models with a tiered auto-select strategy (`deepseek/deepseek-r1:free`, `google/gemma-4-31b-it:free`, `nvidia/nemotron-3-ultra:free`, `meta-llama/llama-4-*:free`, `nvidia/nemotron-3.5-super-vl:free`, fallback `openrouter/free`).
+- **Database & Migrations:** SQLite via SQLAlchemy 2 + Alembic.
+- **Authentication:** JWT stored in `httpOnly` cookies.
+- **UI Aesthetic:** Dark-only sleek minimal theme (Linear/Vercel/Raycast inspired), charcoal surfaces (`#09090b`–`#27272a`), violet accent (`#8b5cf6`), sharp corners, subtle glow effects.
+- **Scope & Constraints:** Local-only v1, English-only v1, monorepo layout (`/backend` + `/frontend`), centralized temporary branding (`IdeaForge`).
+- **Process Discipline:** Execute one phase at a time with Gravitas verification gates and maintain this log after every phase.
+
+### Files Created
+- `PLAN.md` — Complete 15-section architecture and implementation roadmap.
+
+---
+
+## Phase 1 — Backend Scaffold (2026-11-30)
+
+### Summary
+Scaffolded the Python/FastAPI backend in `backend/`, set up centralized configuration and SQLite/SQLAlchemy engine, implemented all 5 core ORM models, generated and applied the initial Alembic migration, created an idempotent built-in template seeder, and verified everything with Ruff, Alembic, live FastAPI/SQLite checks, and Pytest via Gravitas.
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "compact",
+  "context_depth": "dependency",
+  "verification_depth": "impact",
+  "delegation": "none",
+  "reason_codes": ["multiple-files", "schema-definition", "project-scaffold"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Root Workspace Configuration
+- `.gitignore` *(created)* — Excludes `.venv/`, Python caches, `node_modules/`, `.next/`, `.env*`, `*.db`, and `.gravitas/`.
+- `.env.example` *(created)* — Documented environment template (`APP_NAME`, `BACKEND_PORT`, `SECRET_KEY`, `DATABASE_URL`, `CORS_ORIGINS`, `OPENROUTER_*`, `NEXT_PUBLIC_*`).
+- `.env` *(created, gitignored)* — Local development environment configuration using temporary `APP_NAME=IdeaForge`.
+
+#### 2. Backend Packaging & Environment
+- `backend/requirements.txt` *(created)* — Core and dev dependencies (`fastapi`, `uvicorn[standard]`, `sqlalchemy`, `alembic`, `pydantic`, `pydantic-settings`, `openai`, `httpx`, `pyjwt`, `bcrypt`, `python-dotenv`, `pytest`, `ruff`).
+- `backend/pyproject.toml` *(created, then modified)* — Project metadata, Pytest config (`testpaths = ["tests"]`, `pythonpath = ["."]`), and Ruff lint config (`line-length = 100`, `target-version = "py312"`, `extend-exclude = ["alembic/versions"]`, rules `E`, `F`, `I`, `UP`, `B`).
+- `backend/.venv/` *(created, gitignored)* — Python 3.12.10 virtual environment provisioned via `uv`, with 41 packages installed (`fastapi==0.165.0`, `sqlalchemy==2.1.9`, `alembic==1.20.1`, `pydantic==2.14.4`, `pytest==8.4.2`, `ruff==0.17.6`, `bcrypt==4.3.0`, `pyjwt==2.15.1`, `openai==1.109.1`, `httpx==0.29.0`, etc.).
+
+#### 3. Application Core, Config & Health API
+- `backend/app/__init__.py` *(created)* — App package marker.
+- `backend/app/config.py` *(created)* — `Settings(BaseSettings)` + `get_settings()` loading root/backend `.env` files, centralizing `APP_NAME`, and implementing `resolved_database_url` to anchor relative `sqlite:///./...` paths to the monorepo root (`e:\Projects\chatbot`).
+- `backend/app/database.py` *(created)* — `Base(DeclarativeBase)`, `create_db_engine()` with SQLite `PRAGMA foreign_keys=ON` connection listener, `SessionLocal`, `get_db()`, and `check_db_connection()`.
+- `backend/app/schemas/__init__.py` *(created)* — `HealthResponse` Pydantic schema.
+- `backend/app/routers/__init__.py` *(created)* — Routers package marker.
+- `backend/app/routers/health.py` *(created, then modified)* — `GET /health` and `GET /api/health` returning app metadata and database readiness (`200` when connected, `503` when degraded).
+- `backend/app/main.py` *(created, then lint-formatted)* — `create_app()` factory, lifespan logger, `CORSMiddleware` using `settings.CORS_ORIGINS`, root `/` metadata route, and `health_router` registration.
+- `backend/app/services/__init__.py`, `backend/app/prompts/__init__.py`, `backend/app/utils/__init__.py` *(created)* — Package scaffolding matching `PLAN.md` layout.
+
+#### 4. SQLAlchemy ORM Models
+- `backend/app/models/mixins.py` *(created, then lint-formatted)* — Shared `utc_now()`, `str_enum()`, `UUIDPrimaryKeyMixin`, `CreatedAtMixin`, and `TimestampMixin`.
+- `backend/app/models/user.py` *(created)* — `User` (`users` table: `id`, `name`, `email` unique/indexed, `password_hash`, `settings` JSON, timestamps).
+- `backend/app/models/template.py` *(created)* — `Template` (`templates` table: `id`, `name` unique, `description`, `category`, `system_prompt`, `steps` JSON, `is_built_in`, `created_at`).
+- `backend/app/models/session.py` *(created, then lint-formatted)* — `BrainstormSession` (`sessions` table: `id`, `user_id` FK cascade, `title`, `framework` enum, `template_id` FK set-null, `status` enum, `model`, `settings` JSON, timestamps).
+- `backend/app/models/message.py` *(created, then lint-formatted)* — `Message` (`messages` table: `id`, `session_id` FK cascade, `role` enum, `content`, `extra_metadata` mapped to DB column `"metadata"`, `order_index`, `created_at`).
+- `backend/app/models/idea.py` *(created, then lint-formatted)* — `Idea` (`ideas` table: `id`, `session_id` FK cascade, `message_id` FK set-null, `title`, `description`, `category`, `tags` JSON, `priority` check constraint `1..5`, `status` enum, self-referential `parent_idea_id` FK set-null, timestamps).
+- `backend/app/models/__init__.py` *(created)* — Central export of `Base`, models, and enums for Alembic and app consumers.
+
+#### 5. Alembic Migrations & Database Seeding
+- `backend/alembic.ini` *(created)* — Alembic configuration.
+- `backend/alembic/env.py` *(created, then lint-formatted)* — Configured Alembic with `settings.resolved_database_url`, `Base.metadata`, and `render_as_batch=True` for SQLite compatibility.
+- `backend/alembic/script.py.mako` *(created)* — Migration template.
+- `backend/alembic/versions/73836d63a245_initial_schema.py` *(generated)* — Initial schema migration creating `templates`, `users`, `sessions`, `messages`, `ideas`, indexes, foreign keys, and check constraints.
+- `backend/seed.py` *(created, then modified)* — `BUILT_IN_TEMPLATES` and idempotent `seed_templates()` inserting 7 built-in templates (`Product Ideas`, `Content & Blog Ideas`, `Startup Ideas`, `Problem Solving`, `Creative Writing Prompts`, `Marketing Campaigns`, `Feature Brainstorm`).
+- `backend/app.db` *(generated, gitignored)* — Local SQLite database migrated to head (`73836d63a245`) and seeded with 7 built-in templates.
+
+#### 6. Automated Tests
+- `backend/tests/__init__.py` *(created)* — Test package marker.
+- `backend/tests/conftest.py` *(created, then lint-formatted)* — Isolated in-memory SQLite `StaticPool` fixture with foreign key enforcement and FastAPI `TestClient` `get_db` override.
+- `backend/tests/test_config.py` *(created)* — Verifies relative SQLite path anchoring, `:memory:` preservation, and centralized `APP_NAME` default.
+- `backend/tests/test_health.py` *(created)* — Verifies `/`, `/health`, `/api/health`, and CORS preflight headers.
+- `backend/tests/test_models.py` *(created)* — Verifies all 5 tables, `messages.metadata` column mapping, full ORM relationships, SQLite foreign key enforcement, and `ideas.priority` range constraint (`1..5`).
+- `backend/tests/test_seed.py` *(created)* — Verifies all 7 built-in templates seed cleanly and `seed_templates()` is idempotent on repeat runs.
+
+### Technical Decisions & Issues Resolved
+1. **`bcrypt` instead of `passlib[bcrypt]`:** Chosen in `requirements.txt` because `passlib` 1.7.4 has known compatibility issues with `bcrypt >= 4.1` on Python 3.12+.
+2. **Relative SQLite Path Resolution:** `Settings.resolved_database_url` anchors relative `sqlite:///./...` URLs to the monorepo root so commands run from either root or `backend/` target the same `backend/app.db`.
+3. **Reserved SQLAlchemy `metadata` Name:** Mapped `Message.extra_metadata` explicitly to DB column `"metadata"` to satisfy `PLAN.md` without conflicting with `DeclarativeBase.metadata`.
+4. **Ruff `extend-exclude` Fix:** Initial `exclude = ["alembic/versions"]` in `pyproject.toml` replaced Ruff's default exclusions and caused `.venv` to be scanned; switched to `extend-exclude = ["alembic/versions"]`.
+5. **FastAPI `B008` Lint Fix:** Updated `health_check` dependency injection to `Annotated[Session, Depends(get_db)]` to avoid calling `Depends()` in function defaults.
+6. **Windows `verify.py` Path Handling:** Gravitas `verify.py` uses `shlex.split(cmd)` which treats backslashes as escapes; verified using forward slashes (`.venv/Scripts/python.exe`).
+
+### Verification Evidence (Executed After Final Edit)
+- **Lint (`ruff check .`):** `All checks passed!` (exit code `0`)
+- **Alembic Head & Drift (`alembic current` & `alembic check`):**
+  - `73836d63a245 (head)`
+  - `No new upgrade operations detected.`
+- **Seeding Idempotency (`python seed.py`):**
+  - First run: `Seed complete: 7 inserted, 0 skipped (total built-in: 7).`
+  - Second run: `Seed complete: 0 inserted, 7 skipped (total built-in: 7).`
+  - Post-edit re-run: `Seed complete: 0 inserted, 7 skipped (total built-in: 7).`
+- **Live SQLite + FastAPI Check (`app.main:app` against `backend/app.db`):**
+  - `SQLite tables: ['alembic_version', 'ideas', 'messages', 'sessions', 'templates', 'users']`
+  - `Seeded templates: 7`
+  - `Live app /api/health: 200 {'status': 'ok', 'app': 'IdeaForge', 'environment': 'development', 'database': 'connected'}`
+- **Gravitas Test Runner (`verify.py --lang python --cmd ".venv/Scripts/python.exe -m pytest -v"`):**
+  - `12 passed, 1 warning in 0.22s` (tests across `test_config.py`, `test_health.py`, `test_models.py`, `test_seed.py`)
+  - `VERDICT: PASS`
+
+
+---
+
+## Phase 2 — Frontend Scaffold (2026-11-30)
+
+### Summary
+Scaffolded the Next.js 16 App Router + TypeScript + Tailwind CSS v4 frontend in `frontend/`, initialized `shadcn/ui` (`radix-nova` preset) with 14 core primitives, configured the dark-only sleek Linear/Vercel-inspired design system with `#8b5cf6` violet accents, built the responsive dashboard shell (`Header`, `Sidebar`, mobile `Sheet` drawer, `ModelSelector`, `UserMenu`, `BackendStatusBadge`), wired typed API helpers and route skeletons across all planned views, and verified typechecking, linting, production build, Vitest unit tests, and live FastAPI + Next.js HTTP routes.
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "compact",
+  "context_depth": "dependency",
+  "verification_depth": "impact",
+  "delegation": "none",
+  "reason_codes": ["multiple-files", "frontend-scaffold", "design-system"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Next.js, Env, Tooling & Test Configuration
+- `frontend/` *(scaffolded via `create-next-app@latest`)* — Next.js `16.4.6`, React `19.3.0`, TypeScript `5`, Tailwind CSS `4.3.3` + `@tailwindcss/turbopack`, ESLint `9`.
+- `frontend/package.json` *(modified)* — Added `lucide-react`, `framer-motion`, `clsx`, `tailwind-merge`, `class-variance-authority`, `tw-animate-css`, `radix-ui`, `shadcn`, `vitest`, `@types/node@^24`; added `typecheck` and `test` npm scripts.
+- `frontend/next.config.ts` *(modified)* — Configured Turbopack CSS rules and `readRootEnvDefaults()` fallback reading `NEXT_PUBLIC_*` defaults from root `.env` (centralized `IdeaForge` working name + `http://localhost:3001`).
+- `frontend/.env.example` & `frontend/.env.local` *(created; `.env.local` gitignored)* — Next.js environment variables (`NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_NAME`).
+- `frontend/vitest.config.mts` *(created)* — Native ESM Vitest configuration with `@/*` path alias.
+- `frontend/components.json` *(generated by `shadcn init`)* — `radix-nova` style, Lucide icon library, neutral CSS variables.
+
+#### 2. Design System & Root Layout
+- `frontend/src/app/globals.css` *(modified)* — Dark-only palette (`#09090b`, `#111114`, `#18181b`, `#1c1c1f`, `#27272a`, `#2a2a2e` borders, `#8b5cf6` primary violet), sharp `4px`–`6px` corners, `.studio-surface`, `.studio-header-wash`, `.glow-violet`, and fixed `--font-sans` mapping to `--font-geist-sans`.
+- `frontend/src/app/layout.tsx` *(modified)* — Applied `dark` root class, Geist Sans/Mono variables, centralized `APP_NAME` metadata template, and `TooltipProvider`.
+- `frontend/src/lib/utils.ts` *(generated)* — `cn()` class merge helper.
+
+#### 3. Shared Types, Constants & API Client
+- `frontend/src/types/index.ts` *(created)* — TypeScript domain interfaces matching backend schema (`HealthStatus`, `User`, `Template`, `TemplateStep`, `BrainstormSession`, `Message`, `Idea`, and enums `FrameworkType`, `SessionStatus`, `MessageRole`, `IdeaStatus`).
+- `frontend/src/lib/constants.ts` *(created)* — Centralized `APP_NAME` (temporary placeholder), `APP_DESCRIPTION`, `API_BASE_URL`, `CURATED_FREE_MODELS`, `FRAMEWORK_ITEMS`, and `TEMPLATE_PREVIEW_NAMES`.
+- `frontend/src/lib/api.ts` *(created)* — `ApiError`, `buildApiUrl()`, `apiFetch<T>()` (configured with `credentials: "include"` for Phase 3 cookies), and `getHealth()`.
+
+#### 4. `shadcn/ui` Primitives (`frontend/src/components/ui/`)
+- Generated 14 components: `avatar.tsx`, `badge.tsx`, `button.tsx`, `card.tsx`, `dialog.tsx`, `dropdown-menu.tsx`, `input.tsx`, `scroll-area.tsx`, `select.tsx`, `separator.tsx`, `sheet.tsx`, `tabs.tsx`, `textarea.tsx`, `tooltip.tsx`.
+
+#### 5. Layout Shell & Shared UI Components
+- `frontend/src/components/layout/BackendStatusBadge.tsx` *(created)* — Live `/api/health` badge (`API Ready` / `Checking API` / `API Offline`) with backend URL & DB tooltip.
+- `frontend/src/components/layout/ModelSelector.tsx` *(created)* — Curated OpenRouter free-tier model selector dropdown (`auto` default + tier badges).
+- `frontend/src/components/layout/UserMenu.tsx` *(created)* — User avatar dropdown linking to `/settings`, `/login`, and `/register`.
+- `frontend/src/components/layout/Header.tsx` *(created)* — Sticky top bar with mobile drawer toggle, centralized branding + `Temp Name` badge, status badge, model selector, settings button, and user menu.
+- `frontend/src/components/sidebar/Sidebar.tsx` *(created)* — Shared `SidebarContent` used by both `260px` desktop sidebar and mobile `Sheet` drawer (`+ New Session`, Workspace nav, Recent Sessions placeholder, Templates list, Frameworks list).
+- `frontend/src/components/layout/DashboardShell.tsx` *(created)* — Responsive dashboard shell with Framer Motion route transition.
+- `frontend/src/components/layout/SessionWorkspaceBar.tsx` *(created)* — Shared session header and `Chat` / `Ideas` / `Mind Map` view switcher + Export preview button.
+- `frontend/src/components/auth/AuthCardForm.tsx` *(created)* — Shared dark auth card shell supporting `login` and `register` modes (ready for Phase 3 wiring).
+
+#### 6. App Router Pages & Unit Tests
+- `frontend/src/app/page.tsx` *(modified)* — Redirects `/` → `/chat`.
+- `frontend/src/app/(dashboard)/layout.tsx` *(created)* — Wraps dashboard pages in `DashboardShell`.
+- `frontend/src/app/(dashboard)/chat/page.tsx` *(created)* — New session welcome studio with starter topic cards, framework badges, preview link, and composer shell.
+- `frontend/src/app/(dashboard)/chat/[sessionId]/page.tsx` *(created)* — Session chat layout shell (`await params` for Next.js 16 async params), message bubble preview, refinement action chips, and composer.
+- `frontend/src/app/(dashboard)/ideas/[sessionId]/page.tsx` *(created)* — Idea board skeleton (`Raw Ideas`, `Refined`, `Actionable` columns).
+- `frontend/src/app/(dashboard)/mindmap/[sessionId]/page.tsx` *(created)* — Mind map canvas skeleton with radial grid backdrop and node preview.
+- `frontend/src/app/(dashboard)/settings/page.tsx` *(created)* — Settings page showing centralized temporary branding info, live backend health check, design system color tokens, and curated free-model pool.
+- `frontend/src/app/(auth)/layout.tsx`, `login/page.tsx`, `register/page.tsx` *(created)* — Auth route skeletons.
+- `frontend/src/lib/__tests__/api.test.ts` *(created)* — Unit tests for `constants.ts`, `buildApiUrl()`, `getHealth()`, and `ApiError` handling.
+
+### Technical Decisions & Issues Resolved
+1. **Vitest + `@types/node` Peer Conflict:** `create-next-app` installed `@types/node@^20`, which conflicted with `vitest@5.1.2` (`^22 || >=24`). Upgraded `@types/node@^24` to match the installed Node `v24.22.0` runtime cleanly.
+2. **Next.js `cacheComponents` Disabled for Dynamic Studio:** `create-next-app` enabled `cacheComponents: true` / `partialPrefetching: true` in `next.config.ts`; removed these experimental flags because an authenticated AI chat dashboard is dynamic by default.
+3. **Geist Font Variable Alignment:** Updated `globals.css` `--font-sans` to reference `--font-geist-sans` emitted by `next/font/google` in `layout.tsx`.
+4. **Vitest Native Config Loader Warning:** Renamed `vitest.config.ts` → `vitest.config.mts` so Vitest runs cleanly in native ESM with zero warnings.
+5. **Root `.env` Propagation:** Added `readRootEnvDefaults()` in `next.config.ts` alongside `frontend/.env.local` so changing `NEXT_PUBLIC_APP_NAME` in the monorepo `.env` propagates automatically.
+
+### Verification Evidence (Executed After Final Code Edit)
+- **TypeScript (`npm.cmd run typecheck`):** Passed with exit code `0` (`tsc --noEmit`).
+- **ESLint (`npm.cmd run lint`):** Passed with exit code `0` (`eslint`).
+- **Gravitas Test Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):**
+  - `1 passed (1)`, `4 passed (4)` in `src/lib/__tests__/api.test.ts` (zero warnings)
+  - `VERDICT: PASS`
+- **Production Build (`npm run build`):**
+  - Compiled successfully in `25.8s`; TypeScript finished in `13.8s`; generated 8/8 pages (`/`, `/_not-found`, `/chat`, `/chat/[sessionId]`, `/ideas/[sessionId]`, `/login`, `/mindmap/[sessionId]`, `/register`, `/settings`).
+- **Live Full-Stack Smoke Check (Uvicorn `:3001` + Next.js `:3000`):**
+  - `Backend /api/health: 200 CORS=http://localhost:3000 Body={"status":"ok","app":"IdeaForge","environment":"development","database":"connected"}`
+  - `Frontend /: 307 -> /chat`
+  - `200` on `/chat`, `/chat/demo-session`, `/ideas/demo-session`, `/mindmap/demo-session`, `/settings`, `/login`, `/register`.
+
+
+---
+
+## Plan Addendum — Free-Only Model Guardrail (2026-11-30)
+
+- Updated `PLAN.md` Section 3 (`### Strict Free-Only Model Enforcement (Hard Rule)`) to confirm `OPENROUTER_BASE_URL=https://openrouter.ai/api/v1` and codify the 4-layer zero-paid-model policy to be enforced in Phase 4 (`:free` / `openrouter/free` allowlist, live `$0` pricing filter on `/api/v1/models`, free-only fallbacks, and automated rejection tests).
+
+---
+
+## Phase 3 — Auth (Backend + Frontend) (2026-11-30)
+
+### Summary
+Implemented full-stack JWT authentication using `httpOnly` cookies (`POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`) on the FastAPI backend and wired interactive registration, sign-in, session hydration, route protection, live `UserMenu`, and Settings `AccountCard` on the Next.js frontend. Verified security boundaries, adversarial token cases, full test suites, build, and live cookie flow end-to-end.
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "deep",
+  "context_depth": "dependency",
+  "verification_depth": "suite",
+  "delegation": "none",
+  "reason_codes": ["auth-security", "multiple-files", "full-stack"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Backend Auth (`backend/`)
+- `backend/app/config.py` *(modified)* — Added `JWT_ALGORITHM` (`HS256`), `ACCESS_TOKEN_EXPIRE_MINUTES` (7 days), `AUTH_COOKIE_NAME` (`access_token`), `AUTH_COOKIE_SAMESITE` (`lax`), `AUTH_COOKIE_SECURE`, and `cookie_secure` property (enforcing `Secure` in production).
+- `backend/app/schemas/auth.py` *(created)* & `backend/app/schemas/__init__.py` *(modified)* — Added `RegisterRequest`, `LoginRequest`, `UserPublic`, `AuthResponse`, and `MessageResponse` with email normalization/regex validation and password length/72-byte bcrypt boundary validation.
+- `backend/app/services/auth_service.py` *(created)* — Implemented `hash_password()` / `verify_password()` (`bcrypt`), `create_access_token()` / `decode_access_token()` (`PyJWT` with explicit algorithm + required claims), `register_user()` (case-insensitive duplicate check), and `authenticate_user()` (constant-time bcrypt + dummy hash timing guard).
+- `backend/app/utils/dependencies.py` *(created)* — Implemented `_extract_token()` (cookie-first with `Authorization: Bearer` fallback) and `get_current_user()` FastAPI dependency.
+- `backend/app/routers/auth.py` *(created)* & `backend/app/main.py` *(modified)* — Implemented `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, and `/api/auth/me` with `httpOnly` cookie management and mounted `auth_router`.
+- `backend/tests/test_auth.py` *(created)* — Added 13 test cases (including parameterized boundary inputs) covering cookie flags, password hiding, duplicate email `409`, uniform `401` anti-enumeration, malformed/wrong-signature/expired/wrong-type/`alg=none`/deleted-user tokens, and Bearer fallback.
+
+#### 2. Frontend Auth (`frontend/`)
+- `frontend/src/types/index.ts` *(modified)* — Added `RegisterPayload`, `LoginPayload`, `AuthResponse`, and `MessageResponse`.
+- `frontend/src/lib/api.ts` *(modified)* — Added `extractErrorMessage()` (handling FastAPI `422` error arrays cleanly) and `registerUser()`, `loginUser()`, `logoutUser()`, `getCurrentUser()`.
+- `frontend/src/lib/utils.ts` *(modified)* — Added shared `getInitials(name)` helper.
+- `frontend/src/components/auth/AuthProvider.tsx` *(created)* & `frontend/src/hooks/useAuth.ts` *(created)* — React context and `useAuth()` hook hydrating session via `GET /api/auth/me` on mount and exposing `login()`, `register()`, `logout()`, and `refreshUser()`.
+- `frontend/src/components/auth/AuthCardForm.tsx` *(modified)*, `LoginForm.tsx` *(created)*, `RegisterForm.tsx` *(created)*, `src/app/(auth)/login/page.tsx` *(modified)*, `src/app/(auth)/register/page.tsx` *(modified)* — Interactive auth forms with client-side validation, error alerts, loading spinners, and automatic `/chat` redirect when authenticated.
+- `frontend/src/app/layout.tsx` *(modified)* — Wrapped application in `<AuthProvider>`.
+- `frontend/src/components/layout/DashboardShell.tsx` *(modified)* — Protected dashboard routes: shows loading screen while checking `/api/auth/me` and redirects unauthenticated visitors to `/login`.
+- `frontend/src/components/layout/UserMenu.tsx` *(modified)* — Displays signed-in user's name, email, initials avatar, and live `Sign out` action.
+- `frontend/src/components/settings/AccountCard.tsx` *(created)* & `frontend/src/app/(dashboard)/settings/page.tsx` *(modified)* — Added authenticated account profile card and sign-out action in Settings.
+- `frontend/src/lib/__tests__/auth.test.ts` *(created)* — Added unit tests for auth API helpers, FastAPI `422` validation array parsing, and `getInitials()`.
+
+### Technical Decisions & Issues Resolved
+1. **`bcrypt` 72-Byte Guard:** Added explicit UTF-8 byte-length validation (`<= 72` bytes) in `RegisterRequest` so oversized or multi-byte passwords return `422` cleanly rather than raising `bcrypt` runtime `ValueError`.
+2. **Algorithm Pinning & Claims Enforcement:** `decode_access_token` explicitly requires `["sub", "exp", "type"]`, restricts `algorithms=[settings.JWT_ALGORITHM]`, and checks `type == "access"` to reject `alg=none` and wrong-type tokens.
+3. **Anti-Enumeration & Uniform Timing:** `authenticate_user()` executes a dummy `bcrypt.checkpw()` when an email does not exist and returns identical `401` detail strings for unknown emails and wrong passwords.
+4. **React 19 `set-state-in-effect` Lint Fix:** Calling an async helper wrapping `setState` directly in `useEffect` triggered ESLint's `react-hooks/set-state-in-effect`; resolved in `AuthProvider.tsx` using a promise chain with an `active` cleanup flag.
+5. **FastAPI `422` Array Parsing:** Updated `apiFetch` in `frontend/src/lib/api.ts` to extract readable messages from FastAPI validation error arrays (`detail[0].msg`).
+
+### Verification Evidence (Executed After Final Edit)
+- **Backend Lint (`ruff check .`):** `All checks passed!` (exit code `0`)
+- **Backend Migrations (`alembic check`):** `No new upgrade operations detected.`
+- **Backend Gravitas Runner (`verify.py --lang python --cmd ".venv/Scripts/python.exe -m pytest -v"`):**
+  - `25 passed, 2 warnings in 3.51s` (13 new auth tests + 12 Phase 1 tests; 2 benign test-library warnings: Starlette `httpx` deprecation + intentional short test key `"wrong-secret-key"` in tampered-JWT test)
+  - `VERDICT: PASS`
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (exit code `0`)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):**
+  - `2 passed (2)` files, `8 passed (8)` tests (`api.test.ts` + `auth.test.ts`)
+  - `VERDICT: PASS`
+- **Frontend Production Build (`npm.cmd run build`):**
+  - Compiled in `3.3s`, TypeScript in `4.3s`, generated 8/8 pages cleanly.
+- **Live Full-Stack Cookie Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
+  - Frontend `/login`, `/register`, `/chat`, `/settings` all returned `200`.
+  - Live `POST /api/auth/register` (`201`) → `GET /api/auth/me` (`200` with `httpOnly` cookie) → `POST /api/auth/logout` (`200`) → `GET /api/auth/me` (`401`) → `POST /api/auth/login` (`200`), followed by cleanup of the smoke-test user row from `backend/app.db`.
+
+
+---
+
+## Phase 4 — Core Chat + Streaming (2026-11-30)
+
+### Summary
+Implemented live OpenRouter free-only AI integration, SSE chat streaming (`POST /api/chat/stream`), persisted session message history (`GET /api/sessions/{session_id}/messages`), live free-model discovery/status (`GET /api/models`, `GET /api/models/status`), and the interactive Next.js streaming chat interface (`ChatWorkspace`, `ChatArea`, `MessageBubble`, `ChatInput`, `StreamingIndicator`, `ModelProvider`, `useChat`, `useModels`, `OpenRouterModelsCard`). Verified all 53 backend tests, 12 frontend tests, production build, and live OpenRouter SSE streaming end-to-end.
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "deep",
+  "context_depth": "dependency",
+  "verification_depth": "suite",
+  "delegation": "none",
+  "reason_codes": ["external-ai-api", "streaming-sse", "free-only-guardrail", "multiple-files"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Backend AI Guardrail, Prompts & Streaming (`backend/`)
+- `backend/app/config.py` *(modified)* — Added `OPENROUTER_MODELS_CACHE_TTL_SECONDS` (`300`) and `OPENROUTER_TIMEOUT_SECONDS` (`60.0`).
+- `backend/app/schemas/model.py` *(created)*, `backend/app/schemas/chat.py` *(created)*, `backend/app/schemas/__init__.py` *(modified)* — Added `FreeModelInfo`, `ModelsListResponse`, `OpenRouterStatusResponse`, `ChatStreamRequest`, `MessagePublic` (aliasing `extra_metadata` → `metadata`), and `SessionMessagesResponse`.
+- `backend/app/services/ai_service.py` *(created)* — Implemented strict free-only OpenRouter service:
+  - `is_free_model_id()` allowing only `openrouter/free` or `:free` suffixes.
+  - `is_zero_pricing()` verifying all numeric fields in OpenRouter `pricing` are `0`.
+  - `_is_text_output_model()` filtering out non-text `$0` audio models (such as `google/lyria-3-pro-preview`).
+  - `fetch_free_models()` querying and caching live `GET /api/v1/models` with ranked preference ordering (`nvidia/nemotron-3-ultra-550b-a55b:free`, `google/gemma-4-31b-it:free`, `nvidia/nemotron-3.5-super-vl:free`, `google/gemma-4-26b-a4b-it:free`, `nvidia/nemotron-3.5-lightning:free`, etc., plus `openrouter/free` fallback).
+  - `build_free_candidate_chain()` raising `PaidModelBlockedError` on any non-free or unverified model ID.
+  - `stream_free_completion()` streaming OpenRouter tokens with automatic pre-token free-only fallback on upstream `429`/API errors.
+- `backend/app/prompts/base.py` *(created)* — `build_base_system_prompt()` using centralized `APP_NAME`.
+- `backend/app/routers/models.py` *(created)* — `GET /api/models` (authenticated) and `GET /api/models/status`.
+- `backend/app/routers/chat.py` *(created)* — `GET /api/sessions/{session_id}/messages` (owner-scoped) and `POST /api/chat/stream` (auto-creating a `BrainstormSession` on first prompt or appending to an owned session, streaming `meta`/`token`/`done`/`error` SSE events, and persisting both user and assistant messages to SQLite).
+- `backend/app/main.py` *(modified)* — Mounted `models_router` and `chat_router`.
+- `backend/tests/test_ai_service.py`, `test_models_api.py`, `test_chat.py` *(created)* — Added 28 backend tests covering paid-model rejection, non-zero pricing rejection, non-text audio filtering, `429` free fallback, SSE persistence, missing-API-key `503`, and cross-user `404` isolation.
+
+#### 2. Frontend Streaming Chat UI & Live Models (`frontend/`)
+- `frontend/src/types/index.ts` *(modified)* — Added `FreeModelInfo`, `ModelsListResponse`, `OpenRouterStatusResponse`, `SessionMessagesResponse`, `ChatStreamMeta`, `ChatStreamDone`.
+- `frontend/src/lib/constants.ts` *(modified)* — Synced `CURATED_FREE_MODELS` fallback list with live verified `:free` model IDs (`nvidia/nemotron-3-ultra-550b-a55b:free`, `google/gemma-4-31b-it:free`, etc.).
+- `frontend/src/lib/api.ts` *(modified)* — Added `getModels()`, `getOpenRouterStatus()`, `getSessionMessages()`, pure `parseSseChunkBuffer()`, and `streamChatMessage()` (`fetch` + `ReadableStream` SSE reader).
+- `frontend/src/components/layout/ModelProvider.tsx` *(created)*, `frontend/src/hooks/useModels.ts` *(created)*, `frontend/src/components/layout/ModelSelector.tsx` *(modified)*, `frontend/src/components/layout/DashboardShell.tsx` *(modified)* — Shared live free-model context synced with the header `ModelSelector`.
+- `frontend/src/hooks/useChat.ts` *(created)* — Session history loader, optimistic user/assistant streaming updates, abort/stop handling, and new-session URL transition callback.
+- `frontend/src/components/chat/StreamingIndicator.tsx`, `MessageBubble.tsx`, `ChatInput.tsx`, `ChatArea.tsx`, `ChatWorkspace.tsx` *(created)* — Dark-aesthetic streaming chat UI with starter prompts, inline bold/code formatting, Enter/Shift+Enter keyboard shortcuts, and stop streaming control.
+- `frontend/src/app/(dashboard)/chat/page.tsx` & `chat/[sessionId]/page.tsx` *(modified)* — Connected `/chat` and `/chat/[sessionId]` to `ChatWorkspace` with route-keyed state (`key={sessionId ?? "new"}`).
+- `frontend/src/components/settings/OpenRouterModelsCard.tsx` *(created)* & `settings/page.tsx` *(modified)* — Replaced static model list with live verified free-pool status card and refresh control.
+- `frontend/src/lib/__tests__/chat.test.ts` *(created)* — Added 4 tests verifying free-only constants, partial SSE chunk buffering, `ReadableStream` event handling, and `event: error` propagation.
+
+### Technical Decisions & Issues Resolved
+1. **Live OpenRouter Catalog Verification:** Queried `https://openrouter.ai/api/v1/models` (474 total models, 13 `$0/$0`) and discovered `deepseek/deepseek-r1:free` and `meta-llama/llama-4-maverick:free` were not active, while `google/lyria-3-*-preview` were `$0` audio models rather than text LLMs. Updated the ranked catalog and added `_is_text_output_model()` alongside `is_free_model_id()` + `is_zero_pricing()`.
+2. **Route-Keyed `ChatWorkspace` Hydration:** Keyed `<ChatWorkspace key={sessionId ?? "new"} />` at page boundaries so `useChat` initializes cleanly without synchronous `setState` inside `useEffect`.
+3. **Pre-Stream Guardrails:** Paid models (`400`) and missing OpenRouter keys (`503`) fail before creating any `BrainstormSession` row or opening an SSE stream.
+
+### Verification Evidence (Executed After Final Edit)
+- **Backend Lint (`ruff check .`):** `All checks passed!` (exit code `0`)
+- **Backend Migrations (`alembic check`):** `No new upgrade operations detected.`
+- **Backend Gravitas Runner (`verify.py --lang python --cmd ".venv/Scripts/python.exe -m pytest -v"`):**
+  - `53 passed, 2 warnings in 7.42s` (28 new Phase 4 tests + 25 prior tests)
+  - `VERDICT: PASS`
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (exit code `0`)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):**
+  - `3 passed (3)` files, `12 passed (12)` tests (`api.test.ts` + `auth.test.ts` + `chat.test.ts`)
+  - `VERDICT: PASS`
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `2.5s`, TypeScript in `4.9s`, generated 8/8 pages cleanly.
+- **Live OpenRouter End-to-End Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
+  - `GET /api/models/status` → `200` (`configured: true`, `reachable: true`, `free_only_enforced: true`, `free_model_count: 11`)
+  - `GET /api/models` → `200` (`12` options including `auto`, `free_only_enforced: true`)
+  - `POST /api/chat/stream` with `model: "openai/gpt-4o"` → `400` (`Blocked non-free model 'openai/gpt-4o'...`)
+  - `POST /api/chat/stream` with `model: "auto"` → `200` (`48` SSE events, streamed and persisted via `nvidia/nemotron-3-ultra-550b-a55b:free`, `GET /api/sessions/{id}/messages` returned `2` persisted messages), followed by cleanup of the temporary smoke-test rows (`4` rows deleted).

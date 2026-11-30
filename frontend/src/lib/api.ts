@@ -1,0 +1,256 @@
+import { API_BASE_URL } from "@/lib/constants";
+import type {
+  AuthResponse,
+  ChatStreamDone,
+  ChatStreamMeta,
+  HealthStatus,
+  LoginPayload,
+  MessageResponse,
+  ModelsListResponse,
+  OpenRouterStatusResponse,
+  RegisterPayload,
+  SessionMessagesResponse,
+  User,
+} from "@/types";
+
+export class ApiError extends Error {
+  status: number;
+  detail: unknown;
+
+  constructor(message: string, status: number, detail?: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+export function buildApiUrl(path: string): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${API_BASE_URL}${normalizedPath}`;
+}
+
+function extractErrorMessage(detail: unknown, status: number): string {
+  if (typeof detail === "string" && detail.trim()) {
+    return detail;
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    const first = detail[0];
+    if (first && typeof first === "object" && "msg" in first) {
+      const msg = (first as { msg?: unknown }).msg;
+      if (typeof msg === "string" && msg.trim()) {
+        return msg.replace(/^Value error,\s*/i, "");
+      }
+    }
+  }
+  return `Request failed with status ${status}`;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (!headers.has("Content-Type") && options.body && !(options.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(buildApiUrl(path), {
+    ...options,
+    headers,
+    credentials: "include",
+  });
+
+  const contentType = response.headers.get("content-type") || "";
+  const isJson = contentType.includes("application/json");
+  const payload = isJson
+    ? await response.json().catch(() => null)
+    : await response.text().catch(() => null);
+
+  if (!response.ok) {
+    const detail =
+      payload && typeof payload === "object" && "detail" in payload
+        ? (payload as { detail: unknown }).detail
+        : payload;
+    throw new ApiError(extractErrorMessage(detail, response.status), response.status, detail);
+  }
+
+  return payload as T;
+}
+
+export async function getHealth(): Promise<HealthStatus> {
+  return apiFetch<HealthStatus>("/api/health", {
+    method: "GET",
+    cache: "no-store",
+  });
+}
+
+export async function registerUser(payload: RegisterPayload): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function loginUser(payload: LoginPayload): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function logoutUser(): Promise<MessageResponse> {
+  return apiFetch<MessageResponse>("/api/auth/logout", {
+    method: "POST",
+  });
+}
+
+export async function getCurrentUser(): Promise<User> {
+  return apiFetch<User>("/api/auth/me", {
+    method: "GET",
+    cache: "no-store",
+  });
+}
+
+export async function getModels(): Promise<ModelsListResponse> {
+  return apiFetch<ModelsListResponse>("/api/models", {
+    method: "GET",
+    cache: "no-store",
+  });
+}
+
+export async function getOpenRouterStatus(): Promise<OpenRouterStatusResponse> {
+  return apiFetch<OpenRouterStatusResponse>("/api/models/status", {
+    method: "GET",
+    cache: "no-store",
+  });
+}
+
+export async function getSessionMessages(
+  sessionId: string
+): Promise<SessionMessagesResponse> {
+  return apiFetch<SessionMessagesResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/messages`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+}
+
+export interface ParsedSseEvent {
+  event: string;
+  data: unknown;
+}
+
+export function parseSseChunkBuffer(buffer: string): {
+  events: ParsedSseEvent[];
+  remainder: string;
+} {
+  const normalized = buffer.replace(/\r\n/g, "\n");
+  const blocks = normalized.split("\n\n");
+  const remainder = blocks.pop() ?? "";
+  const events: ParsedSseEvent[] = [];
+
+  for (const block of blocks) {
+    if (!block.trim()) continue;
+    let eventName = "message";
+    const dataLines: string[] = [];
+
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) {
+        eventName = line.slice("event:".length).trim();
+      } else if (line.startsWith("data:")) {
+        dataLines.push(line.slice("data:".length).trimStart());
+      }
+    }
+
+    if (dataLines.length === 0) continue;
+    const rawData = dataLines.join("\n");
+    try {
+      events.push({ event: eventName, data: JSON.parse(rawData) });
+    } catch {
+      events.push({ event: eventName, data: rawData });
+    }
+  }
+
+  return { events, remainder };
+}
+
+export interface StreamChatOptions {
+  sessionId?: string | null;
+  message: string;
+  model?: string;
+  temperature?: number;
+  signal?: AbortSignal;
+  onMeta?: (meta: ChatStreamMeta) => void;
+  onToken?: (token: string) => void;
+  onDone?: (done: ChatStreamDone) => void;
+}
+
+export async function streamChatMessage(options: StreamChatOptions): Promise<void> {
+  const response = await fetch(buildApiUrl("/api/chat/stream"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    signal: options.signal,
+    body: JSON.stringify({
+      session_id: options.sessionId ?? null,
+      message: options.message,
+      model: options.model ?? "auto",
+      temperature: options.temperature ?? 0.85,
+    }),
+  });
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    const detail =
+      payload && typeof payload === "object" && "detail" in payload
+        ? (payload as { detail: unknown }).detail
+        : payload;
+    throw new ApiError(extractErrorMessage(detail, response.status), response.status, detail);
+  }
+
+  if (!response.body) {
+    throw new ApiError("Streaming response body is unavailable", 500);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  const processEvents = (events: ParsedSseEvent[]) => {
+    for (const evt of events) {
+      if (evt.event === "meta" && evt.data && typeof evt.data === "object") {
+        options.onMeta?.(evt.data as ChatStreamMeta);
+      } else if (evt.event === "token" && evt.data && typeof evt.data === "object") {
+        const token = (evt.data as { content?: unknown }).content;
+        if (typeof token === "string" && token.length > 0) {
+          options.onToken?.(token);
+        }
+      } else if (evt.event === "done" && evt.data && typeof evt.data === "object") {
+        options.onDone?.(evt.data as ChatStreamDone);
+      } else if (evt.event === "error") {
+        const detail =
+          evt.data && typeof evt.data === "object" && "detail" in evt.data
+            ? (evt.data as { detail?: unknown }).detail
+            : evt.data;
+        throw new ApiError(extractErrorMessage(detail, 502), 502, detail);
+      }
+    }
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parsed = parseSseChunkBuffer(buffer);
+    buffer = parsed.remainder;
+    processEvents(parsed.events);
+  }
+
+  if (buffer.trim()) {
+    const parsed = parseSseChunkBuffer(`${buffer}\n\n`);
+    processEvents(parsed.events);
+  }
+}

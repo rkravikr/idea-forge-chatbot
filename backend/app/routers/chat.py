@@ -1,0 +1,265 @@
+"""Chat streaming (SSE) and persisted session message history routes."""
+
+import json
+import logging
+import uuid
+from collections.abc import AsyncIterator
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.database import get_db
+from app.models.message import Message, MessageRole
+from app.models.mixins import utc_now
+from app.models.session import BrainstormSession, FrameworkType, SessionStatus
+from app.models.user import User
+from app.prompts.base import build_base_system_prompt
+from app.schemas.chat import ChatStreamRequest, MessagePublic, SessionMessagesResponse
+from app.services.ai_service import (
+    AIConfigurationError,
+    AIUpstreamError,
+    PaidModelBlockedError,
+    build_free_candidate_chain,
+    fetch_free_models,
+    stream_free_completion,
+)
+from app.utils.dependencies import get_current_user
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(tags=["chat"])
+
+
+def _derive_session_title(message: str) -> str:
+    single_line = " ".join(message.strip().split())
+    if len(single_line) <= 72:
+        return single_line
+    return f"{single_line[:69].rstrip()}..."
+
+
+def _format_sse(event: str, data: dict[str, Any]) -> str:
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+def _get_owned_session(
+    db: Session,
+    *,
+    session_id: uuid.UUID,
+    user_id: uuid.UUID,
+) -> BrainstormSession:
+    session = db.scalar(
+        select(BrainstormSession).where(
+            BrainstormSession.id == session_id,
+            BrainstormSession.user_id == user_id,
+        )
+    )
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session not found",
+        )
+    return session
+
+
+@router.get("/api/sessions/{session_id}/messages", response_model=SessionMessagesResponse)
+def get_session_messages(
+    session_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> SessionMessagesResponse:
+    """Return ordered messages for a session owned by the authenticated user."""
+    session = _get_owned_session(db, session_id=session_id, user_id=current_user.id)
+    messages = db.scalars(
+        select(Message)
+        .where(Message.session_id == session.id)
+        .order_by(Message.order_index.asc(), Message.created_at.asc())
+    ).all()
+
+    return SessionMessagesResponse(
+        session_id=session.id,
+        title=session.title,
+        framework=session.framework,
+        model=session.model,
+        messages=[MessagePublic.model_validate(msg) for msg in messages],
+    )
+
+
+@router.post("/api/chat/stream")
+async def stream_chat(
+    payload: ChatStreamRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> StreamingResponse:
+    """Persist user prompt, stream OpenRouter free-model response via SSE, and save reply."""
+    if not settings.OPENROUTER_API_KEY.strip():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="OPENROUTER_API_KEY is not configured. Add a free OpenRouter key to .env.",
+        )
+
+    requested_model = payload.model.strip() if payload.model else None
+    catalog, _ = await fetch_free_models()
+    try:
+        build_free_candidate_chain(requested_model, catalog)
+    except PaidModelBlockedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    if payload.session_id is not None:
+        session = _get_owned_session(
+            db,
+            session_id=payload.session_id,
+            user_id=current_user.id,
+        )
+        if requested_model:
+            session.model = requested_model
+    else:
+        session = BrainstormSession(
+            user_id=current_user.id,
+            title=_derive_session_title(payload.message),
+            framework=FrameworkType.FREEFORM,
+            status=SessionStatus.ACTIVE,
+            model=requested_model or settings.DEFAULT_MODEL,
+            settings={"temperature": payload.temperature},
+        )
+        db.add(session)
+        db.flush()
+
+    max_order = db.scalar(
+        select(func.coalesce(func.max(Message.order_index), 0)).where(
+            Message.session_id == session.id
+        )
+    )
+    user_order = int(max_order or 0) + 1
+    user_msg = Message(
+        session_id=session.id,
+        role=MessageRole.USER,
+        content=payload.message,
+        extra_metadata={"requested_model": session.model},
+        order_index=user_order,
+    )
+    db.add(user_msg)
+    session.updated_at = utc_now()
+    db.commit()
+    db.refresh(session)
+    db.refresh(user_msg)
+
+    history = db.scalars(
+        select(Message)
+        .where(Message.session_id == session.id)
+        .order_by(Message.order_index.asc(), Message.created_at.asc())
+    ).all()
+    recent_history = history[-30:]
+
+    ai_messages: list[dict[str, str]] = [
+        {
+            "role": "system",
+            "content": build_base_system_prompt(settings.APP_NAME, session.title),
+        }
+    ]
+    for msg in recent_history:
+        ai_messages.append({"role": msg.role.value, "content": msg.content})
+
+    session_id_str = str(session.id)
+    user_msg_id_str = str(user_msg.id)
+    model_to_use = requested_model or session.model
+
+    async def event_generator() -> AsyncIterator[str]:
+        yield _format_sse(
+            "meta",
+            {
+                "session_id": session_id_str,
+                "session_title": session.title,
+                "user_message_id": user_msg_id_str,
+                "model": model_to_use,
+                "fallback_used": False,
+            },
+        )
+
+        chunks: list[str] = []
+        resolved_model = model_to_use
+        fallback_used = False
+
+        try:
+            async for event in stream_free_completion(
+                messages=ai_messages,
+                requested_model=model_to_use,
+                task_type="brainstorm",
+                temperature=payload.temperature,
+            ):
+                if event["type"] == "meta":
+                    resolved_model = event["model"]
+                    fallback_used = bool(event.get("fallback_used", False))
+                    yield _format_sse(
+                        "meta",
+                        {
+                            "session_id": session_id_str,
+                            "session_title": session.title,
+                            "user_message_id": user_msg_id_str,
+                            "model": resolved_model,
+                            "fallback_used": fallback_used,
+                        },
+                    )
+                elif event["type"] == "token":
+                    delta = event["content"]
+                    chunks.append(delta)
+                    yield _format_sse("token", {"content": delta})
+
+            assistant_text = "".join(chunks).strip()
+            if not assistant_text:
+                yield _format_sse(
+                    "error",
+                    {"detail": "AI returned an empty response. Please try again."},
+                )
+                return
+
+            assistant_msg = Message(
+                session_id=session.id,
+                role=MessageRole.ASSISTANT,
+                content=assistant_text,
+                extra_metadata={
+                    "model": resolved_model,
+                    "fallback_used": fallback_used,
+                },
+                order_index=user_order + 1,
+            )
+            db.add(assistant_msg)
+            session.updated_at = utc_now()
+            db.commit()
+            db.refresh(assistant_msg)
+
+            yield _format_sse(
+                "done",
+                {
+                    "session_id": session_id_str,
+                    "user_message_id": user_msg_id_str,
+                    "assistant_message_id": str(assistant_msg.id),
+                    "model": resolved_model,
+                    "fallback_used": fallback_used,
+                },
+            )
+        except (PaidModelBlockedError, AIConfigurationError, AIUpstreamError) as exc:
+            logger.warning("Chat stream failed for session %s: %s", session_id_str, exc)
+            yield _format_sse("error", {"detail": str(exc)})
+        except Exception as exc:
+            logger.exception("Unexpected error during chat stream for session %s", session_id_str)
+            yield _format_sse(
+                "error",
+                {"detail": f"Unexpected streaming error: {exc}"},
+            )
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

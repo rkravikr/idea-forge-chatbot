@@ -1,0 +1,226 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError, getSessionMessages, streamChatMessage } from "@/lib/api";
+import type { Message } from "@/types";
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface UseChatOptions {
+  initialSessionId?: string | null;
+  selectedModel: string;
+  onSessionCreated?: (sessionId: string) => void;
+}
+
+export function useChat({
+  initialSessionId = null,
+  selectedModel,
+  onSessionCreated,
+}: UseChatOptions) {
+  const hasPersistedUuid = Boolean(
+    initialSessionId && UUID_REGEX.test(initialSessionId)
+  );
+  const [sessionId, setSessionId] = useState<string | null>(initialSessionId);
+  const [sessionTitle, setSessionTitle] = useState<string | null>(
+    initialSessionId && !hasPersistedUuid ? "Preview Session Shell" : null
+  );
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(hasPersistedUuid);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [activeStreamModel, setActiveStreamModel] = useState<string | null>(null);
+  const [fallbackUsed, setFallbackUsed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!initialSessionId || !UUID_REGEX.test(initialSessionId)) {
+      return;
+    }
+
+    let active = true;
+
+    getSessionMessages(initialSessionId)
+      .then((res) => {
+        if (!active) return;
+        setSessionTitle(res.title);
+        setMessages(res.messages);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setMessages([]);
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Unable to load session history."
+        );
+      })
+      .finally(() => {
+        if (active) setIsLoadingHistory(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [initialSessionId]);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  const stopStreaming = useCallback(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setIsStreaming(false);
+  }, []);
+
+  const sendMessage = useCallback(
+    async (rawText: string) => {
+      const content = rawText.trim();
+      if (!content || isStreaming) return;
+
+      setError(null);
+      setIsStreaming(true);
+      setFallbackUsed(false);
+      setActiveStreamModel(selectedModel);
+
+      const targetSessionId =
+        sessionId && UUID_REGEX.test(sessionId) ? sessionId : null;
+
+      const tempUserId = `temp-user-${Date.now()}`;
+      const tempAssistantId = `temp-assistant-${Date.now()}`;
+      const nowIso = new Date().toISOString();
+
+      const optimisticUser: Message = {
+        id: tempUserId,
+        session_id: targetSessionId ?? "pending",
+        role: "user",
+        content,
+        metadata: { requested_model: selectedModel },
+        order_index: messages.length + 1,
+        created_at: nowIso,
+      };
+
+      const optimisticAssistant: Message = {
+        id: tempAssistantId,
+        session_id: targetSessionId ?? "pending",
+        role: "assistant",
+        content: "",
+        metadata: { model: selectedModel },
+        order_index: messages.length + 2,
+        created_at: nowIso,
+      };
+
+      setMessages((prev) => [...prev, optimisticUser, optimisticAssistant]);
+
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      let createdNewSessionId: string | null = null;
+
+      try {
+        await streamChatMessage({
+          sessionId: targetSessionId,
+          message: content,
+          model: selectedModel,
+          signal: controller.signal,
+          onMeta: (meta) => {
+            setSessionId(meta.session_id);
+            if (!targetSessionId) {
+              createdNewSessionId = meta.session_id;
+            }
+            if (meta.session_title) {
+              setSessionTitle(meta.session_title);
+            }
+            setActiveStreamModel(meta.model);
+            setFallbackUsed(meta.fallback_used);
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === tempUserId || m.id === tempAssistantId
+                  ? {
+                      ...m,
+                      session_id: meta.session_id,
+                      metadata:
+                        m.id === tempAssistantId
+                          ? { model: meta.model, fallback_used: meta.fallback_used }
+                          : m.metadata,
+                    }
+                  : m
+              )
+            );
+          },
+          onToken: (token) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === tempAssistantId
+                  ? { ...m, content: `${m.content}${token}` }
+                  : m
+              )
+            );
+          },
+          onDone: (done) => {
+            setActiveStreamModel(done.model);
+            setFallbackUsed(done.fallback_used);
+            setMessages((prev) =>
+              prev.map((m) => {
+                if (m.id === tempUserId) {
+                  return {
+                    ...m,
+                    id: done.user_message_id,
+                    session_id: done.session_id,
+                  };
+                }
+                if (m.id === tempAssistantId) {
+                  return {
+                    ...m,
+                    id: done.assistant_message_id,
+                    session_id: done.session_id,
+                    metadata: {
+                      model: done.model,
+                      fallback_used: done.fallback_used,
+                    },
+                  };
+                }
+                return m;
+              })
+            );
+          },
+        });
+
+        if (createdNewSessionId) {
+          onSessionCreated?.(createdNewSessionId);
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        const errMessage =
+          err instanceof ApiError
+            ? err.message
+            : "Streaming failed. Please verify backend & OpenRouter configuration.";
+        setError(errMessage);
+        setMessages((prev) =>
+          prev.filter((m) => !(m.id === tempAssistantId && !m.content))
+        );
+      } finally {
+        abortControllerRef.current = null;
+        setIsStreaming(false);
+      }
+    },
+    [isStreaming, messages.length, onSessionCreated, selectedModel, sessionId]
+  );
+
+  return {
+    sessionId,
+    sessionTitle,
+    messages,
+    isLoadingHistory,
+    isStreaming,
+    activeStreamModel,
+    fallbackUsed,
+    error,
+    sendMessage,
+    stopStreaming,
+  };
+}
