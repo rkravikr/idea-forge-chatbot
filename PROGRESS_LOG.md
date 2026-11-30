@@ -886,3 +886,21 @@ Implemented a full dual Light/Dark editorial design system inspired by the user'
 - **Frontend ESLint (`npm.cmd run lint`):** Passed (`eslint`, exit code `0`, 0 errors, 0 warnings)
 - **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` test files, `36 passed (36)` tests (`VERDICT: PASS`)
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `1009ms`, TypeScript in `2.7s`, generated 8/8 routes cleanly (`exit code 0`).
+
+---
+
+## Post-Phase 12 Theme Hotfix — Segmented Light/Dark Toggle & Clean `.next/dev` Cache Rebuild (2026-12-01)
+
+### Root Cause
+Inspecting the live CSS chunk served by the previously running Next.js 16 Turbopack `next dev` process on `:3000` revealed it was still serving stale `.next/dev` cached `:root, .dark { --background: #09090b; --primary: #8b5cf6; ... }` styles from before the Calm Canvas redesign, forcing pages to remain dark purple even when Light mode (`:root`) was active.
+
+### Fix Applied
+- **Refined `ThemeToggle.tsx`:** Converted the single-button toggle into an explicit two-segment `Light | Dark` pill (`aria-pressed`, active card highlight, Sun/Moon icons) so the active mode is unambiguous and directly selectable.
+- **Cleared `.next` & Restarted Dev Server (`localhost:3000`):** Stopped the stale `next dev` process, purged `.next` (including `.next/dev`), re-ran clean verification + `next build`, and launched a fresh `next dev` server. Confirmed via the served stylesheet that old `#8b5cf6` rules are absent (`HAS_OLD_8b5cf6=False`) and Light (`#f8f6f2`, `#b86843`) + Dark (`#0c0c0b`) variables are both present.
+
+### Verification Evidence (After Final Edit)
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (`tsc --noEmit`, exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (`eslint`, exit code `0`)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` test files, `36 passed (36)` tests (`VERDICT: PASS`)
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `3.7s`, TypeScript in `3.3s`, generated `8/8` routes cleanly (`exit code 0`).
+- **Live Browser Subagent Note:** Attempted live Chrome verification via `browser` subagent, which could not attach because `DevToolsActivePort` remote debugging is disabled in Chrome. Direct inspection of the live `http://localhost:3000/` CSS chunk verified `HAS_f8f6f2=True`, `HAS_b86843=True`, `HAS_0c0c0b=True`, and `HAS_OLD_8b5cf6=False`.
