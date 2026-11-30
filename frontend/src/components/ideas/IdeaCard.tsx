@@ -2,10 +2,14 @@
 
 import { useState } from "react";
 import {
+  ArrowUpRight,
   Check,
   Copy,
+  GitBranch,
   Loader2,
   Pencil,
+  RefreshCw,
+  ShieldAlert,
   Star,
   Trash2,
 } from "lucide-react";
@@ -55,11 +59,28 @@ const STATUS_META: Record<
 
 interface IdeaCardProps {
   idea: Idea;
+  parentTitle?: string | null;
+  childCount?: number;
+  isSelected?: boolean;
+  onToggleSelect?: (ideaId: string) => void;
+  onRefineAction?: (
+    action: "expand" | "challenge" | "reframe",
+    idea: Idea
+  ) => void;
   onUpdate: (ideaId: string, payload: IdeaUpdatePayload) => Promise<Idea>;
   onDelete: (ideaId: string) => Promise<void>;
 }
 
-export function IdeaCard({ idea, onUpdate, onDelete }: IdeaCardProps) {
+export function IdeaCard({
+  idea,
+  parentTitle = null,
+  childCount = 0,
+  isSelected = false,
+  onToggleSelect,
+  onRefineAction,
+  onUpdate,
+  onDelete,
+}: IdeaCardProps) {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -167,12 +188,29 @@ export function IdeaCard({ idea, onUpdate, onDelete }: IdeaCardProps) {
 
   return (
     <>
-      <Card className="rounded-[4px] border-border studio-surface glow-violet transition-colors">
+      <Card
+        className={cn(
+          "rounded-[4px] border-border studio-surface glow-violet transition-colors",
+          isSelected && "border-[#8b5cf6] ring-1 ring-[#8b5cf6]/40"
+        )}
+      >
         <CardHeader className="space-y-2 p-3.5 pb-2">
           <div className="flex items-start justify-between gap-2">
-            <CardTitle className="text-sm font-medium leading-snug text-foreground">
-              {idea.title}
-            </CardTitle>
+            <div className="flex min-w-0 items-start gap-2">
+              {onToggleSelect && (
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={() => onToggleSelect(idea.id)}
+                  aria-label={`Select ${idea.title} for combine`}
+                  title="Select for Combine"
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer rounded-[2px] border-border bg-[#09090b] accent-[#8b5cf6]"
+                />
+              )}
+              <CardTitle className="text-sm font-medium leading-snug text-foreground">
+                {idea.title}
+              </CardTitle>
+            </div>
 
             <div className="flex shrink-0 items-center gap-1">
               <Button
@@ -261,6 +299,62 @@ export function IdeaCard({ idea, onUpdate, onDelete }: IdeaCardProps) {
                   #{tag}
                 </Badge>
               ))}
+            </div>
+          )}
+
+          {(parentTitle || childCount > 0) && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-zinc-400">
+              {parentTitle && (
+                <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#8b5cf6]/30 bg-[#8b5cf6]/10 px-1.5 py-0.5 text-[#c4b5fd]">
+                  <GitBranch className="size-2.5" />
+                  <span className="max-w-[180px] truncate">
+                    From: {parentTitle}
+                  </span>
+                </span>
+              )}
+              {childCount > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-[2px] border border-border bg-[#09090b] px-1.5 py-0.5 text-zinc-400">
+                  <GitBranch className="size-2.5" />
+                  <span>
+                    {childCount} branch{childCount === 1 ? "" : "es"}
+                  </span>
+                </span>
+              )}
+            </div>
+          )}
+
+          {onRefineAction && (
+            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onRefineAction("expand", idea)}
+                className="h-6 gap-1 rounded-[4px] border-border bg-[#09090b] px-2 text-[10px] text-zinc-300 hover:border-[#8b5cf6]/45 hover:bg-[#8b5cf6]/15 hover:text-white"
+              >
+                <ArrowUpRight className="size-2.5 text-[#a78bfa]" />
+                <span>Expand</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onRefineAction("challenge", idea)}
+                className="h-6 gap-1 rounded-[4px] border-border bg-[#09090b] px-2 text-[10px] text-zinc-300 hover:border-amber-500/45 hover:bg-amber-500/15 hover:text-amber-200"
+              >
+                <ShieldAlert className="size-2.5 text-amber-400" />
+                <span>Challenge</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onRefineAction("reframe", idea)}
+                className="h-6 gap-1 rounded-[4px] border-border bg-[#09090b] px-2 text-[10px] text-zinc-300 hover:border-emerald-500/45 hover:bg-emerald-500/15 hover:text-emerald-200"
+              >
+                <RefreshCw className="size-2.5 text-emerald-400" />
+                <span>Reframe</span>
+              </Button>
             </div>
           )}
 

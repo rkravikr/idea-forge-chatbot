@@ -15,6 +15,8 @@ from app.schemas.chat import (
     SessionMessagesResponse,
 )
 from app.schemas.idea import (
+    ChatRefineRequest,
+    ChatRefineResponse,
     IdeaCreate,
     IdeaExtractRequest,
     IdeaExtractResponse,
@@ -73,6 +75,8 @@ __all__ = [
     "IdeaPublic",
     "IdeaListResponse",
     "IdeaExtractResponse",
+    "ChatRefineRequest",
+    "ChatRefineResponse",
     "TemplateStepSchema",
     "TemplateCreate",
     "TemplatePublic",

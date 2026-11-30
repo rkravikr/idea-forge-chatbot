@@ -1,6 +1,8 @@
 import { API_BASE_URL } from "@/lib/constants";
 import type {
   AuthResponse,
+  ChatRefinePayload,
+  ChatRefineResponse,
   ChatStreamDone,
   ChatStreamMeta,
   FrameworkType,
@@ -313,6 +315,15 @@ export async function updateIdea(
 export async function deleteIdea(ideaId: string): Promise<MessageResponse> {
   return apiFetch<MessageResponse>(`/api/ideas/${encodeURIComponent(ideaId)}`, {
     method: "DELETE",
+  });
+}
+
+export async function refineIdeas(
+  payload: ChatRefinePayload
+): Promise<ChatRefineResponse> {
+  return apiFetch<ChatRefineResponse>("/api/chat/refine", {
+    method: "POST",
+    body: JSON.stringify(payload),
   });
 }
 

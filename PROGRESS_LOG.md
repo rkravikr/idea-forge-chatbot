@@ -21,7 +21,7 @@
 | 6  | Templates                       | Completed   | 2026-11-30 | `PASS` (62/62 backend + 17/17 frontend + build) |
 | 7  | Frameworks (SCAMPER + Six Hats) | Completed   | 2026-11-30 | `PASS` (67/67 backend + 22/22 frontend + build) |
 | 8  | Idea Extraction & Cards         | Completed   | 2026-11-30 | `PASS` (72/72 backend + 25/25 frontend + build) |
-| 9  | Idea Refinement                 | Pending     | —          | —                    |
+| 9  | Idea Refinement                 | Completed   | 2026-11-30 | `PASS` (75/75 backend + 28/28 frontend + build) |
 | 10 | Mind Map Visualization          | Pending     | —          | —                    |
 | 11 | Export                          | Pending     | —          | —                    |
 | 12 | Polish & QA                     | Pending     | —          | —                    |
@@ -598,3 +598,57 @@ Implemented end-to-end idea extraction and structured Idea Board / Card manageme
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `3.5s`, TypeScript in `4.4s`, generated 8/8 pages cleanly.
 - **Live Full-Stack Phase 8 Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
   - Registered `smoke_phase8@example.com` (`201`) → manual `POST /api/sessions/{id}/ideas` (`201`) → paid-model rejection on `extract` (`400`) → live OpenRouter free-model `POST /api/sessions/{id}/ideas/extract` (`200`, `method=ai`, `model=nvidia/nemotron-3-ultra-550b-a55b:free`, `created=2`) → `GET /api/sessions/{id}/ideas` (`list_total=3`) → `PATCH /api/ideas/{id}` (`200`, `status=actionable`, `priority=5`) → `DELETE /api/ideas/{id}` (`200`) → `GET /ideas/{id}` (`200`), followed by smoke-user cleanup (`deleted_users=1`).
+
+
+
+---
+
+## Phase 9 — Idea Refinement (2026-11-30)
+
+### Summary
+Implemented AI-assisted idea refinement actions (`Expand`, `Combine`, `Challenge`, and `Reframe`) across FastAPI and Next.js: structured refinement prompt builders (`backend/app/prompts/refinement.py`), `POST /api/chat/refine` persisting user/assistant turns and linked child `Idea` cards (`parent_idea_id`), fast structured model routing + `reasoning.effort` control in `complete_free_prompt()` avoiding empty thinking-token exhaustion, and interactive refinement controls (`IdeaActions`, `RefineIdeaDialog`, multi-select Combine bar, and parent/child lineage badges on `IdeaCard` and `IdeaBoard`).
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "compact",
+  "context_depth": "dependency",
+  "verification_depth": "impact",
+  "delegation": "none",
+  "reason_codes": ["multiple-files", "refinement-engine", "lineage-parent-child", "idea-actions-ui"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Backend Refinement Engine & API (`backend/`)
+- `backend/app/prompts/refinement.py` *(created)* — Defined `RefinementAction` (`expand`, `combine`, `challenge`, `reframe`), `REFINEMENT_SPECS` with calibrated temperatures & routing (`expand` `0.65`, `combine` `0.8`, `challenge` `0.45` → `"challenge"`, `reframe` `0.85`), and `build_refinement_messages()`.
+- `backend/app/schemas/idea.py` *(modified)* & `backend/app/schemas/__init__.py` *(modified)* — Added `ChatRefineRequest` and `ChatRefineResponse`.
+- `backend/app/services/ai_service.py` *(modified)* — Updated `TASK_MODEL_PREFERENCES["general"]` to prioritize fast verified `:free` models (`google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`, `nvidia/nemotron-3.5-lightning:free`, `nvidia/nemotron-3.5-super-vl:free`) ahead of slower 550B fallback, passed `extra_body={"reasoning": {"effort": "low"|"none"}}` and a `<=25s` per-attempt timeout in `complete_free_prompt()` so reasoning models emit full structured text instead of timing out or returning empty content.
+- `backend/app/services/idea_service.py` *(modified)* — Extended `_decode_json_candidates()` for single-object idea JSON dicts, added `strip_json_code_fences()`, and implemented `refine_ideas()` validating ownership, session uniformity, 2+ unique ideas for `combine`, paid-model blocking, message persistence, and linked child `Idea` card creation (`parent_idea_id`, `status=REFINED`).
+- `backend/app/routers/chat.py` *(modified)* — Added `POST /api/chat/refine` mapping `PaidModelBlockedError` → `400`, `AIConfigurationError` → `503`, and `AIUpstreamError` → `502`.
+- `backend/tests/test_refinement.py` *(created)* — Added 3 test suites verifying auth gating (`401`), validation guards (paid model `400`, `<2` ideas for `combine`, cross-session mix `400`, missing API key `503`, cross-user `404`), `expand` / `challenge` / `combine` / `reframe` child lineage, JSON stripping, fallback card generation, and chat history persistence.
+
+#### 2. Frontend Refinement Actions & Lineage UI (`frontend/`)
+- `frontend/src/types/index.ts` *(modified)* & `frontend/src/lib/api.ts` *(modified)* — Added `RefinementAction`, `ChatRefinePayload`, `ChatRefineResponse`, and `refineIdeas()`.
+- `frontend/src/hooks/useIdeas.ts` *(modified)* — Added `isRefining` and `refineSelectedIdeas()` prepending newly created child cards and syncing `refreshSessions()`.
+- `frontend/src/components/ideas/IdeaActions.tsx` *(created)* — Built `REFINEMENT_META` and `RefineIdeaDialog` supporting single-idea mode switching (`Expand`, `Challenge`, `Reframe`), multi-idea `Combine`, custom direction instructions, optional child-card toggle, analysis preview, and chat link.
+- `frontend/src/components/ideas/IdeaCard.tsx` *(modified)* & `frontend/src/components/ideas/IdeaBoard.tsx` *(modified)* — Added Combine multi-select checkboxes, sticky Combine bar (`>=2` ideas), `Expand`/`Challenge`/`Reframe` card buttons, and `From: <Parent>` / `N branch(es)` lineage badges.
+- `frontend/src/lib/__tests__/refinement.test.ts` *(created)* — Added 3 tests covering `refineIdeas()` payload serialization, `combine` multi-ID calls, and `ApiError` rejection handling.
+
+### Technical Decisions & Issues Resolved
+1. **Non-Streaming Free Reasoning-Token Timeout Fix:** Live smoke testing caught an HTTP `ReadTimeout` (`77.64s` on `nemotron-3-ultra-550b` + `len=0` empty content on default reasoning effort when models spent `max_tokens` inside internal reasoning). Adding `extra_body={"reasoning": {"effort": "none"|"low"}}` alongside fast-first `general` ordering in `complete_free_prompt()` cut live OpenRouter refinement latency to `9.56s–20.77s`.
+2. **Non-Destructive Parent/Child Idea Lineage:** Persisted derived cards with `parent_idea_id`, `status="refined"`, and action tags while retaining original parent ideas intact and logging every refinement turn in session chat history.
+
+### Verification Evidence (Executed After Final Edit)
+- **Backend Lint & Migrations:** `ruff check .` (`All checks passed!`) and `alembic check` (`No new upgrade operations detected.`)
+- **Backend Gravitas Runner (`verify.py --lang python --cmd ".venv/Scripts/python.exe -m pytest -v"`):**
+  - `75 passed, 2 warnings in 8.67s` (3 new refinement tests + 72 prior tests)
+  - `VERDICT: PASS`
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (exit code `0`, 0 warnings)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):**
+  - `8 passed (8)` files, `28 passed (28)` tests (`VERDICT: PASS`)
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `2.4s`, TypeScript in `3.5s`, generated 8/8 pages cleanly.
+- **Live Full-Stack Phase 9 Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
+  - Registered `smoke_phase9@example.com` (`201`) → paid-model rejection (`400`) → live OpenRouter `expand` (`200` in `20.77s`, `nvidia/nemotron-3.5-lightning:free`, linked child `"Apartment Roof Smart Pre-Drain"`) → live OpenRouter `combine` (`200` in `9.56s`, `nvidia/nemotron-3.5-lightning:free`, hybrid `"Sponge-Irrigation Mesh"`) → `msgs=4`, `ideas=4`, `GET /ideas/{id}` (`200`), followed by smoke-user cleanup (`deleted_users=1`).

@@ -21,6 +21,7 @@ from app.models.user import User
 from app.prompts.scamper import get_scamper_step
 from app.prompts.sixhats import get_thinking_hat
 from app.schemas.chat import ChatStreamRequest, MessagePublic, SessionMessagesResponse
+from app.schemas.idea import ChatRefineRequest, ChatRefineResponse, IdeaPublic
 from app.schemas.template import TemplateStepSchema
 from app.services.ai_service import (
     AIConfigurationError,
@@ -31,6 +32,7 @@ from app.services.ai_service import (
     stream_free_completion,
 )
 from app.services.brainstorm_service import build_brainstorm_plan
+from app.services.idea_service import refine_ideas
 from app.services.session_service import get_owned_session
 from app.utils.dependencies import get_current_user
 
@@ -331,3 +333,57 @@ async def stream_chat(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+@router.post("/api/chat/refine", response_model=ChatRefineResponse)
+async def refine_idea_cards(
+    payload: ChatRefineRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> ChatRefineResponse:
+    """Apply Expand, Combine, Challenge, or Reframe to owned idea card(s)."""
+    try:
+        (
+            session,
+            assistant_msg,
+            created_child,
+            analysis,
+            resolved_model,
+            fallback_used,
+            parent_ids,
+        ) = await refine_ideas(
+            db,
+            user_id=current_user.id,
+            action=payload.action,
+            idea_ids=payload.idea_ids,
+            instructions=payload.instructions,
+            model=payload.model,
+            create_child_card=payload.create_child_card,
+        )
+    except PaidModelBlockedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except AIConfigurationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except AIUpstreamError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+
+    return ChatRefineResponse(
+        action=payload.action,
+        session_id=session.id,
+        model=resolved_model,
+        fallback_used=fallback_used,
+        analysis=analysis,
+        message_id=assistant_msg.id,
+        refined_idea=IdeaPublic.model_validate(created_child) if created_child else None,
+        parent_idea_ids=parent_ids,
+    )
+

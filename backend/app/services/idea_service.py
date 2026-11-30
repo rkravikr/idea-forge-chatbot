@@ -16,6 +16,11 @@ from app.models.message import Message, MessageRole
 from app.models.mixins import utc_now
 from app.models.session import BrainstormSession
 from app.prompts.extraction import build_idea_extraction_messages
+from app.prompts.refinement import (
+    RefinementAction,
+    build_refinement_messages,
+    get_refinement_spec,
+)
 from app.schemas.idea import IdeaCreate, IdeaUpdate, _clean_tags
 from app.services.ai_service import (
     AIConfigurationError,
@@ -251,6 +256,8 @@ def _decode_json_candidates(raw_text: str) -> list[dict[str, Any]]:
         raw_items: Any = None
         if isinstance(loaded, dict) and isinstance(loaded.get("ideas"), list):
             raw_items = loaded["ideas"]
+        elif isinstance(loaded, dict) and "title" in loaded:
+            raw_items = [loaded]
         elif isinstance(loaded, list):
             raw_items = loaded
 
@@ -506,3 +513,187 @@ async def extract_ideas_for_session(
             db.refresh(idea)
 
     return created_ideas, skipped_duplicates, method, resolved_model
+
+
+def strip_json_code_fences(raw_text: str) -> str:
+    """Remove fenced JSON blocks containing idea payloads while preserving markdown."""
+
+    def _replace(match: re.Match[str]) -> str:
+        snippet = match.group(1).strip()
+        if not snippet:
+            return ""
+        try:
+            loaded = json.loads(snippet)
+            if isinstance(loaded, dict) and ("title" in loaded or "ideas" in loaded):
+                return ""
+            if isinstance(loaded, list):
+                return ""
+        except json.JSONDecodeError:
+            pass
+        return match.group(0)
+
+    cleaned = _CODE_FENCE_RE.sub(_replace, raw_text).strip()
+    return cleaned or raw_text.strip()
+
+
+async def refine_ideas(
+    db: Session,
+    *,
+    user_id: uuid.UUID,
+    action: RefinementAction,
+    idea_ids: list[uuid.UUID],
+    instructions: str | None = None,
+    model: str | None = None,
+    create_child_card: bool = True,
+) -> tuple[
+    BrainstormSession,
+    Message,
+    Idea | None,
+    str,
+    str,
+    bool,
+    list[uuid.UUID],
+]:
+    """Run AI refinement on 1+ owned ideas, persist chat messages, and link a child card."""
+    unique_ids: list[uuid.UUID] = []
+    seen_ids: set[uuid.UUID] = set()
+    for raw_id in idea_ids:
+        if raw_id not in seen_ids:
+            seen_ids.add(raw_id)
+            unique_ids.append(raw_id)
+
+    if action == "combine" and len(unique_ids) < 2:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Combine requires at least 2 distinct ideas.",
+        )
+
+    ideas = [get_owned_idea(db, idea_id=item_id, user_id=user_id) for item_id in unique_ids]
+    session_ids = {item.session_id for item in ideas}
+    if len(session_ids) != 1:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="All selected ideas must belong to the same brainstorming session.",
+        )
+
+    session = get_owned_session(db, session_id=ideas[0].session_id, user_id=user_id)
+
+    requested_model = model.strip() if model and model.strip() else None
+    if requested_model:
+        validate_session_model_choice(requested_model)
+
+    if not settings.OPENROUTER_API_KEY.strip():
+        raise AIConfigurationError(
+            "OPENROUTER_API_KEY is not configured. Add a free OpenRouter key to .env."
+        )
+
+    spec = get_refinement_spec(action)
+    prompt_messages = build_refinement_messages(
+        action=action,
+        ideas=ideas,
+        session_title=session.title,
+        instructions=instructions,
+    )
+
+    ai_raw, resolved_model, fallback_used = await complete_free_prompt(
+        messages=prompt_messages,
+        requested_model=requested_model or session.model,
+        task_type=spec.task_type,
+        temperature=spec.temperature,
+        max_tokens=1400,
+    )
+
+    parsed_cards = parse_ideas_from_raw_output(ai_raw, max_ideas=1)
+    analysis = strip_json_code_fences(ai_raw)
+
+    max_order = db.scalar(
+        select(func.coalesce(func.max(Message.order_index), 0)).where(
+            Message.session_id == session.id
+        )
+    )
+    next_order = int(max_order or 0) + 1
+    titles_summary = " + ".join(item.title for item in ideas)
+    user_summary = f"[{action.upper()}] {titles_summary}"
+    if instructions and instructions.strip():
+        user_summary = f"{user_summary} — {instructions.strip()}"
+
+    meta_base: dict[str, Any] = {
+        "refinement_action": action,
+        "idea_ids": [str(item.id) for item in ideas],
+    }
+    user_msg = Message(
+        session_id=session.id,
+        role=MessageRole.USER,
+        content=user_summary,
+        extra_metadata={**meta_base, "requested_model": requested_model or session.model},
+        order_index=next_order,
+    )
+    assistant_msg = Message(
+        session_id=session.id,
+        role=MessageRole.ASSISTANT,
+        content=analysis,
+        extra_metadata={
+            **meta_base,
+            "model": resolved_model,
+            "fallback_used": fallback_used,
+            "temperature": spec.temperature,
+        },
+        order_index=next_order + 1,
+    )
+    db.add(user_msg)
+    db.add(assistant_msg)
+    db.flush()
+
+    created_child: Idea | None = None
+    if create_child_card:
+        primary_idea = ideas[0]
+        if parsed_cards:
+            card_data = parsed_cards[0]
+            child_title = card_data["title"]
+            child_desc = card_data["description"] or analysis[:600]
+            child_category = card_data["category"] or primary_idea.category
+            child_tags = _clean_tags([*card_data["tags"], action])
+            child_priority = card_data["priority"] or primary_idea.priority
+        else:
+            fallback_prefix = spec.label
+            raw_title = (
+                f"{fallback_prefix}: {primary_idea.title}"
+                if action != "combine"
+                else f"Hybrid: {' + '.join(item.title for item in ideas[:2])}"
+            )
+            child_title = raw_title[:255]
+            child_desc = analysis[:1200]
+            child_category = primary_idea.category
+            merged_tags = [tag for item in ideas for tag in item.tags]
+            child_tags = _clean_tags([*merged_tags, action])
+            child_priority = primary_idea.priority
+
+        created_child = Idea(
+            session_id=session.id,
+            message_id=assistant_msg.id,
+            title=child_title,
+            description=child_desc,
+            category=child_category,
+            tags=child_tags,
+            priority=child_priority,
+            status=IdeaStatus.REFINED,
+            parent_idea_id=primary_idea.id,
+        )
+        db.add(created_child)
+
+    session.updated_at = utc_now()
+    db.commit()
+    db.refresh(assistant_msg)
+    if created_child is not None:
+        db.refresh(created_child)
+
+    return (
+        session,
+        assistant_msg,
+        created_child,
+        analysis,
+        resolved_model,
+        fallback_used,
+        unique_ids,
+    )
+

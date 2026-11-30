@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.idea import IdeaStatus
+from app.prompts.refinement import RefinementAction
 
 
 def _clean_tags(raw: list[str] | None) -> list[str]:
@@ -140,3 +141,27 @@ class IdeaExtractResponse(BaseModel):
     skipped_duplicates: int
     method: Literal["ai", "heuristic", "hybrid"]
     model: str | None = None
+
+
+class ChatRefineRequest(BaseModel):
+    """Request payload for refining one or more idea cards with AI."""
+
+    action: RefinementAction
+    idea_ids: list[uuid.UUID] = Field(min_length=1, max_length=6)
+    instructions: str | None = Field(default=None, max_length=2000)
+    model: str | None = Field(default=None, max_length=120)
+    create_child_card: bool = True
+
+
+class ChatRefineResponse(BaseModel):
+    """Result returned after refining one or more idea cards."""
+
+    action: RefinementAction
+    session_id: uuid.UUID
+    model: str
+    fallback_used: bool
+    analysis: str
+    message_id: uuid.UUID
+    refined_idea: IdeaPublic | None = None
+    parent_idea_ids: list[uuid.UUID]
+

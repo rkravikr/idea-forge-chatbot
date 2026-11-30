@@ -10,10 +10,13 @@ import {
   extractSessionIdeas,
   getSession,
   listSessionIdeas,
+  refineIdeas,
   updateIdea,
 } from "@/lib/api";
 import type {
   BrainstormSession,
+  ChatRefinePayload,
+  ChatRefineResponse,
   Idea,
   IdeaCreatePayload,
   IdeaExtractResponse,
@@ -32,6 +35,7 @@ export function useIdeas(sessionId: string) {
   const [sessionMeta, setSessionMeta] = useState<BrainstormSession | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(isValidSession);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [isRefining, setIsRefining] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [extractNotice, setExtractNotice] = useState<string | null>(null);
 
@@ -155,12 +159,41 @@ export function useIdeas(sessionId: string) {
     [isExtracting, isValidSession, refreshSessions, selectedModel, sessionId]
   );
 
+  const refineSelectedIdeas = useCallback(
+    async (
+      payload: Omit<ChatRefinePayload, "model">
+    ): Promise<ChatRefineResponse> => {
+      setIsRefining(true);
+      try {
+        const res = await refineIdeas({
+          ...payload,
+          model: selectedModel,
+        });
+        const refinedCard = res.refined_idea;
+        if (refinedCard) {
+          setIdeas((prev) => {
+            if (prev.some((item) => item.id === refinedCard.id)) {
+              return prev;
+            }
+            return [refinedCard, ...prev];
+          });
+          void refreshSessions();
+        }
+        return res;
+      } finally {
+        setIsRefining(false);
+      }
+    },
+    [refreshSessions, selectedModel]
+  );
+
   return {
     isValidSession,
     ideas,
     sessionMeta,
     isLoading,
     isExtracting,
+    isRefining,
     error,
     extractNotice,
     clearNotice: () => setExtractNotice(null),
@@ -169,5 +202,6 @@ export function useIdeas(sessionId: string) {
     patchIdea,
     removeIdea,
     runExtraction,
+    refineSelectedIdeas,
   };
 }

@@ -121,9 +121,10 @@ TASK_MODEL_PREFERENCES: dict[str, list[str]] = {
     ],
     "general": [
         "google/gemma-4-31b-it:free",
-        "nvidia/nemotron-3-ultra-550b-a55b:free",
         "google/gemma-4-26b-a4b-it:free",
         "nvidia/nemotron-3.5-lightning:free",
+        "nvidia/nemotron-3.5-super-vl:free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
         FREE_ROUTER_MODEL,
     ],
     "challenge": [
@@ -377,9 +378,11 @@ async def complete_free_prompt(
     Returns `(content, resolved_model, fallback_used)`.
     """
     catalog, _ = await fetch_free_models()
-    candidates = build_free_candidate_chain(requested_model, catalog, task_type=task_type)
+    chain_task = "challenge" if task_type == "challenge" else "general"
+    candidates = build_free_candidate_chain(requested_model, catalog, task_type=chain_task)
     ai_client = client or get_openrouter_client()
     extra_headers = _openrouter_headers()
+    reasoning_effort = "low" if task_type == "challenge" else "none"
 
     last_error: Exception | None = None
     for idx, model_id in enumerate(candidates):
@@ -394,6 +397,8 @@ async def complete_free_prompt(
                 max_tokens=max_tokens,
                 stream=False,
                 extra_headers=extra_headers,
+                extra_body={"reasoning": {"effort": reasoning_effort}},
+                timeout=min(settings.OPENROUTER_TIMEOUT_SECONDS, 25.0),
             )
             if not getattr(response, "choices", None):
                 last_error = AIUpstreamError(f"Model '{model_id}' returned no choices.")

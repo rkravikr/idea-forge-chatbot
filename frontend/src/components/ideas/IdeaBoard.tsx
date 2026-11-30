@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Archive,
   Columns3,
+  GitMerge,
   LayoutGrid,
   Lightbulb,
   Loader2,
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { CreateIdeaDialog } from "@/components/ideas/CreateIdeaDialog";
+import { RefineIdeaDialog } from "@/components/ideas/IdeaActions";
 import { IdeaCard } from "@/components/ideas/IdeaCard";
 import { SessionWorkspaceBar } from "@/components/layout/SessionWorkspaceBar";
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { useIdeas } from "@/hooks/useIdeas";
 import { cn } from "@/lib/utils";
-import type { IdeaStatus } from "@/types";
+import type { Idea, IdeaStatus, RefinementAction } from "@/types";
 
 const PRIMARY_COLUMNS: Array<{
   status: IdeaStatus;
@@ -65,6 +67,7 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
     sessionMeta,
     isLoading,
     isExtracting,
+    isRefining,
     error,
     extractNotice,
     clearNotice,
@@ -72,6 +75,7 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
     patchIdea,
     removeIdea,
     runExtraction,
+    refineSelectedIdeas,
   } = useIdeas(sessionId);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -79,6 +83,67 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
   const [viewMode, setViewMode] = useState<"board" | "grid">("board");
   const [showArchived, setShowArchived] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [refineOpen, setRefineOpen] = useState(false);
+  const [refineAction, setRefineAction] = useState<RefinementAction>("expand");
+  const [refineTargetIds, setRefineTargetIds] = useState<string[]>([]);
+
+  const ideaTitleMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const idea of ideas) {
+      map.set(idea.id, idea.title);
+    }
+    return map;
+  }, [ideas]);
+
+  const childCountMap = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const idea of ideas) {
+      if (idea.parent_idea_id) {
+        counts.set(
+          idea.parent_idea_id,
+          (counts.get(idea.parent_idea_id) ?? 0) + 1
+        );
+      }
+    }
+    return counts;
+  }, [ideas]);
+
+  const refineTargets = useMemo(() => {
+    const idSet = new Set(refineTargetIds);
+    return ideas.filter((item) => idSet.has(item.id));
+  }, [ideas, refineTargetIds]);
+
+  function toggleSelectIdea(ideaId: string) {
+    setSelectedIds((prev) =>
+      prev.includes(ideaId)
+        ? prev.filter((id) => id !== ideaId)
+        : prev.length < 6
+          ? [...prev, ideaId]
+          : prev
+    );
+  }
+
+  function openSingleRefinement(
+    action: "expand" | "challenge" | "reframe",
+    idea: Idea
+  ) {
+    setRefineAction(action);
+    setRefineTargetIds([idea.id]);
+    setRefineOpen(true);
+  }
+
+  function openCombineRefinement() {
+    if (selectedIds.length < 2) return;
+    setRefineAction("combine");
+    setRefineTargetIds(selectedIds);
+    setRefineOpen(true);
+  }
+
+  async function handleDeleteIdea(ideaId: string) {
+    await removeIdea(ideaId);
+    setSelectedIds((prev) => prev.filter((id) => id !== ideaId));
+  }
 
   const categories = useMemo(() => {
     const unique = new Set<string>();
@@ -307,6 +372,41 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
           </div>
         </div>
 
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-xs">
+            <div className="flex items-center gap-2 text-cyan-200">
+              <GitMerge className="size-3.5 text-cyan-300" />
+              <span>
+                {selectedIds.length} idea{selectedIds.length === 1 ? "" : "s"} selected
+                {selectedIds.length < 2
+                  ? " — select at least 1 more to Combine into a hybrid"
+                  : " — ready to synthesize"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedIds([])}
+                className="h-7 rounded-[4px] border-border bg-[#09090b] text-xs text-zinc-300"
+              >
+                Clear
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={selectedIds.length < 2}
+                onClick={openCombineRefinement}
+                className="h-7 gap-1.5 rounded-[4px] bg-cyan-600 text-xs text-white hover:bg-cyan-500 disabled:opacity-50"
+              >
+                <GitMerge className="size-3" />
+                <span>Combine Ideas ({selectedIds.length})</span>
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* Main Content */}
         {!isValidSession ? (
           <div className="flex flex-col items-center justify-center rounded-[4px] border border-dashed border-border bg-[#111114] p-8 text-center">
@@ -342,8 +442,17 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
                 <IdeaCard
                   key={idea.id}
                   idea={idea}
+                  parentTitle={
+                    idea.parent_idea_id
+                      ? (ideaTitleMap.get(idea.parent_idea_id) ?? null)
+                      : null
+                  }
+                  childCount={childCountMap.get(idea.id) ?? 0}
+                  isSelected={selectedIds.includes(idea.id)}
+                  onToggleSelect={toggleSelectIdea}
+                  onRefineAction={openSingleRefinement}
                   onUpdate={patchIdea}
-                  onDelete={removeIdea}
+                  onDelete={handleDeleteIdea}
                 />
               ))}
             </div>
@@ -386,8 +495,17 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
                       <IdeaCard
                         key={idea.id}
                         idea={idea}
+                        parentTitle={
+                          idea.parent_idea_id
+                            ? (ideaTitleMap.get(idea.parent_idea_id) ?? null)
+                            : null
+                        }
+                        childCount={childCountMap.get(idea.id) ?? 0}
+                        isSelected={selectedIds.includes(idea.id)}
+                        onToggleSelect={toggleSelectIdea}
+                        onRefineAction={openSingleRefinement}
                         onUpdate={patchIdea}
-                        onDelete={removeIdea}
+                        onDelete={handleDeleteIdea}
                       />
                     ))
                   )}
@@ -402,6 +520,22 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
         open={createOpen}
         onOpenChange={setCreateOpen}
         onCreate={addIdea}
+      />
+
+      <RefineIdeaDialog
+        open={refineOpen}
+        sessionId={sessionId}
+        action={refineAction}
+        targetIdeas={refineTargets}
+        isSubmitting={isRefining}
+        onOpenChange={(open) => {
+          setRefineOpen(open);
+          if (!open && refineAction === "combine") {
+            setSelectedIds([]);
+          }
+        }}
+        onActionChange={setRefineAction}
+        onSubmit={refineSelectedIdeas}
       />
     </div>
   );

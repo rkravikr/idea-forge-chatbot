@@ -221,3 +221,24 @@ export interface IdeaExtractResponse {
   method: "ai" | "heuristic" | "hybrid";
   model?: string | null;
 }
+
+export type RefinementAction = "expand" | "combine" | "challenge" | "reframe";
+
+export interface ChatRefinePayload {
+  action: RefinementAction;
+  idea_ids: string[];
+  instructions?: string | null;
+  model?: string | null;
+  create_child_card?: boolean;
+}
+
+export interface ChatRefineResponse {
+  action: RefinementAction;
+  session_id: string;
+  model: string;
+  fallback_used: boolean;
+  analysis: string;
+  message_id: string;
+  refined_idea: Idea | null;
+  parent_idea_ids: string[];
+}
