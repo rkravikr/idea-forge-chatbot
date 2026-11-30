@@ -919,3 +919,21 @@ Inspecting the live CSS chunk served by the previously running Next.js 16 Turbop
 - **Frontend ESLint (`npm.cmd run lint`):** Passed (`eslint`, exit code `0`)
 - **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` test files, `36 passed (36)` tests (`VERDICT: PASS`)
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `4.2s`, TypeScript in `3.7s`, generated `8/8` routes cleanly (`exit code 0`).
+
+---
+
+## Post-Phase 12 Auth Split-Card Redesign — Calm Canvas Showcase (`/login`, `/register`) (2026-12-01)
+
+### Summary
+Redesigned the Login and Register pages around a centered two-column split showcase card tailored to IdeaForge's Calm Canvas Light/Dark aesthetic (`Newsreader` + `Plus Jakarta Sans` + copper/terracotta accents):
+- **Centered Split Showcase Layout (`frontend/src/app/(auth)/layout.tsx`, `AuthCardForm.tsx`):**
+  - Framed a `max-w-5xl` split card (`rounded-3xl border-border bg-card`) directly inside the centered viewport with subtle `.futuristic-grid` atmospheric backdrop.
+  - **Left Visual Showcase Panel:** Crafted an original dark warm-charcoal sculptural canvas featuring layered copper/terracotta horizon ridges, a minimal knowledge-constellation SVG, top `IdeaForge` mark + frosted `Back to website` link, and an interactive 3-slide platform highlight carousel (*Capture Raw Sparks*, *Pressure-Test Every Assumption*, *Turn Conversations Into Knowledge Trees*) with clickable progress pills.
+  - **Right Auth Form Panel:** Integrated `Sign In | Register` segmented toggle, Light/Dark `ThemeToggle` pill, mixed `Newsreader` italic heading, queued landing-prompt indicator, show/hide password eye toggle, and a bottom 2-column IdeaForge capability strip (*Free OpenRouter* · *Lenses & Mind Map*) in place of placeholder third-party OAuth buttons.
+- **Suspense Skeleton Alignment (`LoginForm.tsx`, `RegisterForm.tsx`):** Updated Suspense fallback heights/widths to match the split showcase frame.
+
+### Verification Evidence (After Final Edit)
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (`tsc --noEmit`, exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (`eslint`, exit code `0`)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` test files, `36 passed (36)` tests (`VERDICT: PASS`)
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `1858ms`, TypeScript in `4.3s`, generated 8/8 routes cleanly (`exit code 0`).
