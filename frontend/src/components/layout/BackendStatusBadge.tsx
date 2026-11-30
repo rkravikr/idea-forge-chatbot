@@ -39,10 +39,10 @@ export function BackendStatusBadge() {
 
   const dotClass =
     state === "connected"
-      ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]"
+      ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]"
       : state === "checking"
-        ? "bg-violet-400 animate-pulse"
-        : "bg-amber-400";
+        ? "bg-[var(--editorial-accent)] animate-pulse"
+        : "bg-amber-500";
 
   const label =
     state === "connected"
@@ -56,7 +56,7 @@ export function BackendStatusBadge() {
       <TooltipTrigger asChild>
         <Badge
           variant="outline"
-          className="h-7 gap-1.5 rounded-[4px] border-border bg-[#18181b] px-2.5 text-[11px] font-medium text-muted-foreground"
+          className="h-7 gap-1.5 rounded-full border-border bg-card px-2.5 text-[11px] font-medium text-muted-foreground"
         >
           <span className={`size-1.5 rounded-full ${dotClass}`} />
           <span className="hidden sm:inline">{label}</span>

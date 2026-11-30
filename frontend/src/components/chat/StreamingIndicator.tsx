@@ -18,7 +18,7 @@ export function StreamingIndicator({
         {[0, 1, 2].map((dot) => (
           <motion.span
             key={dot}
-            className="size-1.5 rounded-full bg-[#a78bfa]"
+            className="size-1.5 rounded-full bg-[var(--editorial-accent)]"
             animate={{ opacity: [0.3, 1, 0.3], scale: [0.85, 1.1, 0.85] }}
             transition={{
               duration: 1,
@@ -33,7 +33,7 @@ export function StreamingIndicator({
       {model && (
         <Badge
           variant="outline"
-          className="h-4 rounded-[2px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-1.5 font-mono text-[10px] text-[#a78bfa]"
+          className="h-4 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-2 font-mono text-[10px] text-[var(--editorial-accent)]"
         >
           {model}
         </Badge>
@@ -41,7 +41,7 @@ export function StreamingIndicator({
       {fallbackUsed && (
         <Badge
           variant="outline"
-          className="h-4 rounded-[2px] border-amber-500/35 bg-amber-500/10 px-1.5 text-[10px] text-amber-300"
+          className="h-4 rounded-full border-amber-500/35 bg-amber-500/10 px-2 text-[10px] text-amber-700 dark:text-amber-300"
         >
           Free Fallback
         </Badge>

@@ -9,6 +9,7 @@ const UUID_REGEX =
 
 export interface UseChatOptions {
   initialSessionId?: string | null;
+  initialMode?: BrainstormMode | null;
   selectedModel: string;
   onSessionCreated?: (sessionId: string) => void;
   onAssistantMessageComplete?: (payload: {
@@ -19,6 +20,7 @@ export interface UseChatOptions {
 
 export function useChat({
   initialSessionId = null,
+  initialMode = null,
   selectedModel,
   onSessionCreated,
   onAssistantMessageComplete,
@@ -30,8 +32,12 @@ export function useChat({
   const [sessionTitle, setSessionTitle] = useState<string | null>(
     initialSessionId && !hasPersistedUuid ? "Preview Session Shell" : null
   );
-  const [framework, setFramework] = useState<FrameworkType>("freeform");
-  const [activeMode, setActiveMode] = useState<"shower" | null>(null);
+  const [framework, setFramework] = useState<FrameworkType>(() =>
+    initialMode && initialMode !== "shower" ? initialMode : "freeform"
+  );
+  const [activeMode, setActiveMode] = useState<"shower" | null>(() =>
+    initialMode === "shower" ? "shower" : null
+  );
   const [scamperStep, setScamperStep] = useState<string>("S");
   const [thinkingHat, setThinkingHat] = useState<string>("white");
   const [templateName, setTemplateName] = useState<string | null>(null);

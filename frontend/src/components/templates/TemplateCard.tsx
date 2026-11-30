@@ -29,13 +29,13 @@ export function TemplateCard({
   const stepCount = template.steps?.length ?? 0;
 
   return (
-    <Card className="flex flex-col justify-between rounded-[4px] border-border studio-surface glow-violet">
+    <Card className="flex flex-col justify-between rounded-2xl border-border studio-surface glow-violet">
       <div>
         <CardHeader className="space-y-2 p-4 pb-2">
           <div className="flex items-center justify-between gap-2">
             <Badge
               variant="outline"
-              className="rounded-[2px] border-border bg-[#18181b] px-1.5 py-0 text-[10px] capitalize text-zinc-400"
+              className="rounded-full border-border bg-secondary px-2 py-0 text-[10px] capitalize text-muted-foreground"
             >
               {template.category ?? "general"}
             </Badge>
@@ -43,14 +43,14 @@ export function TemplateCard({
               variant="outline"
               className={
                 template.is_built_in
-                  ? "rounded-[2px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-1.5 py-0 text-[10px] text-[#a78bfa]"
-                  : "rounded-[2px] border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0 text-[10px] text-emerald-300"
+                  ? "rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-2 py-0 text-[10px] text-[var(--editorial-accent)]"
+                  : "rounded-full border-emerald-500/35 bg-emerald-500/10 px-2 py-0 text-[10px] text-emerald-700 dark:text-emerald-300"
               }
             >
               {template.is_built_in ? "Built-in" : "Custom"}
             </Badge>
           </div>
-          <CardTitle className="text-sm font-medium text-foreground">
+          <CardTitle className="font-serif text-base font-normal text-foreground">
             {template.name}
           </CardTitle>
         </CardHeader>
@@ -60,8 +60,8 @@ export function TemplateCard({
             {template.description || "Custom brainstorming system prompt."}
           </CardDescription>
           {stepCount > 0 && (
-            <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
-              <Layers className="size-3 text-[#a78bfa]" />
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <Layers className="size-3 text-[var(--editorial-accent)]" />
               <span>{stepCount} guided steps</span>
             </div>
           )}
@@ -74,7 +74,7 @@ export function TemplateCard({
           size="sm"
           disabled={isBusy}
           onClick={() => onSelect(template)}
-          className="h-7 flex-1 rounded-[4px] bg-[#8b5cf6] text-xs text-white hover:bg-[#7c3aed]"
+          className="h-7 flex-1 rounded-full bg-primary text-xs text-primary-foreground hover:opacity-90"
         >
           Use Template
           <ArrowRight className="ml-1.5 size-3" />
@@ -88,7 +88,7 @@ export function TemplateCard({
             disabled={isBusy}
             onClick={() => onDelete(template)}
             aria-label={`Delete custom template ${template.name}`}
-            className="h-7 w-7 shrink-0 rounded-[4px] border-border bg-[#18181b] text-red-300 hover:bg-red-500/10"
+            className="h-7 w-7 shrink-0 rounded-full border-border bg-card text-red-600 hover:bg-red-500/10 dark:text-red-300"
           >
             <Trash2 className="size-3.5" />
           </Button>

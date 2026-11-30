@@ -41,10 +41,10 @@ export function UserMenu() {
           variant="ghost"
           size="icon"
           aria-label="Open user menu"
-          className="h-8 w-8 rounded-[4px] border border-border bg-[#18181b] hover:bg-[#27272a] glow-violet"
+          className="h-8 w-8 rounded-full border border-border bg-card/85 hover:bg-secondary glow-violet"
         >
-          <Avatar className="h-6 w-6 rounded-[2px]">
-            <AvatarFallback className="rounded-[2px] bg-[#8b5cf6]/20 text-[11px] font-semibold text-[#a78bfa]">
+          <Avatar className="h-6 w-6 rounded-full">
+            <AvatarFallback className="rounded-full bg-[var(--editorial-accent-soft)] text-[10px] font-semibold text-[var(--editorial-accent)]">
               {initials}
             </AvatarFallback>
           </Avatar>
@@ -52,7 +52,7 @@ export function UserMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-56 rounded-[4px] border-border bg-[#18181b]"
+        className="w-56 rounded-xl border-border bg-popover text-popover-foreground"
       >
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col gap-0.5">
@@ -65,7 +65,7 @@ export function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="cursor-pointer text-xs">
+        <DropdownMenuItem asChild className="cursor-pointer rounded-lg text-xs">
           <Link href="/settings">
             <Settings className="mr-2 size-3.5" />
             Settings
@@ -78,7 +78,7 @@ export function UserMenu() {
             event.preventDefault();
             void handleSignOut();
           }}
-          className="cursor-pointer text-xs text-red-300 focus:text-red-200"
+          className="cursor-pointer rounded-lg text-xs text-red-600 focus:text-red-700 dark:text-red-300 dark:focus:text-red-200"
         >
           <LogOut className="mr-2 size-3.5" />
           {isSigningOut ? "Signing out..." : "Sign out"}

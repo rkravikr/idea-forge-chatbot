@@ -30,19 +30,19 @@ export function FrameworkSelector({
     >
       <SelectTrigger
         aria-label="Select brainstorming framework"
-        className="h-7 w-[170px] rounded-[4px] border-border bg-[#18181b] text-xs glow-violet"
+        className="h-7 w-[170px] rounded-full border-border bg-card text-xs glow-violet"
       >
         <div className="flex items-center gap-1.5 truncate">
-          <Compass className="size-3.5 shrink-0 text-[#a78bfa]" />
+          <Compass className="size-3.5 shrink-0 text-[var(--editorial-accent)]" />
           <SelectValue placeholder="Mode" />
         </div>
       </SelectTrigger>
-      <SelectContent className="rounded-[4px] border-border bg-[#18181b]">
+      <SelectContent className="rounded-xl border-border bg-popover text-popover-foreground">
         {FRAMEWORK_ITEMS.map((item) => (
           <SelectItem
             key={item.id}
             value={item.id}
-            className="rounded-[2px] text-xs focus:bg-[#27272a]"
+            className="rounded-lg text-xs focus:bg-secondary"
           >
             <div className="flex flex-col">
               <span className="font-medium text-foreground">{item.label}</span>
@@ -55,7 +55,7 @@ export function FrameworkSelector({
         {value === "template" && (
           <SelectItem
             value="template"
-            className="rounded-[2px] text-xs focus:bg-[#27272a]"
+            className="rounded-lg text-xs focus:bg-secondary"
           >
             Template Guided
           </SelectItem>

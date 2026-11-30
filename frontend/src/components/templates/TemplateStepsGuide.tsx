@@ -27,15 +27,15 @@ export function TemplateStepsGuide({
   if (!current) return null;
 
   return (
-    <div className="border-b border-border bg-[#141418]/90 px-4 py-2.5 sm:px-6">
-      <div className="mx-auto flex max-w-4xl flex-col gap-2">
+    <div className="border-b border-border bg-card/90 px-4 py-2.5 backdrop-blur-md sm:px-6">
+      <div className="mx-auto flex max-w-3xl flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs">
-            <Sparkles className="size-3.5 text-[#a78bfa]" />
+            <Sparkles className="size-3.5 text-[var(--editorial-accent)]" />
             <span className="font-medium text-foreground">{templateName}</span>
             <Badge
               variant="outline"
-              className="h-4 rounded-[2px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-1.5 text-[10px] text-[#a78bfa]"
+              className="h-4 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-2 text-[10px] text-[var(--editorial-accent)]"
             >
               Step {current.step}/{steps.length}
             </Badge>
@@ -48,10 +48,10 @@ export function TemplateStepsGuide({
                 type="button"
                 onClick={() => onSelectStep(step.step)}
                 className={cn(
-                  "rounded-[4px] border px-2 py-0.5 text-[11px] transition-colors",
+                  "rounded-full border px-2.5 py-0.5 text-[11px] transition-colors",
                   step.step === current.step
-                    ? "border-[#8b5cf6]/50 bg-[#8b5cf6]/20 font-medium text-foreground"
-                    : "border-border bg-[#18181b] text-muted-foreground hover:text-foreground"
+                    ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] font-medium text-foreground"
+                    : "border-border bg-secondary/50 text-muted-foreground hover:text-foreground"
                 )}
               >
                 {step.step}. {step.title}
@@ -60,14 +60,14 @@ export function TemplateStepsGuide({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-border/80 bg-[#09090b]/70 px-3 py-1.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-secondary/45 px-3 py-1.5 text-xs">
           <span className="text-muted-foreground">{current.prompt}</span>
           <Button
             type="button"
             size="sm"
             disabled={isStreaming}
             onClick={() => onRunStep(current)}
-            className="h-6 shrink-0 rounded-[4px] bg-[#8b5cf6] px-2.5 text-[11px] text-white hover:bg-[#7c3aed]"
+            className="h-6 shrink-0 rounded-full bg-primary px-3 text-[11px] text-primary-foreground hover:opacity-90"
           >
             <Play className="mr-1 size-2.5" />
             Run Step {current.step}

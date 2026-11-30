@@ -42,17 +42,20 @@ const PRIMARY_COLUMNS: Array<{
   {
     status: "raw",
     label: "Raw Ideas",
-    emptyHint: "Brainstorm in Chat or extract ideas to populate raw concepts.",
+    emptyHint:
+      "Brainstorm in Chat or extract ideas to populate raw concepts.",
   },
   {
     status: "refined",
     label: "Refined",
-    emptyHint: "Move promising ideas here as you sharpen and structure them.",
+    emptyHint:
+      "Move promising ideas here as you sharpen and structure them.",
   },
   {
     status: "actionable",
     label: "Actionable",
-    emptyHint: "Promote validated concepts ready for prototyping or execution.",
+    emptyHint:
+      "Promote validated concepts ready for prototyping or execution.",
   },
 ];
 
@@ -161,7 +164,8 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
       if (!showArchived && idea.status === "archived") return false;
       if (
         categoryFilter !== "all" &&
-        (idea.category ?? "").trim().toLowerCase() !== categoryFilter.toLowerCase()
+        (idea.category ?? "").trim().toLowerCase() !==
+          categoryFilter.toLowerCase()
       ) {
         return false;
       }
@@ -219,327 +223,330 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
-        {/* Header & Primary Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-semibold text-foreground">
-                Extracted Idea Board
-              </h2>
-              <Badge
-                variant="outline"
-                className="h-5 rounded-[2px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-1.5 font-mono text-[10px] text-[#a78bfa]"
-              >
-                {ideas.length} total
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Rate priority, organize status stages, edit cards, or extract ideas directly from your brainstorm chat.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {isValidSession && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isExtracting}
-                onClick={() => void runExtraction()}
-                className="h-8 gap-1.5 rounded-[4px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 text-xs text-[#c4b5fd] hover:bg-[#8b5cf6]/20"
-              >
-                {isExtracting ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="size-3.5" />
-                )}
-                <span>{isExtracting ? "Extracting..." : "Extract from Chat"}</span>
-              </Button>
-            )}
-
-            <Button
-              type="button"
-              size="sm"
-              disabled={!isValidSession}
-              onClick={() => setCreateOpen(true)}
-              className="h-8 gap-1.5 rounded-[4px] bg-[#8b5cf6] text-xs text-white hover:bg-[#7c3aed]"
-            >
-              <Plus className="size-3.5" />
-              <span>New Idea</span>
-            </Button>
-          </div>
-        </div>
-
-        {/* Status / Error Banners */}
-        {error && (
-          <div className="flex items-center gap-2 rounded-[4px] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">
-            <AlertCircle className="size-4 shrink-0 text-red-400" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {extractNotice && (
-          <div className="flex items-center justify-between gap-2 rounded-[4px] border border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-3 py-2 text-xs text-zinc-200">
-            <div className="flex items-center gap-2">
-              <Sparkles className="size-3.5 shrink-0 text-[#a78bfa]" />
-              <span>{extractNotice}</span>
-            </div>
-            <button
-              type="button"
-              onClick={clearNotice}
-              aria-label="Dismiss notice"
-              className="text-zinc-400 hover:text-zinc-100"
-            >
-              <X className="size-3.5" />
-            </button>
-          </div>
-        )}
-
-        {/* Filter & View Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-border bg-[#111114] p-2.5">
-          <div className="flex flex-1 flex-wrap items-center gap-2">
-            <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-2.5 top-2 size-3.5 text-zinc-500" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search title, notes, or tags..."
-                aria-label="Search ideas"
-                className="h-7 rounded-[4px] border-border bg-[#09090b] pl-8 text-xs"
-              />
-            </div>
-
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger
-                aria-label="Filter by category"
-                className="h-7 w-[160px] rounded-[4px] border-border bg-[#09090b] text-xs"
-              >
-                <SelectValue placeholder="All categories" />
-              </SelectTrigger>
-              <SelectContent className="border-border bg-[#141417] text-zinc-200">
-                <SelectItem value="all" className="text-xs">
-                  All categories
-                </SelectItem>
-                {categories.map((cat) => (
-                  <SelectItem key={cat} value={cat} className="text-xs">
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowArchived((prev) => !prev)}
-              className={cn(
-                "h-7 gap-1.5 rounded-[4px] border-border text-xs",
-                showArchived
-                  ? "border-[#8b5cf6]/45 bg-[#8b5cf6]/15 text-[#c4b5fd]"
-                  : "bg-[#09090b] text-zinc-400 hover:text-zinc-200"
-              )}
-            >
-              <Archive className="size-3" />
-              <span>Archived ({archivedCount})</span>
-            </Button>
-          </div>
-
-          <div className="flex items-center gap-1 rounded-[4px] border border-border bg-[#09090b] p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode("board")}
-              className={cn(
-                "flex items-center gap-1 rounded-[2px] px-2 py-1 text-[11px] transition-colors",
-                viewMode === "board"
-                  ? "bg-[#8b5cf6]/20 font-medium text-foreground"
-                  : "text-zinc-400 hover:text-zinc-200"
-              )}
-            >
-              <Columns3 className="size-3" />
-              <span>Board</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("grid")}
-              className={cn(
-                "flex items-center gap-1 rounded-[2px] px-2 py-1 text-[11px] transition-colors",
-                viewMode === "grid"
-                  ? "bg-[#8b5cf6]/20 font-medium text-foreground"
-                  : "text-zinc-400 hover:text-zinc-200"
-              )}
-            >
-              <LayoutGrid className="size-3" />
-              <span>Grid</span>
-            </button>
-          </div>
-        </div>
-
-        {selectedIds.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-xs">
-            <div className="flex items-center gap-2 text-cyan-200">
-              <GitMerge className="size-3.5 text-cyan-300" />
-              <span>
-                {selectedIds.length} idea{selectedIds.length === 1 ? "" : "s"} selected
-                {selectedIds.length < 2
-                  ? " — select at least 1 more to Combine into a hybrid"
-                  : " — ready to synthesize"}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setSelectedIds([])}
-                className="h-7 rounded-[4px] border-border bg-[#09090b] text-xs text-zinc-300"
-              >
-                Clear
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={selectedIds.length < 2}
-                onClick={openCombineRefinement}
-                className="h-7 gap-1.5 rounded-[4px] bg-cyan-600 text-xs text-white hover:bg-cyan-500 disabled:opacity-50"
-              >
-                <GitMerge className="size-3" />
-                <span>Combine Ideas ({selectedIds.length})</span>
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Main Content */}
-        {!isValidSession ? (
-          <div className="flex flex-col items-center justify-center rounded-[4px] border border-dashed border-border bg-[#111114] p-8 text-center">
-            <Lightbulb className="mb-2 size-6 text-[#a78bfa]" />
-            <p className="text-sm font-medium text-foreground">
-              Select a valid brainstorm session to view its Idea Board
-            </p>
-            <Link
-              href="/chat"
-              className="mt-3 inline-flex items-center gap-1.5 rounded-[4px] bg-[#8b5cf6] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#7c3aed]"
-            >
-              <MessageSquare className="size-3.5" />
-              Start a Brainstorm
-            </Link>
-          </div>
-        ) : isLoading ? (
-          <div className="flex items-center justify-center p-12 text-xs text-muted-foreground">
-            <Loader2 className="mr-2 size-4 animate-spin text-[#a78bfa]" />
-            Loading extracted idea cards...
-          </div>
-        ) : viewMode === "grid" ? (
-          filteredIdeas.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-[4px] border border-dashed border-border bg-[#111114] p-10 text-center">
-              <Lightbulb className="mb-2 size-5 text-zinc-500" />
-              <p className="text-sm font-medium text-zinc-300">No matching ideas yet</p>
-              <p className="mt-1 text-xs text-zinc-500">
-                Click &quot;Extract from Chat&quot; to pull concepts from your conversation or add one manually.
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2">
+                <h2 className="font-serif text-xl tracking-tight text-foreground">
+                  Extracted Idea Board
+                </h2>
+                <Badge
+                  variant="outline"
+                  className="h-5 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-2 font-mono text-[10px] text-[var(--editorial-accent)]"
+                >
+                  {ideas.length} total
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Rate priority, organize status stages, edit cards, or extract ideas directly from your brainstorm chat.
               </p>
             </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredIdeas.map((idea) => (
-                <IdeaCard
-                  key={idea.id}
-                  idea={idea}
-                  parentTitle={
-                    idea.parent_idea_id
-                      ? (ideaTitleMap.get(idea.parent_idea_id) ?? null)
-                      : null
-                  }
-                  childCount={childCountMap.get(idea.id) ?? 0}
-                  isSelected={selectedIds.includes(idea.id)}
-                  onToggleSelect={toggleSelectIdea}
-                  onRefineAction={openSingleRefinement}
-                  onUpdate={patchIdea}
-                  onDelete={handleDeleteIdea}
-                />
-              ))}
-            </div>
-          )
-        ) : (
-          <div
-            className={cn(
-              "grid gap-4",
-              showArchived ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"
-            )}
-          >
-            {columnsToRender.map((col) => {
-              const items = filteredIdeas.filter(
-                (idea) => idea.status === col.status
-              );
-              return (
-                <div
-                  key={col.status}
-                  className="flex flex-col gap-3 rounded-[4px] border border-border bg-[#111114] p-3"
+
+            <div className="flex flex-wrap items-center gap-2">
+              {isValidSession && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isExtracting}
+                  onClick={() => void runExtraction()}
+                  className="h-8 gap-1.5 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] text-xs text-[var(--editorial-accent)] hover:opacity-85"
                 >
-                  <div className="flex items-center justify-between border-b border-border pb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
-                      {col.label}
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className="h-5 rounded-[2px] border-border px-1.5 font-mono text-[10px] text-zinc-400"
-                    >
-                      {items.length}
-                    </Badge>
-                  </div>
-
-                  {items.length === 0 ? (
-                    <div className="flex min-h-[130px] flex-col items-center justify-center rounded-[4px] border border-dashed border-border/80 p-4 text-center">
-                      <Lightbulb className="mb-1.5 size-4 text-zinc-600" />
-                      <p className="text-xs text-zinc-500">{col.emptyHint}</p>
-                    </div>
+                  {isExtracting ? (
+                    <Loader2 className="size-3.5 animate-spin" />
                   ) : (
-                    items.map((idea) => (
-                      <IdeaCard
-                        key={idea.id}
-                        idea={idea}
-                        parentTitle={
-                          idea.parent_idea_id
-                            ? (ideaTitleMap.get(idea.parent_idea_id) ?? null)
-                            : null
-                        }
-                        childCount={childCountMap.get(idea.id) ?? 0}
-                        isSelected={selectedIds.includes(idea.id)}
-                        onToggleSelect={toggleSelectIdea}
-                        onRefineAction={openSingleRefinement}
-                        onUpdate={patchIdea}
-                        onDelete={handleDeleteIdea}
-                      />
-                    ))
+                    <Sparkles className="size-3.5" />
                   )}
-                </div>
-              );
-            })}
+                  <span>
+                    {isExtracting ? "Extracting..." : "Extract from Chat"}
+                  </span>
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                size="sm"
+                disabled={!isValidSession}
+                onClick={() => setCreateOpen(true)}
+                className="h-8 gap-1.5 rounded-full bg-primary text-xs text-primary-foreground hover:opacity-90"
+              >
+                <Plus className="size-3.5" />
+                <span>New Idea</span>
+              </Button>
+            </div>
           </div>
-        )}
-      </div>
 
-      <CreateIdeaDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        onCreate={addIdea}
-      />
+          {error && (
+            <div className="flex items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-200">
+              <AlertCircle className="size-4 shrink-0 text-red-500 dark:text-red-400" />
+              <span>{error}</span>
+            </div>
+          )}
 
-      <RefineIdeaDialog
-        open={refineOpen}
-        sessionId={sessionId}
-        action={refineAction}
-        targetIdeas={refineTargets}
-        isSubmitting={isRefining}
-        onOpenChange={(open) => {
-          setRefineOpen(open);
-          if (!open && refineAction === "combine") {
-            setSelectedIds([]);
-          }
-        }}
-        onActionChange={setRefineAction}
-        onSubmit={refineSelectedIdeas}
-      />
+          {extractNotice && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-3.5 py-2 text-xs text-foreground">
+              <div className="flex items-center gap-2">
+                <Sparkles className="size-3.5 shrink-0 text-[var(--editorial-accent)]" />
+                <span>{extractNotice}</span>
+              </div>
+              <button
+                type="button"
+                onClick={clearNotice}
+                aria-label="Dismiss notice"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-2.5 shadow-2xs">
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+              <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+                <Search className="pointer-events-none absolute left-3 top-2.5 size-3.5 text-muted-foreground" />
+                <Input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search title, notes, or tags..."
+                  aria-label="Search ideas"
+                  className="h-8 rounded-full border-border bg-background pl-8 text-xs"
+                />
+              </div>
+
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger
+                  aria-label="Filter by category"
+                  className="h-8 w-[160px] rounded-full border-border bg-background text-xs"
+                >
+                  <SelectValue placeholder="All categories" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-border bg-popover text-popover-foreground">
+                  <SelectItem value="all" className="text-xs">
+                    All categories
+                  </SelectItem>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat} value={cat} className="text-xs">
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowArchived((prev) => !prev)}
+                className={cn(
+                  "h-8 gap-1.5 rounded-full border-border text-xs",
+                  showArchived
+                    ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] text-[var(--editorial-accent)]"
+                    : "bg-background text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Archive className="size-3" />
+                <span>Archived ({archivedCount})</span>
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-1 rounded-full border border-border bg-secondary/70 p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("board")}
+                className={cn(
+                  "flex items-center gap-1 rounded-full px-3 py-1 text-[11px] transition-colors",
+                  viewMode === "board"
+                    ? "bg-card font-medium text-foreground shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Columns3 className="size-3" />
+                <span>Board</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                className={cn(
+                  "flex items-center gap-1 rounded-full px-3 py-1 text-[11px] transition-colors",
+                  viewMode === "grid"
+                    ? "bg-card font-medium text-foreground shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <LayoutGrid className="size-3" />
+                <span>Grid</span>
+              </button>
+            </div>
+          </div>
+
+          {selectedIds.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-500/40 bg-sky-500/10 px-4 py-2.5 text-xs">
+              <div className="flex items-center gap-2 text-sky-800 dark:text-sky-200">
+                <GitMerge className="size-3.5 text-sky-600 dark:text-sky-300" />
+                <span>
+                  {selectedIds.length} idea{selectedIds.length === 1 ? "" : "s"}{" "}
+                  selected
+                  {selectedIds.length < 2
+                    ? " — select at least 1 more to Combine into a hybrid"
+                    : " — ready to synthesize"}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedIds([])}
+                  className="h-7 rounded-full border-border bg-card text-xs"
+                >
+                  Clear
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={selectedIds.length < 2}
+                  onClick={openCombineRefinement}
+                  className="h-7 gap-1.5 rounded-full bg-sky-600 text-xs text-white hover:bg-sky-500 disabled:opacity-50"
+                >
+                  <GitMerge className="size-3" />
+                  <span>Combine Ideas ({selectedIds.length})</span>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {!isValidSession ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+              <Lightbulb className="mb-2 size-6 text-[var(--editorial-accent)]" />
+              <p className="text-sm font-medium text-foreground">
+                Select a valid brainstorm session to view its Idea Board
+              </p>
+              <Link
+                href="/chat"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+              >
+                <MessageSquare className="size-3.5" />
+                Start a Brainstorm
+              </Link>
+            </div>
+          ) : isLoading ? (
+            <div className="flex items-center justify-center p-12 text-xs text-muted-foreground">
+              <Loader2 className="mr-2 size-4 animate-spin text-[var(--editorial-accent)]" />
+              Loading extracted idea cards...
+            </div>
+          ) : viewMode === "grid" ? (
+            filteredIdeas.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card p-10 text-center">
+                <Lightbulb className="mb-2 size-5 text-muted-foreground" />
+                <p className="text-sm font-medium text-foreground">
+                  No matching ideas yet
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Click &quot;Extract from Chat&quot; to pull concepts from your conversation or add one manually.
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredIdeas.map((idea) => (
+                  <IdeaCard
+                    key={idea.id}
+                    idea={idea}
+                    parentTitle={
+                      idea.parent_idea_id
+                        ? (ideaTitleMap.get(idea.parent_idea_id) ?? null)
+                        : null
+                    }
+                    childCount={childCountMap.get(idea.id) ?? 0}
+                    isSelected={selectedIds.includes(idea.id)}
+                    onToggleSelect={toggleSelectIdea}
+                    onRefineAction={openSingleRefinement}
+                    onUpdate={patchIdea}
+                    onDelete={handleDeleteIdea}
+                  />
+                ))}
+              </div>
+            )
+          ) : (
+            <div
+              className={cn(
+                "grid gap-4",
+                showArchived ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"
+              )}
+            >
+              {columnsToRender.map((col) => {
+                const items = filteredIdeas.filter(
+                  (idea) => idea.status === col.status
+                );
+                return (
+                  <div
+                    key={col.status}
+                    className="flex flex-col gap-3 rounded-2xl border border-border bg-secondary/40 p-3.5"
+                  >
+                    <div className="flex items-center justify-between border-b border-border pb-2">
+                      <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-foreground">
+                        {col.label}
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className="h-5 rounded-full border-border bg-card px-2 font-mono text-[10px] text-muted-foreground"
+                      >
+                        {items.length}
+                      </Badge>
+                    </div>
+
+                    {items.length === 0 ? (
+                      <div className="flex min-h-[130px] flex-col items-center justify-center rounded-xl border border-dashed border-border p-4 text-center">
+                        <Lightbulb className="mb-1.5 size-4 text-muted-foreground/60" />
+                        <p className="text-xs text-muted-foreground">
+                          {col.emptyHint}
+                        </p>
+                      </div>
+                    ) : (
+                      items.map((idea) => (
+                        <IdeaCard
+                          key={idea.id}
+                          idea={idea}
+                          parentTitle={
+                            idea.parent_idea_id
+                              ? (ideaTitleMap.get(idea.parent_idea_id) ?? null)
+                              : null
+                          }
+                          childCount={childCountMap.get(idea.id) ?? 0}
+                          isSelected={selectedIds.includes(idea.id)}
+                          onToggleSelect={toggleSelectIdea}
+                          onRefineAction={openSingleRefinement}
+                          onUpdate={patchIdea}
+                          onDelete={handleDeleteIdea}
+                        />
+                      ))
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <CreateIdeaDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          onCreate={addIdea}
+        />
+
+        <RefineIdeaDialog
+          open={refineOpen}
+          sessionId={sessionId}
+          action={refineAction}
+          targetIdeas={refineTargets}
+          isSubmitting={isRefining}
+          onOpenChange={(open) => {
+            setRefineOpen(open);
+            if (!open && refineAction === "combine") {
+              setSelectedIds([]);
+            }
+          }}
+          onActionChange={setRefineAction}
+          onSubmit={refineSelectedIdeas}
+        />
       </div>
     </div>
   );

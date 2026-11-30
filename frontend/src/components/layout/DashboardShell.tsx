@@ -50,11 +50,11 @@ export function DashboardShell({ children }: DashboardShellProps) {
   if (isLoading || !user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-foreground studio-header-wash">
-        <div className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[#8b5cf6]/40 bg-[#8b5cf6]/15 shadow-[0_0_20px_rgba(139,92,246,0.2)]">
-          <Sparkles className="size-4 text-[#a78bfa]" />
+        <div className="flex size-10 items-center justify-center rounded-xl border border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)]">
+          <Sparkles className="size-4 text-[var(--editorial-accent)]" />
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin text-[#a78bfa]" />
+          <Loader2 className="size-3.5 animate-spin text-[var(--editorial-accent)]" />
           <span>{isLoading ? `Loading ${APP_NAME}...` : "Redirecting to sign in..."}</span>
         </div>
       </div>
@@ -77,7 +77,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetContent
                   side="left"
-                  className="w-[260px] border-r border-border bg-[#111114] p-0"
+                  className="w-[260px] border-r border-sidebar-border bg-sidebar p-0"
                 >
                   <SheetHeader className="sr-only">
                     <SheetTitle>{APP_NAME} Navigation</SheetTitle>

@@ -97,7 +97,7 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
 
   if (isRenaming) {
     return (
-      <div className="flex items-center gap-1 rounded-[4px] border border-[#8b5cf6]/50 bg-[#1c1c1f] p-1">
+      <div className="flex items-center gap-1 rounded-lg border border-[var(--editorial-accent-border)] bg-card p-1">
         <Input
           autoFocus
           value={draftTitle}
@@ -122,7 +122,7 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
           disabled={isBusy}
           onClick={() => void submitRename()}
           aria-label="Save session title"
-          className="h-6 w-6 shrink-0 rounded-[2px] text-emerald-400 hover:bg-[#27272a]"
+          className="h-6 w-6 shrink-0 rounded text-emerald-600 hover:bg-secondary dark:text-emerald-400"
         >
           <Check className="size-3" />
         </Button>
@@ -136,7 +136,7 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
             setIsRenaming(false);
           }}
           aria-label="Cancel rename"
-          className="h-6 w-6 shrink-0 rounded-[2px] text-zinc-400 hover:bg-[#27272a]"
+          className="h-6 w-6 shrink-0 rounded text-muted-foreground hover:bg-secondary"
         >
           <X className="size-3" />
         </Button>
@@ -150,8 +150,8 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
         className={cn(
           "group flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition-colors",
           isActive
-            ? "bg-[#8b5cf6]/15 text-foreground"
-            : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100"
+            ? "bg-card font-medium text-foreground shadow-2xs ring-1 ring-border"
+            : "text-muted-foreground hover:bg-sidebar-accent/75 hover:text-foreground"
         )}
       >
         <Link
@@ -162,14 +162,16 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
           <MessageSquare
             className={cn(
               "size-3 shrink-0",
-              isActive ? "text-[#a78bfa]" : "text-zinc-600 group-hover:text-zinc-400"
+              isActive
+                ? "text-[var(--editorial-accent)]"
+                : "text-muted-foreground/70 group-hover:text-foreground"
             )}
           />
           <span className="truncate">{session.title}</span>
         </Link>
 
         {typeof session.message_count === "number" && session.message_count > 0 && (
-          <span className="shrink-0 font-mono text-[10px] text-zinc-600 group-hover:hidden">
+          <span className="shrink-0 font-mono text-[10px] text-muted-foreground/75 group-hover:hidden">
             {session.message_count}
           </span>
         )}
@@ -182,28 +184,28 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
               size="icon"
               disabled={isBusy}
               aria-label={`Manage session ${session.title}`}
-              className="h-5 w-5 shrink-0 rounded-md opacity-0 transition-opacity hover:bg-white/[0.08] focus-visible:opacity-100 group-hover:opacity-100"
+              className="h-5 w-5 shrink-0 rounded-md opacity-0 transition-opacity hover:bg-secondary focus-visible:opacity-100 group-hover:opacity-100"
             >
               <MoreHorizontal className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            className="w-40 rounded-[4px] border-border bg-[#18181b]"
+            className="w-40 rounded-xl border-border bg-popover text-popover-foreground"
           >
             <DropdownMenuItem
               onSelect={() => {
                 setDraftTitle(session.title);
                 setIsRenaming(true);
               }}
-              className="cursor-pointer text-xs"
+              className="cursor-pointer rounded-lg text-xs"
             >
               <Pencil className="mr-2 size-3" />
               Rename
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => void handleToggleArchive()}
-              className="cursor-pointer text-xs"
+              className="cursor-pointer rounded-lg text-xs"
             >
               {session.status === "archived" ? (
                 <>
@@ -220,7 +222,7 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={() => setConfirmDeleteOpen(true)}
-              className="cursor-pointer text-xs text-red-300 focus:text-red-200"
+              className="cursor-pointer rounded-lg text-xs text-red-600 focus:text-red-700 dark:text-red-300 dark:focus:text-red-200"
             >
               <Trash2 className="mr-2 size-3" />
               Delete
@@ -230,7 +232,7 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
       </div>
 
       <Dialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
-        <DialogContent className="rounded-[4px] border-border bg-[#18181b] sm:max-w-md">
+        <DialogContent className="rounded-2xl border-border bg-card sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">
               Delete brainstorm session?
@@ -248,7 +250,7 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
               size="sm"
               disabled={isBusy}
               onClick={() => setConfirmDeleteOpen(false)}
-              className="h-8 rounded-[4px] border-border bg-[#09090b] text-xs"
+              className="h-8 rounded-full border-border bg-background text-xs"
             >
               Cancel
             </Button>
@@ -257,7 +259,7 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
               size="sm"
               disabled={isBusy}
               onClick={() => void handleConfirmDelete()}
-              className="h-8 rounded-[4px] bg-red-600 text-xs text-white hover:bg-red-700"
+              className="h-8 rounded-full bg-red-600 text-xs text-white hover:bg-red-700"
             >
               {isBusy ? "Deleting..." : "Delete Session"}
             </Button>

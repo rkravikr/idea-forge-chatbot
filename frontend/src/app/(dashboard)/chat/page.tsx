@@ -1,5 +1,10 @@
-import { ChatWorkspace } from "@/components/chat/ChatWorkspace";
+import { Suspense } from "react";
+import { ChatWorkspaceFromQuery } from "@/components/chat/ChatWorkspaceFromQuery";
 
 export default function NewChatPage() {
-  return <ChatWorkspace key="new" sessionId={null} />;
+  return (
+    <Suspense fallback={<div className="flex flex-1 bg-background" />}>
+      <ChatWorkspaceFromQuery />
+    </Suspense>
+  );
 }

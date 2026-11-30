@@ -862,3 +862,27 @@ Redesigned the `/chat` home experience and overall workspace chrome to remove vi
 - **Frontend ESLint (`npm.cmd run lint`):** Passed (`eslint`, exit code `0`, 0 errors, 0 warnings)
 - **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` files, `36 passed (36)` tests (`VERDICT: PASS`)
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `2.5s`, TypeScript in `3.0s`, generated 8/8 routes cleanly (`exit code 0`).
+
+---
+
+## Post-Phase 12 UI Overhaul — Stitch "Calm Canvas" Dual Light/Dark Theme, Editorial Landing Page & Auth Redesign (2026-12-01)
+
+### Summary
+Implemented a full dual Light/Dark editorial design system inspired by the user's Stitch design specification across the landing page (`/`), authentication routes (`/login`, `/register`), and every workspace route (`/chat`, `/ideas`, `/mindmap`, `/settings`):
+- **Dual Light & Dark Theme Engine (`ThemeProvider.tsx`, `ThemeToggle.tsx`, `globals.css`, `layout.tsx`):**
+  - Added `Instrument_Serif` (regular + italic) alongside `Geist` and `Geist_Mono` fonts via `next/font/google` and corrected Tailwind v4 radius tokens (`--radius-sm` through `--radius-2xl`) for consistent rounded surfaces.
+  - Defined semantic tokens in `globals.css` for **Warm Alabaster Paper Light** (`#f8f6f2` background, `#ffffff` elevated paper cards, `#171615` ink, `#b86843` terracotta editorial highlight) and **Calm Charcoal Obsidian Dark** (`#0c0c0b` background, `#141413` cards, `#f4f1ea` bone ivory ink, `#d98a63` copper editorial highlight).
+  - Built SSR/hydration-safe `ThemeProvider` via `useSyncExternalStore` + pre-paint theme init script (`ideaforge_theme`) + `ThemeToggle` pill/icon switcher available on the Landing navbar, Auth top bar, Dashboard Header, and an interactive `AppearanceCard` in `/settings`.
+- **Stitch-Matched Editorial Landing Page (`/`, `LandingPage.tsx`, `page.tsx`):**
+  - Replaced the immediate `/chat` redirect on `/` with a responsive Calm Canvas landing page featuring sticky section navigation (`Philosophy`, `Frameworks`, `Deconstruction`, `Practitioners`), theme switcher, and auth CTAs (`Sign In`, `Open Canvas →` / `Open Studio` when signed in).
+  - Implemented all 5 Stitch sections: centered mixed-serif Hero with interactive Raw Thoughts preview composer (`Mode` switcher + `Dissect Concept →` passing `?prompt=...&mode=...`), 3-stage *Anatomy of Clarity* progression (`Raw Spark` → `Deconstruction` → `Artifacts`), *Built Against Algorithmic Noise* pillars (`01`–`03`), *For Practitioners* role grid, and the bottom *"Begin with clean slate clarity."* quick email registration & sign-in launcher.
+- **Editorial Register & Login Experience (`(auth)/layout.tsx`, `AuthCardForm.tsx`, `LoginForm.tsx`, `RegisterForm.tsx`):**
+  - Added top navigation bar with Landing back-link + `ThemeToggle`, mixed-serif headlines, Sign In / Register switcher pill, and query-param handoff (`?email=`, `?prompt=`, `?mode=`) directly into `/chat` (`ChatWorkspaceFromQuery.tsx` + `useChat.ts`).
+- **Workspace-Wide Light/Dark Adaptation:**
+  - Removed hardcoded dark hex classes and neon violet fills across `DashboardShell`, `Header`, `ModelSelector`, `UserMenu`, `Sidebar`, `SessionList`, `SessionItem`, `SessionWorkspaceBar`, `CommandPalette`, `ChatArea`, `ChatInput`, `MessageBubble`, `StreamingIndicator`, `FrameworkSelector`, `ScamperGuide`, `SixHatsGuide`, `TemplateStepsGuide`, `TemplatePicker`, `TemplateCard`, `IdeaBoard`, `IdeaCard`, `CreateIdeaDialog`, `IdeaActions` (`RefineIdeaDialog`), `MindMapView` (`forceColorMode` + adaptive `<Background />` & `<MiniMap />`), `MindMapNodes`, `ExportDialog`, `AccountCard`, `OpenRouterModelsCard`, `BackendStatusBadge`, `settings/page.tsx`, `error.tsx`, `(dashboard)/error.tsx`, and `not-found.tsx`.
+
+### Verification Evidence (After Final Edit)
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (`tsc --noEmit`, exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (`eslint`, exit code `0`, 0 errors, 0 warnings)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` test files, `36 passed (36)` tests (`VERDICT: PASS`)
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `1009ms`, TypeScript in `2.7s`, generated 8/8 routes cleanly (`exit code 0`).

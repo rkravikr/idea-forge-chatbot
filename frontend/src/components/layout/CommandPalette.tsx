@@ -41,24 +41,24 @@ interface CommandPaletteProps {
 
 function CommandIcon({ item }: { item: PaletteCommand }) {
   if (item.action.type === "open-templates") {
-    return <Layers className="size-3.5 text-[#a78bfa]" />;
+    return <Layers className="size-3.5 text-[var(--editorial-accent)]" />;
   }
   if (item.action.type === "new-session") {
-    return <Compass className="size-3.5 text-[#a78bfa]" />;
+    return <Compass className="size-3.5 text-[var(--editorial-accent)]" />;
   }
   if (item.action.href.startsWith("/ideas/")) {
-    return <Lightbulb className="size-3.5 text-emerald-400" />;
+    return <Lightbulb className="size-3.5 text-emerald-600 dark:text-emerald-400" />;
   }
   if (item.action.href.startsWith("/mindmap/")) {
-    return <Network className="size-3.5 text-cyan-400" />;
+    return <Network className="size-3.5 text-sky-600 dark:text-sky-400" />;
   }
   if (item.action.href === "/settings") {
-    return <Settings className="size-3.5 text-zinc-400" />;
+    return <Settings className="size-3.5 text-muted-foreground" />;
   }
   if (item.action.href === "/chat") {
-    return <Plus className="size-3.5 text-[#a78bfa]" />;
+    return <Plus className="size-3.5 text-[var(--editorial-accent)]" />;
   }
-  return <MessageSquare className="size-3.5 text-zinc-400" />;
+  return <MessageSquare className="size-3.5 text-muted-foreground" />;
 }
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
@@ -170,7 +170,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         onOpenChange(next);
       }}
     >
-      <DialogContent className="gap-0 overflow-hidden border-border bg-[#111114] p-0 text-foreground sm:max-w-lg">
+      <DialogContent className="gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 text-foreground sm:max-w-lg">
         <DialogHeader className="sr-only">
           <DialogTitle>Command Palette</DialogTitle>
           <DialogDescription>
@@ -178,8 +178,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
-          <Search className="size-4 shrink-0 text-[#a78bfa]" />
+        <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
+          <Search className="size-4 shrink-0 text-[var(--editorial-accent)]" />
           <Input
             autoFocus
             value={query}
@@ -192,7 +192,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             aria-label="Command palette search"
             className="h-7 border-0 bg-transparent px-0 text-xs shadow-none focus-visible:ring-0"
           />
-          <kbd className="rounded-[2px] border border-border bg-[#18181b] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+          <kbd className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
             ESC
           </kbd>
         </div>
@@ -214,26 +214,26 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                     onMouseEnter={() => setSelectedIndex(idx)}
                     onClick={() => void executeItem(item)}
                     className={cn(
-                      "flex w-full items-center justify-between gap-3 rounded-[4px] border px-2.5 py-2 text-left transition-colors",
+                      "flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors",
                       active
-                        ? "border-[#8b5cf6]/50 bg-[#8b5cf6]/15 text-foreground"
-                        : "border-transparent text-zinc-300 hover:bg-[#18181b]"
+                        ? "border-[var(--editorial-accent-border)] bg-secondary text-foreground"
+                        : "border-transparent text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <CommandIcon item={item} />
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-medium">
+                        <div className="truncate text-xs font-medium text-foreground">
                           {item.label}
                         </div>
                         {item.subtitle && (
-                          <div className="truncate text-[11px] text-zinc-500">
+                          <div className="truncate text-[11px] text-muted-foreground">
                             {item.subtitle}
                           </div>
                         )}
                       </div>
                     </div>
-                    <span className="shrink-0 font-mono text-[10px] text-zinc-500">
+                    <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
                       {item.group}
                     </span>
                   </button>

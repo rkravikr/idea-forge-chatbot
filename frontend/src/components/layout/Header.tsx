@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, Search, Settings, Sparkles } from "lucide-react";
+import { Menu, Search, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ModelSelector } from "@/components/layout/ModelSelector";
 import { UserMenu } from "@/components/layout/UserMenu";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { APP_NAME } from "@/lib/constants";
 
 interface HeaderProps {
@@ -17,7 +18,7 @@ export function Header({
   onOpenCommandPalette,
 }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-30 flex h-13 shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#07070a]/85 px-3 backdrop-blur-xl sm:px-5">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background/85 px-3 backdrop-blur-xl sm:px-5">
       <div className="flex items-center gap-2.5">
         <Button
           type="button"
@@ -25,19 +26,19 @@ export function Header({
           size="icon"
           onClick={onOpenMobileSidebar}
           aria-label="Toggle navigation sidebar"
-          className="h-8 w-8 rounded-lg border border-white/[0.08] bg-white/[0.03] lg:hidden"
+          className="h-8 w-8 rounded-lg border border-border bg-card lg:hidden"
         >
           <Menu className="size-4" />
         </Button>
 
         <Link
           href="/chat"
-          className="group flex items-center gap-2.5 rounded-lg px-1.5 py-1 transition-colors hover:bg-white/[0.04]"
+          className="group flex items-center gap-2.5 rounded-lg px-1.5 py-1 transition-colors hover:bg-secondary/70"
         >
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#8b5cf6]/45 bg-gradient-to-br from-[#8b5cf6]/25 to-cyan-500/10 shadow-[0_0_18px_rgba(139,92,246,0.28)] transition-shadow group-hover:shadow-[0_0_24px_rgba(139,92,246,0.45)]">
-            <Sparkles className="size-3.5 text-[#c4b5fd]" />
-          </div>
-          <span className="text-sm font-semibold tracking-tight text-zinc-100">
+          <span className="flex size-7 items-center justify-center rounded-lg border border-border bg-card shadow-xs transition-colors group-hover:border-[var(--editorial-accent-border)]">
+            <span className="size-2.5 rotate-45 rounded-[2px] bg-foreground transition-colors group-hover:bg-[var(--editorial-accent)]" />
+          </span>
+          <span className="font-serif text-lg tracking-tight text-foreground">
             {APP_NAME}
           </span>
         </Link>
@@ -51,11 +52,11 @@ export function Header({
             size="sm"
             onClick={onOpenCommandPalette}
             aria-label="Open command palette"
-            className="hidden h-8 items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 text-xs text-zinc-400 transition-colors hover:border-[#8b5cf6]/40 hover:bg-white/[0.06] hover:text-zinc-100 md:inline-flex"
+            className="hidden h-8 items-center gap-2 rounded-full border border-border bg-card/85 px-3 text-xs text-muted-foreground transition-colors hover:border-[var(--editorial-accent-border)] hover:bg-secondary hover:text-foreground md:inline-flex"
           >
-            <Search className="size-3.5 text-zinc-500" />
+            <Search className="size-3.5" />
             <span>Quick Jump</span>
-            <kbd className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+            <kbd className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
               Ctrl+K
             </kbd>
           </Button>
@@ -63,12 +64,14 @@ export function Header({
 
         <ModelSelector />
 
+        <ThemeToggle variant="icon" />
+
         <Button
           asChild
           variant="ghost"
           size="icon"
           aria-label="Settings"
-          className="hidden h-8 w-8 rounded-full border border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-[#8b5cf6]/40 hover:bg-white/[0.06] hover:text-zinc-100 sm:inline-flex"
+          className="hidden h-8 w-8 rounded-full border border-border bg-card/80 text-muted-foreground hover:border-[var(--editorial-accent-border)] hover:bg-secondary hover:text-foreground sm:inline-flex"
         >
           <Link href="/settings">
             <Settings className="size-3.5" />

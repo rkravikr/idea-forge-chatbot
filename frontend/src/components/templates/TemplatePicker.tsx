@@ -119,12 +119,12 @@ export function TemplatePicker() {
 
   return (
     <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-      <DialogContent className="max-w-3xl rounded-[4px] border-border bg-[#111114] p-0">
+      <DialogContent className="max-w-3xl rounded-2xl border-border bg-card p-0 text-foreground">
         <DialogHeader className="border-b border-border px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <div>
-              <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-                <Layers className="size-4 text-[#a78bfa]" />
+              <DialogTitle className="flex items-center gap-2 font-serif text-xl font-normal">
+                <Layers className="size-4 text-[var(--editorial-accent)]" />
                 Brainstorming Templates
               </DialogTitle>
               <DialogDescription className="mt-1 text-xs text-muted-foreground">
@@ -139,7 +139,7 @@ export function TemplatePicker() {
                 setFormError(null);
                 setShowCreateForm((prev) => !prev);
               }}
-              className="h-7 rounded-[4px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 text-xs text-[#a78bfa] hover:bg-[#8b5cf6]/20"
+              className="h-7 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] text-xs text-[var(--editorial-accent)] hover:opacity-85"
             >
               <Plus className="mr-1 size-3.5" />
               {showCreateForm ? "Browse Templates" : "Create Custom"}
@@ -151,9 +151,9 @@ export function TemplatePicker() {
           {formError && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-[4px] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300"
+              className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-300"
             >
-              <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-400" />
+              <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-500 dark:text-red-400" />
               <span>{formError}</span>
             </div>
           )}
@@ -162,7 +162,7 @@ export function TemplatePicker() {
             <form onSubmit={handleCreateCustom} className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label htmlFor="tpl-name" className="text-xs font-medium text-zinc-300">
+                  <label htmlFor="tpl-name" className="text-xs font-medium text-foreground/85">
                     Template Name
                   </label>
                   <Input
@@ -170,11 +170,11 @@ export function TemplatePicker() {
                     value={customName}
                     onChange={(e) => setCustomName(e.target.value)}
                     placeholder="e.g. SaaS Pricing Models"
-                    className="h-8 rounded-[4px] border-border bg-[#09090b] text-xs"
+                    className="h-9 rounded-xl border-border bg-background text-xs"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="tpl-cat" className="text-xs font-medium text-zinc-300">
+                  <label htmlFor="tpl-cat" className="text-xs font-medium text-foreground/85">
                     Category
                   </label>
                   <Input
@@ -182,13 +182,13 @@ export function TemplatePicker() {
                     value={customCategory}
                     onChange={(e) => setCustomCategory(e.target.value)}
                     placeholder="custom"
-                    className="h-8 rounded-[4px] border-border bg-[#09090b] text-xs"
+                    className="h-9 rounded-xl border-border bg-background text-xs"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="tpl-desc" className="text-xs font-medium text-zinc-300">
+                <label htmlFor="tpl-desc" className="text-xs font-medium text-foreground/85">
                   Description (optional)
                 </label>
                 <Input
@@ -196,12 +196,12 @@ export function TemplatePicker() {
                   value={customDescription}
                   onChange={(e) => setCustomDescription(e.target.value)}
                   placeholder="Short summary of what this template helps brainstorm..."
-                  className="h-8 rounded-[4px] border-border bg-[#09090b] text-xs"
+                  className="h-9 rounded-xl border-border bg-background text-xs"
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="tpl-prompt" className="text-xs font-medium text-zinc-300">
+                <label htmlFor="tpl-prompt" className="text-xs font-medium text-foreground/85">
                   System Guidance Prompt
                 </label>
                 <Textarea
@@ -210,7 +210,7 @@ export function TemplatePicker() {
                   value={customPrompt}
                   onChange={(e) => setCustomPrompt(e.target.value)}
                   placeholder="Instruct the AI on perspective, criteria, and output style..."
-                  className="rounded-[4px] border-border bg-[#09090b] text-xs"
+                  className="rounded-xl border-border bg-background text-xs"
                 />
               </div>
 
@@ -220,7 +220,7 @@ export function TemplatePicker() {
                   size="sm"
                   variant="outline"
                   onClick={() => setShowCreateForm(false)}
-                  className="h-8 rounded-[4px] border-border bg-[#09090b] text-xs"
+                  className="h-8 rounded-full border-border bg-background text-xs"
                 >
                   Cancel
                 </Button>
@@ -228,7 +228,7 @@ export function TemplatePicker() {
                   type="submit"
                   size="sm"
                   disabled={busyId === "creating"}
-                  className="h-8 rounded-[4px] bg-[#8b5cf6] text-xs text-white hover:bg-[#7c3aed]"
+                  className="h-8 rounded-full bg-primary text-xs text-primary-foreground hover:opacity-90"
                 >
                   {busyId === "creating" ? "Saving..." : "Save Custom Template"}
                 </Button>
@@ -244,10 +244,10 @@ export function TemplatePicker() {
                       type="button"
                       onClick={() => setSelectedCategory(cat)}
                       className={cn(
-                        "rounded-[4px] border px-2 py-1 text-[11px] capitalize transition-colors",
+                        "rounded-full border px-2.5 py-1 text-[11px] capitalize transition-colors",
                         selectedCategory === cat
-                          ? "border-[#8b5cf6]/50 bg-[#8b5cf6]/15 text-foreground"
-                          : "border-border bg-[#18181b] text-muted-foreground hover:text-foreground"
+                          ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] font-medium text-foreground"
+                          : "border-border bg-secondary/60 text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {cat}
@@ -260,18 +260,18 @@ export function TemplatePicker() {
                   onChange={(e) => setTopic(e.target.value)}
                   placeholder="Optional session topic..."
                   aria-label="Optional session topic"
-                  className="h-8 w-full rounded-[4px] border-border bg-[#09090b] text-xs sm:w-56"
+                  className="h-8 w-full rounded-full border-border bg-background px-3.5 text-xs sm:w-56"
                 />
               </div>
 
               <ScrollArea className="max-h-[420px] pr-2">
                 {isLoading ? (
                   <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
-                    <Loader2 className="size-4 animate-spin text-[#a78bfa]" />
+                    <Loader2 className="size-4 animate-spin text-[var(--editorial-accent)]" />
                     <span>Loading templates...</span>
                   </div>
                 ) : filteredTemplates.length === 0 ? (
-                  <p className="py-10 text-center text-xs text-zinc-500">
+                  <p className="py-10 text-center text-xs text-muted-foreground">
                     No templates found in this category.
                   </p>
                 ) : (

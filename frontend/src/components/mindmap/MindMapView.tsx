@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { SessionWorkspaceBar } from "@/components/layout/SessionWorkspaceBar";
 import { mindMapNodeTypes } from "@/components/mindmap/MindMapNodes";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,6 +64,7 @@ const UUID_REGEX =
 function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
   const isValidSession = UUID_REGEX.test(sessionId);
   const { selectedModel } = useModels();
+  const { isDark } = useTheme();
   const { fitView } = useReactFlow();
 
   const [mindmap, setMindmap] = useState<MindMapResponse | null>(null);
@@ -81,7 +83,10 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
 
   const syncGraph = useCallback(
     (data: MindMapResponse, mode: MindMapLayoutMode) => {
-      const { nodes: nextNodes, edges: nextEdges } = buildFlowElements(data, mode);
+      const { nodes: nextNodes, edges: nextEdges } = buildFlowElements(
+        data,
+        mode
+      );
       setNodes(nextNodes);
       setEdges(nextEdges);
       requestAnimationFrame(() => {
@@ -221,9 +226,13 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
               type="button"
               variant="outline"
               size="sm"
-              disabled={!isValidSession || isOrganizing || (mindmap?.total_ideas ?? 0) === 0}
+              disabled={
+                !isValidSession ||
+                isOrganizing ||
+                (mindmap?.total_ideas ?? 0) === 0
+              }
               onClick={() => void handleAiOrganize()}
-              className="h-7 gap-1.5 rounded-[4px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 text-[11px] text-[#c4b5fd] hover:bg-[#8b5cf6]/20"
+              className="h-7 gap-1.5 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] text-[11px] text-[var(--editorial-accent)] hover:opacity-85"
             >
               {isOrganizing ? (
                 <Loader2 className="size-3 animate-spin" />
@@ -238,18 +247,17 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
         }
       />
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-[#0e0e11] px-4 py-2 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/85 px-4 py-2 sm:px-6">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex items-center gap-1 rounded-[4px] border border-border bg-[#141417] p-0.5">
+          <div className="flex items-center gap-0.5 rounded-full border border-border bg-secondary/75 p-0.5">
             <button
               type="button"
               onClick={() => handleLayoutSwitch("tree")}
               className={cn(
-                "flex items-center gap-1 rounded-[2px] px-2 py-1 text-[11px] transition-colors",
+                "flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] transition-colors",
                 layoutMode === "tree"
-                  ? "bg-[#8b5cf6]/20 font-medium text-foreground"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-card font-medium text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               <GitBranch className="size-3" />
@@ -259,10 +267,10 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
               type="button"
               onClick={() => handleLayoutSwitch("radial")}
               className={cn(
-                "flex items-center gap-1 rounded-[2px] px-2 py-1 text-[11px] transition-colors",
+                "flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] transition-colors",
                 layoutMode === "radial"
-                  ? "bg-[#8b5cf6]/20 font-medium text-foreground"
-                  : "text-zinc-400 hover:text-zinc-200"
+                  ? "bg-card font-medium text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               <Orbit className="size-3" />
@@ -275,7 +283,7 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
             variant="outline"
             size="sm"
             onClick={() => void fitView({ padding: 0.2, duration: 250 })}
-            className="h-7 gap-1 rounded-[4px] border-border bg-[#141417] text-[11px] text-zinc-300"
+            className="h-7 gap-1 rounded-full border-border bg-card text-[11px] text-foreground"
           >
             <Maximize2 className="size-3" />
             <span>Fit View</span>
@@ -287,10 +295,10 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
             size="sm"
             onClick={() => setIncludeArchived((prev) => !prev)}
             className={cn(
-              "h-7 gap-1 rounded-[4px] border-border text-[11px]",
+              "h-7 gap-1 rounded-full border-border text-[11px]",
               includeArchived
-                ? "border-[#8b5cf6]/45 bg-[#8b5cf6]/15 text-[#c4b5fd]"
-                : "bg-[#141417] text-zinc-400 hover:text-zinc-200"
+                ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] text-[var(--editorial-accent)]"
+                : "bg-card text-muted-foreground hover:text-foreground"
             )}
           >
             <Archive className="size-3" />
@@ -304,31 +312,30 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
             disabled={isLoading}
             onClick={() => void reloadGraph(includeArchived)}
             aria-label="Refresh mind map"
-            className="h-7 gap-1 rounded-[4px] border-border bg-[#141417] text-[11px] text-zinc-300"
+            className="h-7 gap-1 rounded-full border-border bg-card text-[11px] text-foreground"
           >
             <RefreshCw className={cn("size-3", isLoading && "animate-spin")} />
             <span>Refresh</span>
           </Button>
         </div>
 
-        {/* Status Legend */}
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-zinc-400" />
+            <span className="h-2 w-2 rounded-full bg-muted-foreground" />
             Raw
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#a78bfa]" />
+            <span className="h-2 w-2 rounded-full bg-[var(--editorial-accent)]" />
             Refined
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
             Actionable
           </span>
           {mindmap && (
             <Badge
               variant="outline"
-              className="h-5 rounded-[2px] border-border bg-[#141417] px-1.5 font-mono text-[10px] text-zinc-300"
+              className="h-5 rounded-full border-border bg-secondary px-2 font-mono text-[10px] text-foreground"
             >
               {mindmap.branches.length} branches · {mindmap.total_ideas} ideas
             </Badge>
@@ -337,40 +344,39 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
       </div>
 
       {error && (
-        <div className="mx-4 mt-3 flex items-center gap-2 rounded-[4px] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200 sm:mx-6">
-          <AlertCircle className="size-4 shrink-0 text-red-400" />
+        <div className="mx-4 mt-3 flex items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-200 sm:mx-6">
+          <AlertCircle className="size-4 shrink-0 text-red-500 dark:text-red-400" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-[4px] border border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-3 py-2 text-xs text-zinc-200 sm:mx-6">
+        <div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-3.5 py-2 text-xs text-foreground sm:mx-6">
           <div className="flex items-center gap-2">
-            <Sparkles className="size-3.5 shrink-0 text-[#a78bfa]" />
+            <Sparkles className="size-3.5 shrink-0 text-[var(--editorial-accent)]" />
             <span>{notice}</span>
           </div>
           <button
             type="button"
             onClick={() => setNotice(null)}
             aria-label="Dismiss notice"
-            className="text-zinc-400 hover:text-zinc-100"
+            className="text-muted-foreground hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>
         </div>
       )}
 
-      {/* Main Canvas + Inspector */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {!isValidSession ? (
-          <div className="m-6 flex flex-1 flex-col items-center justify-center rounded-[4px] border border-dashed border-border bg-[#111114] p-8 text-center">
-            <Network className="mb-2 size-6 text-[#a78bfa]" />
+          <div className="m-6 flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+            <Network className="mb-2 size-6 text-[var(--editorial-accent)]" />
             <p className="text-sm font-medium text-foreground">
               Select a brainstorm session to view its interactive Mind Map
             </p>
             <Link
               href="/chat"
-              className="mt-3 inline-flex items-center gap-1.5 rounded-[4px] bg-[#8b5cf6] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#7c3aed]"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
             >
               <MessageSquare className="size-3.5" />
               Go to Chat
@@ -378,12 +384,12 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
           </div>
         ) : isLoading ? (
           <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
-            <Loader2 className="mr-2 size-4 animate-spin text-[#a78bfa]" />
+            <Loader2 className="mr-2 size-4 animate-spin text-[var(--editorial-accent)]" />
             Building interactive Mind Map...
           </div>
         ) : (
           <>
-            <div className="relative flex-1 bg-[#0b0b0e]">
+            <div className="relative flex-1 bg-background">
               <ReactFlow
                 nodes={nodes}
                 edges={edges}
@@ -392,7 +398,7 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
                 onEdgesChange={onEdgesChange}
                 onNodeClick={(_evt, node) => setSelectedNodeId(node.id)}
                 onPaneClick={() => setSelectedNodeId(null)}
-                forceColorMode="dark"
+                forceColorMode={isDark ? "dark" : "light"}
                 fitView
                 fitViewOptions={{ padding: 0.2 }}
                 minZoom={0.25}
@@ -401,37 +407,46 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
               >
                 <Background
                   variant={BackgroundVariant.Dots}
-                  color="#27272a"
-                  gap={20}
-                  size={1}
+                  color={isDark ? "#2d2a26" : "#d8d1c6"}
+                  gap={22}
+                  size={1.2}
                 />
                 <Controls showInteractive={false} />
                 <MiniMap
                   pannable
                   zoomable
                   nodeColor={(node) => {
-                    const data = node.data as MindMapFlowNode["data"] | undefined;
-                    if (data?.kind === "topic") return "#8b5cf6";
-                    if (data?.kind === "branch") return "#22d3ee";
-                    if (data?.status === "actionable") return "#34d399";
-                    if (data?.status === "refined") return "#a78bfa";
-                    return "#52525b";
+                    const data = node.data as
+                      | MindMapFlowNode["data"]
+                      | undefined;
+                    if (data?.kind === "topic")
+                      return isDark ? "#d98a63" : "#b86843";
+                    if (data?.kind === "branch") return "#0ea5e9";
+                    if (data?.status === "actionable") return "#10b981";
+                    if (data?.status === "refined")
+                      return isDark ? "#d98a63" : "#b86843";
+                    return isDark ? "#78716c" : "#a8a29e";
                   }}
-                  maskColor="rgba(9, 9, 11, 0.72)"
-                  className="!border !border-border !bg-[#111114]"
+                  maskColor={
+                    isDark
+                      ? "rgba(12, 12, 11, 0.72)"
+                      : "rgba(248, 246, 242, 0.72)"
+                  }
+                  className="!rounded-xl !border !border-border !bg-card"
                 />
               </ReactFlow>
 
               {mindmap && mindmap.total_ideas === 0 && (
                 <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4">
-                  <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-[4px] border border-border bg-[#141417]/95 px-4 py-2.5 text-xs shadow-lg">
-                    <Lightbulb className="size-4 text-[#a78bfa]" />
-                    <span className="text-zinc-300">
-                      No ideas on this session yet. Extract ideas in Chat or add them on the Idea Board.
+                  <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 text-xs shadow-lg backdrop-blur-md">
+                    <Lightbulb className="size-4 text-[var(--editorial-accent)]" />
+                    <span className="text-muted-foreground">
+                      No ideas on this session yet. Extract ideas in Chat or add
+                      them on the Idea Board.
                     </span>
                     <Link
                       href={`/ideas/${encodeURIComponent(sessionId)}`}
-                      className="rounded-[4px] bg-[#8b5cf6] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#7c3aed]"
+                      className="rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground hover:opacity-90"
                     >
                       Open Idea Board
                     </Link>
@@ -441,17 +456,17 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
             </div>
 
             {selectedNode && (
-              <aside className="flex w-80 shrink-0 flex-col justify-between border-l border-border bg-[#111114] p-4">
+              <aside className="flex w-80 shrink-0 flex-col justify-between border-l border-border bg-card p-4">
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
                     <div className="space-y-1">
                       <Badge
                         variant="outline"
-                        className="h-4 rounded-[2px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-1.5 text-[10px] uppercase text-[#c4b5fd]"
+                        className="h-4 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-2 text-[10px] uppercase text-[var(--editorial-accent)]"
                       >
                         {selectedNode.data.kind}
                       </Badge>
-                      <h3 className="text-sm font-semibold text-foreground">
+                      <h3 className="font-serif text-base text-foreground">
                         {selectedNode.data.label}
                       </h3>
                     </div>
@@ -459,27 +474,27 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
                       type="button"
                       onClick={() => setSelectedNodeId(null)}
                       aria-label="Close details panel"
-                      className="text-zinc-400 hover:text-zinc-100"
+                      className="text-muted-foreground hover:text-foreground"
                     >
                       <X className="size-4" />
                     </button>
                   </div>
 
                   {selectedNode.data.description && (
-                    <p className="text-xs leading-relaxed text-zinc-300">
+                    <p className="text-xs leading-relaxed text-muted-foreground">
                       {selectedNode.data.description}
                     </p>
                   )}
 
                   {selectedNode.data.category && (
                     <div className="space-y-1">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                      <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                         Branch / Category
                       </span>
                       <div>
                         <Badge
                           variant="outline"
-                          className="rounded-[2px] border-border bg-[#18181b] text-xs text-zinc-200"
+                          className="rounded-full border-border bg-secondary text-xs text-foreground"
                         >
                           {selectedNode.data.category}
                         </Badge>
@@ -489,7 +504,7 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
 
                   {selectedNode.data.tags.length > 0 && (
                     <div className="space-y-1.5">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                      <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                         Tags
                       </span>
                       <div className="flex flex-wrap gap-1">
@@ -497,7 +512,7 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
                           <Badge
                             key={tag}
                             variant="outline"
-                            className="h-4 rounded-[2px] border-border bg-[#09090b] px-1.5 text-[10px] text-zinc-400"
+                            className="h-4 rounded-full border-border bg-background px-2 text-[10px] text-muted-foreground"
                           >
                             #{tag}
                           </Badge>
@@ -506,95 +521,100 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
                     </div>
                   )}
 
-                  {selectedNode.data.kind === "idea" && selectedNode.data.idea_id && (
-                    <div className="space-y-3 border-t border-border pt-3">
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                          Status
-                        </span>
-                        <Select
-                          value={selectedNode.data.status ?? "raw"}
-                          disabled={isUpdatingIdea}
-                          onValueChange={(val) =>
-                            void handleQuickIdeaUpdate(selectedNode.data.idea_id!, {
-                              status: val as IdeaStatus,
-                            })
-                          }
-                        >
-                          <SelectTrigger className="h-7 rounded-[4px] border-border bg-[#09090b] text-xs">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent className="border-border bg-[#141417] text-zinc-200">
-                            <SelectItem value="raw" className="text-xs">
-                              Raw
-                            </SelectItem>
-                            <SelectItem value="refined" className="text-xs">
-                              Refined
-                            </SelectItem>
-                            <SelectItem value="actionable" className="text-xs">
-                              Actionable
-                            </SelectItem>
-                            <SelectItem value="archived" className="text-xs">
-                              Archived
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                          Priority
-                        </span>
-                        <div className="flex items-center gap-1">
-                          {[1, 2, 3, 4, 5].map((star) => {
-                            const active = (selectedNode.data.priority ?? 0) >= star;
-                            return (
-                              <button
-                                key={star}
-                                type="button"
-                                disabled={isUpdatingIdea}
-                                onClick={() =>
-                                  void handleQuickIdeaUpdate(
-                                    selectedNode.data.idea_id!,
-                                    {
-                                      priority:
-                                        selectedNode.data.priority === star
-                                          ? null
-                                          : star,
-                                    }
-                                  )
+                  {selectedNode.data.kind === "idea" &&
+                    selectedNode.data.idea_id && (
+                      <div className="space-y-3 border-t border-border pt-3">
+                        <div className="space-y-1">
+                          <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                            Status
+                          </span>
+                          <Select
+                            value={selectedNode.data.status ?? "raw"}
+                            disabled={isUpdatingIdea}
+                            onValueChange={(val) =>
+                              void handleQuickIdeaUpdate(
+                                selectedNode.data.idea_id!,
+                                {
+                                  status: val as IdeaStatus,
                                 }
-                                aria-label={`Set priority ${star}`}
-                                className="rounded-[2px] p-1 text-zinc-500 hover:text-[#a78bfa]"
-                              >
-                                <Star
-                                  className={cn(
-                                    "size-4",
-                                    active
-                                      ? "fill-[#a78bfa] text-[#a78bfa]"
-                                      : "text-zinc-600"
-                                  )}
-                                />
-                              </button>
-                            );
-                          })}
+                              )
+                            }
+                          >
+                            <SelectTrigger className="h-8 rounded-xl border-border bg-background text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="rounded-xl border-border bg-popover text-popover-foreground">
+                              <SelectItem value="raw" className="text-xs">
+                                Raw
+                              </SelectItem>
+                              <SelectItem value="refined" className="text-xs">
+                                Refined
+                              </SelectItem>
+                              <SelectItem value="actionable" className="text-xs">
+                                Actionable
+                              </SelectItem>
+                              <SelectItem value="archived" className="text-xs">
+                                Archived
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                            Priority
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {[1, 2, 3, 4, 5].map((star) => {
+                              const active =
+                                (selectedNode.data.priority ?? 0) >= star;
+                              return (
+                                <button
+                                  key={star}
+                                  type="button"
+                                  disabled={isUpdatingIdea}
+                                  onClick={() =>
+                                    void handleQuickIdeaUpdate(
+                                      selectedNode.data.idea_id!,
+                                      {
+                                        priority:
+                                          selectedNode.data.priority === star
+                                            ? null
+                                            : star,
+                                      }
+                                    )
+                                  }
+                                  aria-label={`Set priority ${star}`}
+                                  className="rounded p-1 text-muted-foreground hover:text-[var(--editorial-accent)]"
+                                >
+                                  <Star
+                                    className={cn(
+                                      "size-4",
+                                      active
+                                        ? "fill-[var(--editorial-accent)] text-[var(--editorial-accent)]"
+                                        : "text-muted-foreground/45"
+                                    )}
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    )}
                 </div>
 
                 <div className="space-y-2 border-t border-border pt-3">
                   <Link
                     href={`/ideas/${encodeURIComponent(sessionId)}`}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-[4px] bg-[#8b5cf6] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#7c3aed]"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-full bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90"
                   >
                     <Lightbulb className="size-3.5" />
                     <span>Open on Idea Board</span>
                   </Link>
                   <Link
                     href={`/chat/${encodeURIComponent(sessionId)}`}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-[4px] border border-border bg-[#18181b] px-3 py-1.5 text-xs text-zinc-300 hover:text-white"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-2 text-xs text-foreground hover:bg-accent"
                   >
                     <MessageSquare className="size-3.5" />
                     <span>Continue in Chat</span>

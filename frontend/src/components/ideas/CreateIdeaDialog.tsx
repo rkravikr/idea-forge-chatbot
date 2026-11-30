@@ -94,10 +94,10 @@ export function CreateIdeaDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="border-border bg-[#141417] text-foreground sm:max-w-lg">
+      <DialogContent className="rounded-2xl border-border bg-card text-foreground sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base">
-            <Plus className="size-4 text-[#a78bfa]" />
+          <DialogTitle className="flex items-center gap-2 font-serif text-xl font-normal">
+            <Plus className="size-4 text-[var(--editorial-accent)]" />
             <span>Add Idea Card</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
@@ -107,54 +107,60 @@ export function CreateIdeaDialog({
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
           {formError && (
-            <div className="rounded-[4px] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+            <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-200">
               {formError}
             </div>
           )}
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-300">Title</label>
+            <label className="text-xs font-medium text-foreground/85">Title</label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Zero-waste returnable coffee cup network"
               required
-              className="h-8 rounded-[4px] border-border bg-[#09090b] text-xs"
+              className="h-9 rounded-xl border-border bg-background text-xs"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-300">Description</label>
+            <label className="text-xs font-medium text-foreground/85">
+              Description
+            </label>
             <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe how it works, target user, or key value proposition..."
               rows={3}
-              className="rounded-[4px] border-border bg-[#09090b] text-xs"
+              className="rounded-xl border-border bg-background text-xs"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Category</label>
+              <label className="text-xs font-medium text-foreground/85">
+                Category
+              </label>
               <Input
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="Product, Operations, UX..."
-                className="h-8 rounded-[4px] border-border bg-[#09090b] text-xs"
+                className="h-9 rounded-xl border-border bg-background text-xs"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Status</label>
+              <label className="text-xs font-medium text-foreground/85">
+                Status
+              </label>
               <Select
                 value={status}
                 onValueChange={(val) => setStatus(val as IdeaStatus)}
               >
-                <SelectTrigger className="h-8 rounded-[4px] border-border bg-[#09090b] text-xs">
+                <SelectTrigger className="h-9 rounded-xl border-border bg-background text-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="border-border bg-[#141417] text-zinc-200">
+                <SelectContent className="rounded-xl border-border bg-popover text-popover-foreground">
                   <SelectItem value="raw" className="text-xs">
                     Raw
                   </SelectItem>
@@ -171,24 +177,26 @@ export function CreateIdeaDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-medium text-foreground/85">
                 Tags (comma-separated)
               </label>
               <Input
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
                 placeholder="sustainability, b2c, pilot"
-                className="h-8 rounded-[4px] border-border bg-[#09090b] text-xs"
+                className="h-9 rounded-xl border-border bg-background text-xs"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-zinc-300">Priority</label>
+              <label className="text-xs font-medium text-foreground/85">
+                Priority
+              </label>
               <Select value={priority} onValueChange={setPriority}>
-                <SelectTrigger className="h-8 rounded-[4px] border-border bg-[#09090b] text-xs">
+                <SelectTrigger className="h-9 rounded-xl border-border bg-background text-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="border-border bg-[#141417] text-zinc-200">
+                <SelectContent className="rounded-xl border-border bg-popover text-popover-foreground">
                   <SelectItem value="none" className="text-xs">
                     Unrated
                   </SelectItem>
@@ -218,7 +226,7 @@ export function CreateIdeaDialog({
               variant="outline"
               size="sm"
               onClick={() => onOpenChange(false)}
-              className="h-8 rounded-[4px] border-border bg-[#18181b] text-xs"
+              className="h-8 rounded-full border-border bg-secondary text-xs"
             >
               Cancel
             </Button>
@@ -226,7 +234,7 @@ export function CreateIdeaDialog({
               type="submit"
               size="sm"
               disabled={isSaving}
-              className="h-8 rounded-[4px] bg-[#8b5cf6] text-xs text-white hover:bg-[#7c3aed]"
+              className="h-8 rounded-full bg-primary text-xs text-primary-foreground hover:opacity-90"
             >
               {isSaving ? "Creating..." : "Create Idea"}
             </Button>

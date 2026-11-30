@@ -75,12 +75,12 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
   ] as const;
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#0a0a0e] text-sidebar-foreground">
+    <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
       <div className="shrink-0 p-3 pb-2">
         <Button
           type="button"
           onClick={() => void handleNewSession()}
-          className="w-full justify-start gap-2 rounded-lg bg-[#8b5cf6] text-xs font-medium text-white shadow-[0_0_24px_-4px_rgba(139,92,246,0.48)] transition-all hover:bg-[#7c3aed]"
+          className="w-full justify-start gap-2 rounded-full bg-primary text-xs font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90"
         >
           <Plus className="size-4" />
           New Brainstorm
@@ -94,7 +94,7 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
       </ScrollArea>
 
       {/* Compact Pinned Footer Utility Dock */}
-      <div className="shrink-0 border-t border-white/[0.06] bg-[#08080b] p-2">
+      <div className="shrink-0 border-t border-sidebar-border bg-sidebar p-2">
         <div className="grid grid-cols-2 gap-1">
           <button
             type="button"
@@ -102,9 +102,9 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
               setPickerOpen(true);
               onNavigate?.();
             }}
-            className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[11px] text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-zinc-100"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
-            <Layers className="size-3.5 text-[#a78bfa]" />
+            <Layers className="size-3.5 text-[var(--editorial-accent)]" />
             <span>Templates</span>
           </button>
 
@@ -116,16 +116,18 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
                 href={tool.href}
                 onClick={tool.onClick}
                 className={cn(
-                  "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[11px] transition-colors",
+                  "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] transition-colors",
                   tool.active
-                    ? "bg-[#8b5cf6]/15 font-medium text-zinc-100"
-                    : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100"
+                    ? "bg-sidebar-accent font-medium text-sidebar-foreground"
+                    : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
                 )}
               >
                 <Icon
                   className={cn(
                     "size-3.5",
-                    tool.active ? "text-[#a78bfa]" : "text-zinc-500"
+                    tool.active
+                      ? "text-[var(--editorial-accent)]"
+                      : "text-muted-foreground"
                   )}
                 />
                 <span>{tool.label}</span>
@@ -140,7 +142,7 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
 
 export function Sidebar() {
   return (
-    <aside className="hidden h-full min-h-0 w-[252px] shrink-0 overflow-hidden border-r border-white/[0.06] lg:block">
+    <aside className="hidden h-full min-h-0 w-[252px] shrink-0 overflow-hidden border-r border-sidebar-border lg:block">
       <SidebarContent />
     </aside>
   );

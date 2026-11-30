@@ -17,19 +17,28 @@ import { useModels } from "@/hooks/useModels";
 import { useSession } from "@/hooks/useSession";
 import { useTemplates } from "@/hooks/useTemplates";
 import { extractSessionIdeas } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type { BrainstormMode } from "@/types";
 
 interface ChatWorkspaceProps {
   sessionId?: string | null;
+  initialDraft?: string;
+  initialMode?: BrainstormMode | null;
 }
 
-export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
+export function ChatWorkspace({
+  sessionId = null,
+  initialDraft = "",
+  initialMode = null,
+}: ChatWorkspaceProps) {
   const router = useRouter();
   const { selectedModel } = useModels();
   const { refreshSessions, updateSessionFramework } = useSession();
   const { setPickerOpen } = useTemplates();
   const [autoExtract, setAutoExtract] = useState(true);
-  const [extractingMessageId, setExtractingMessageId] = useState<string | null>(null);
+  const [extractingMessageId, setExtractingMessageId] = useState<string | null>(
+    null
+  );
   const [extractedMessageStatus, setExtractedMessageStatus] = useState<
     Record<string, string>
   >({});
@@ -102,6 +111,7 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
     stopStreaming,
   } = useChat({
     initialSessionId: sessionId,
+    initialMode,
     selectedModel,
     onSessionCreated: handleSessionCreated,
     onAssistantMessageComplete: handleAssistantMessageComplete,
@@ -174,11 +184,12 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
                 type="button"
                 onClick={() => setAutoExtract((prev) => !prev)}
                 title="Automatically extract discrete ideas after each AI response"
-                className={`inline-flex h-7 items-center gap-1.5 rounded-[4px] border px-2 text-[11px] transition-colors ${
+                className={cn(
+                  "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] transition-colors",
                   autoExtract
-                    ? "border-[#8b5cf6]/45 bg-[#8b5cf6]/15 text-[#c4b5fd]"
-                    : "border-border bg-[#18181b] text-zinc-400 hover:text-zinc-200"
-                }`}
+                    ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] text-[var(--editorial-accent)]"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground"
+                )}
               >
                 <Sparkles className="size-3" />
                 <span className="hidden sm:inline">
@@ -223,18 +234,18 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
       )}
 
       {framework === "freeform" && activeMode === "shower" && (
-        <div className="shrink-0 border-b border-border bg-[#141418]/90 px-4 py-2 sm:px-6">
-          <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 text-zinc-200">
-              <Flame className="size-3.5 text-amber-400" />
+        <div className="shrink-0 border-b border-border bg-card/85 px-4 py-2 sm:px-6">
+          <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-foreground">
+              <Flame className="size-3.5 text-amber-500" />
               <span className="font-medium">Idea Shower Mode</span>
-              <span className="hidden sm:inline text-muted-foreground">
+              <span className="hidden text-muted-foreground sm:inline">
                 — Rapid, unfiltered burst ideation
               </span>
             </div>
             <Badge
               variant="outline"
-              className="h-4 rounded-[2px] border-amber-500/40 bg-amber-500/10 px-1.5 font-mono text-[10px] text-amber-300"
+              className="h-4 rounded-full border-amber-500/40 bg-amber-500/10 px-2 font-mono text-[10px] text-amber-700 dark:text-amber-300"
             >
               Temp 1.0
             </Badge>
@@ -269,6 +280,7 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
           isLoadingHistory={isLoadingHistory}
           isStreaming={isStreaming}
           selectedModel={selectedModel}
+          initialDraft={initialDraft}
           error={error}
           activeMode={currentModeValue}
           templateName={templateName}
@@ -294,21 +306,21 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
       </div>
 
       {(messages.length > 0 || isLoadingHistory) && (
-        <div className="shrink-0 border-t border-white/[0.06] bg-[#07070a]/85 px-4 py-3 backdrop-blur-xl sm:px-6">
+        <div className="shrink-0 border-t border-border bg-background/85 px-4 py-3 backdrop-blur-xl sm:px-6">
           <div className="mx-auto w-full max-w-3xl space-y-2.5">
             {error && (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2 text-xs text-red-200"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2 text-xs text-red-600 dark:text-red-200"
               >
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-400" />
+                  <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-500 dark:text-red-400" />
                   <span>{error}</span>
                 </div>
                 {activeSessionId && (
                   <Link
                     href="/chat"
-                    className="shrink-0 rounded-full border border-red-400/40 bg-red-500/15 px-2.5 py-0.5 text-[11px] font-medium text-red-100 hover:bg-red-500/25"
+                    className="shrink-0 rounded-full border border-red-500/40 bg-red-500/15 px-2.5 py-0.5 text-[11px] font-medium text-red-700 hover:bg-red-500/25 dark:text-red-100"
                   >
                     New Chat
                   </Link>

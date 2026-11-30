@@ -34,7 +34,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
       return (
         <code
           key={idx}
-          className="rounded-[2px] border border-border bg-[#09090b] px-1 py-0.5 font-mono text-[12px] text-[#a78bfa]"
+          className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[12px] text-[var(--editorial-accent)]"
         >
           {part.slice(1, -1)}
         </code>
@@ -47,7 +47,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
 function FormattedProse({ content }: { content: string }) {
   const lines = content.split("\n");
   return (
-    <div className="space-y-1.5 text-sm leading-relaxed text-zinc-200">
+    <div className="space-y-1.5 text-sm leading-relaxed text-foreground/90">
       {lines.map((line, idx) => {
         if (!line.trim()) {
           return <div key={idx} className="h-1" />;
@@ -79,11 +79,11 @@ export function MessageBubble({
   if (isUser) {
     return (
       <div className="flex justify-end">
-        <div className="flex max-w-[82%] items-start gap-2.5 rounded-2xl rounded-tr-sm border border-white/[0.08] bg-[#171721]/90 px-4 py-3 shadow-[0_10px_30px_rgba(0,0,0,0.28)]">
-          <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04]">
-            <User className="size-3 text-zinc-400" />
+        <div className="flex max-w-[82%] items-start gap-2.5 rounded-2xl rounded-tr-sm border border-border bg-secondary/85 px-4 py-3 shadow-2xs">
+          <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-card">
+            <User className="size-3 text-muted-foreground" />
           </div>
-          <div className="min-w-0 flex-1 text-zinc-100">
+          <div className="min-w-0 flex-1">
             <FormattedProse content={message.content} />
           </div>
         </div>
@@ -92,22 +92,22 @@ export function MessageBubble({
   }
 
   return (
-    <Card className="rounded-2xl border-white/[0.06] bg-[#0e0e14]/75 shadow-none backdrop-blur-sm transition-colors hover:border-white/[0.1]">
+    <Card className="rounded-2xl border-border bg-card shadow-2xs transition-colors hover:border-[var(--editorial-accent-border)]">
       <CardContent className="flex items-start gap-3.5 p-4 sm:p-5">
-        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-[#8b5cf6]/35 bg-[#8b5cf6]/15 shadow-[0_0_16px_rgba(139,92,246,0.2)]">
-          <Bot className="size-3.5 text-[#a78bfa]" />
+        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)]">
+          <Bot className="size-3.5 text-[var(--editorial-accent)]" />
         </div>
 
         <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium tracking-wide text-[#c4b5fd]">
+            <span className="font-serif text-sm tracking-tight text-foreground">
               {APP_NAME}
             </span>
 
             {modelUsed && !isStreamingHere && (
               <Badge
                 variant="outline"
-                className="h-4 rounded-full border-white/[0.08] bg-white/[0.03] px-2 font-mono text-[10px] text-zinc-400"
+                className="h-4 rounded-full border-border bg-secondary/80 px-2 font-mono text-[10px] text-muted-foreground"
               >
                 {modelUsed}
               </Badge>
@@ -130,24 +130,26 @@ export function MessageBubble({
                 size="sm"
                 disabled={isExtractingHere}
                 onClick={() => onExtractIdeas?.(message.id)}
-                className="h-7 gap-1.5 rounded-full border-white/[0.08] bg-white/[0.02] px-3 text-[11px] text-zinc-300 transition-colors hover:border-[#8b5cf6]/45 hover:bg-[#8b5cf6]/15 hover:text-white"
+                className="h-7 gap-1.5 rounded-full border-border bg-secondary/60 px-3 text-[11px] text-foreground transition-colors hover:border-[var(--editorial-accent-border)] hover:bg-[var(--editorial-accent-soft)]"
               >
                 {isExtractingHere ? (
-                  <Loader2 className="size-3 animate-spin text-[#a78bfa]" />
+                  <Loader2 className="size-3 animate-spin text-[var(--editorial-accent)]" />
                 ) : (
-                  <Sparkles className="size-3 text-[#a78bfa]" />
+                  <Sparkles className="size-3 text-[var(--editorial-accent)]" />
                 )}
                 <span>{isExtractingHere ? "Extracting..." : "Extract Ideas"}</span>
               </Button>
 
               {extractedNotice && (
-                <span className="text-[11px] text-[#c4b5fd]">{extractedNotice}</span>
+                <span className="text-[11px] text-[var(--editorial-accent)]">
+                  {extractedNotice}
+                </span>
               )}
 
               {extractedNotice && sessionIdeasHref && (
                 <Link
                   href={sessionIdeasHref}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-2.5 py-1 text-[11px] text-[#c4b5fd] transition-colors hover:bg-[#8b5cf6]/20"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-2.5 py-1 text-[11px] text-[var(--editorial-accent)] transition-colors hover:opacity-85"
                 >
                   <Lightbulb className="size-3" />
                   <span>Open Board</span>
