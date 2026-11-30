@@ -82,6 +82,45 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
     }
   }
 
+  async function handleStartFramework(modeId: string) {
+    try {
+      if (modeId === "shower") {
+        const created = await createSession({
+          title: "Idea Shower Session",
+          framework: "freeform",
+          model: selectedModel,
+          settings: { mode: "shower", temperature: 1.0 },
+        });
+        router.push(`/chat/${created.id}`);
+      } else {
+        const fw =
+          modeId === "scamper" || modeId === "sixhats" ? modeId : "freeform";
+        const label =
+          fw === "scamper"
+            ? "SCAMPER Brainstorm"
+            : fw === "sixhats"
+              ? "Six Thinking Hats"
+              : "Freeform Brainstorm";
+        const created = await createSession({
+          title: label,
+          framework: fw,
+          model: selectedModel,
+          settings:
+            fw === "scamper"
+              ? { scamper_step: "S" }
+              : fw === "sixhats"
+                ? { hat: "white" }
+                : {},
+        });
+        router.push(`/chat/${created.id}`);
+      }
+      onNavigate?.();
+    } catch {
+      router.push("/chat");
+      onNavigate?.();
+    }
+  }
+
   return (
     <div className="flex h-full flex-col bg-[#111114] text-sidebar-foreground">
       <div className="p-3">
@@ -106,6 +145,7 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
               {workspaceLinks.map((item) => {
                 const Icon = item.icon;
                 const active = pathname.startsWith(item.matchPrefix);
+
                 return (
                   <Link
                     key={item.label}
@@ -191,7 +231,7 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
 
           <Separator className="bg-border" />
 
-          {/* Brainstorming Frameworks Preview (wired in Phase 7) */}
+          {/* Brainstorming Frameworks */}
           <section className="space-y-1">
             <div className="flex items-center justify-between px-2">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -201,13 +241,15 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
             </div>
             <div className="space-y-1">
               {FRAMEWORK_ITEMS.map((fw) => (
-                <div
+                <button
                   key={fw.id}
-                  className="rounded-[4px] border border-transparent px-2.5 py-1.5 transition-colors hover:border-border/70 hover:bg-[#18181b]"
+                  type="button"
+                  onClick={() => void handleStartFramework(fw.id)}
+                  className="w-full rounded-[4px] border border-transparent px-2.5 py-1.5 text-left transition-colors hover:border-border/70 hover:bg-[#18181b]"
                 >
                   <div className="text-xs font-medium text-zinc-300">{fw.label}</div>
                   <div className="text-[11px] text-zinc-500">{fw.description}</div>
-                </div>
+                </button>
               ))}
             </div>
           </section>

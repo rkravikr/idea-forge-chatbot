@@ -18,8 +18,10 @@ import {
 } from "@/lib/api";
 import type {
   BrainstormSession,
+  FrameworkType,
   SessionCreatePayload,
   SessionStatus,
+  SessionUpdatePayload,
 } from "@/types";
 
 export interface SessionContextValue {
@@ -33,6 +35,11 @@ export interface SessionContextValue {
   refreshSessions: () => Promise<void>;
   createSession: (payload?: SessionCreatePayload) => Promise<BrainstormSession>;
   renameSession: (sessionId: string, title: string) => Promise<BrainstormSession>;
+  updateSessionFramework: (
+    sessionId: string,
+    framework: FrameworkType,
+    settingsPatch?: Record<string, unknown>
+  ) => Promise<BrainstormSession>;
   toggleArchiveSession: (
     sessionId: string,
     nextStatus: SessionStatus
@@ -109,6 +116,25 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const updateSessionFramework = useCallback(
+    async (
+      sessionId: string,
+      framework: FrameworkType,
+      settingsPatch?: Record<string, unknown>
+    ): Promise<BrainstormSession> => {
+      const payload: SessionUpdatePayload = { framework };
+      if (settingsPatch) {
+        payload.settings = settingsPatch;
+      }
+      const updated = await apiUpdateSession(sessionId, payload);
+      setSessions((prev) =>
+        prev.map((item) => (item.id === sessionId ? updated : item))
+      );
+      return updated;
+    },
+    []
+  );
+
   const toggleArchiveSession = useCallback(
     async (
       sessionId: string,
@@ -140,6 +166,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       refreshSessions,
       createSession,
       renameSession,
+      updateSessionFramework,
       toggleArchiveSession,
       deleteSession,
     }),
@@ -152,6 +179,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       refreshSessions,
       createSession,
       renameSession,
+      updateSessionFramework,
       toggleArchiveSession,
       deleteSession,
     ]

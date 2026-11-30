@@ -35,6 +35,7 @@ class SessionUpdate(BaseModel):
     """Payload to update an existing brainstorming session."""
 
     title: str | None = Field(default=None, min_length=1, max_length=255)
+    framework: FrameworkType | None = None
     status: SessionStatus | None = None
     model: str | None = Field(default=None, min_length=1, max_length=255)
     settings: dict[str, Any] | None = None

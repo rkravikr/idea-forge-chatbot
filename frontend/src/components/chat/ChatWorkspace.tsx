@@ -2,15 +2,20 @@
 
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Flame } from "lucide-react";
 import { ChatArea } from "@/components/chat/ChatArea";
 import { ChatInput } from "@/components/chat/ChatInput";
+import { FrameworkSelector } from "@/components/frameworks/FrameworkSelector";
+import { ScamperGuide } from "@/components/frameworks/ScamperGuide";
+import { SixHatsGuide } from "@/components/frameworks/SixHatsGuide";
 import { SessionWorkspaceBar } from "@/components/layout/SessionWorkspaceBar";
 import { TemplateStepsGuide } from "@/components/templates/TemplateStepsGuide";
+import { Badge } from "@/components/ui/badge";
 import { useChat } from "@/hooks/useChat";
 import { useModels } from "@/hooks/useModels";
 import { useSession } from "@/hooks/useSession";
 import { useTemplates } from "@/hooks/useTemplates";
+import type { BrainstormMode } from "@/types";
 
 interface ChatWorkspaceProps {
   sessionId?: string | null;
@@ -19,7 +24,7 @@ interface ChatWorkspaceProps {
 export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
   const router = useRouter();
   const { selectedModel } = useModels();
-  const { refreshSessions } = useSession();
+  const { refreshSessions, updateSessionFramework } = useSession();
   const { setPickerOpen } = useTemplates();
 
   const handleSessionCreated = useCallback(
@@ -34,6 +39,12 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
     sessionId: activeSessionId,
     sessionTitle,
     framework,
+    activeMode,
+    scamperStep,
+    setScamperStep,
+    thinkingHat,
+    setThinkingHat,
+    applyLocalMode,
     templateName,
     templateSteps,
     activeTemplateStep,
@@ -50,22 +61,52 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
     onSessionCreated: handleSessionCreated,
   });
 
+  const handleModeChange = useCallback(
+    async (mode: BrainstormMode) => {
+      applyLocalMode(mode);
+      if (activeSessionId) {
+        try {
+          if (mode === "shower") {
+            await updateSessionFramework(activeSessionId, "freeform", {
+              mode: "shower",
+            });
+          } else {
+            await updateSessionFramework(activeSessionId, mode, {
+              mode: null,
+            });
+          }
+        } catch {
+          // Non-blocking: local selection remains active for next turn
+        }
+      }
+    },
+    [activeSessionId, applyLocalMode, updateSessionFramework]
+  );
+
   const handleSend = useCallback(
-    async (text: string, stepOverride?: number | null) => {
-      await sendMessage(text, { templateStep: stepOverride });
+    async (
+      text: string,
+      opts?: { templateStep?: number | null; frameworkStep?: string | number | null }
+    ) => {
+      await sendMessage(text, opts);
       void refreshSessions();
     },
     [refreshSessions, sendMessage]
   );
 
+  const currentModeValue: BrainstormMode =
+    activeMode === "shower" ? "shower" : framework;
+
   const frameworkLabel =
     framework === "template" && templateName
       ? `Template · ${templateName}`
-      : framework === "scamper"
-        ? "SCAMPER"
-        : framework === "sixhats"
-          ? "Six Hats"
-          : "Freeform";
+      : activeMode === "shower"
+        ? "Idea Shower"
+        : framework === "scamper"
+          ? "SCAMPER"
+          : framework === "sixhats"
+            ? "Six Hats"
+            : "Freeform";
 
   return (
     <div className="flex flex-1 flex-col justify-between">
@@ -75,32 +116,92 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
             sessionId={activeSessionId}
             title={sessionTitle ?? "Brainstorming Session"}
             frameworkLabel={frameworkLabel}
+            frameworkControl={
+              <FrameworkSelector
+                value={currentModeValue}
+                disabled={isStreaming}
+                onChange={(mode) => void handleModeChange(mode)}
+              />
+            }
           />
         )}
 
-        {templateName && templateSteps && templateSteps.length > 0 && (
-          <TemplateStepsGuide
-            templateName={templateName}
-            steps={templateSteps}
-            activeStep={activeTemplateStep}
+        {framework === "scamper" && (
+          <ScamperGuide
+            activeKey={scamperStep}
             isStreaming={isStreaming}
-            onSelectStep={setActiveTemplateStep}
-            onRunStep={(step) =>
+            onSelectStep={setScamperStep}
+            onApplyStep={(step) =>
               void handleSend(
-                `Let's work on Step ${step.step} (${step.title}): ${step.prompt}`,
-                step.step
+                `Apply SCAMPER Step ${step.step} (${step.key} — ${step.title}): ${step.question}`,
+                { frameworkStep: step.key }
               )
             }
           />
         )}
+
+        {framework === "sixhats" && (
+          <SixHatsGuide
+            activeHatId={thinkingHat}
+            isStreaming={isStreaming}
+            onSelectHat={setThinkingHat}
+            onApplyHat={(hat) =>
+              void handleSend(
+                `Switch to the ${hat.name} (${hat.focus}): ${hat.prompt}`,
+                { frameworkStep: hat.id }
+              )
+            }
+          />
+        )}
+
+        {framework === "freeform" && activeMode === "shower" && (
+          <div className="border-b border-border bg-[#141418]/90 px-4 py-2 sm:px-6">
+            <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-zinc-200">
+                <Flame className="size-3.5 text-amber-400" />
+                <span className="font-medium">Idea Shower Mode</span>
+                <span className="hidden sm:inline text-muted-foreground">
+                  — Rapid, unfiltered burst ideation
+                </span>
+              </div>
+              <Badge
+                variant="outline"
+                className="h-4 rounded-[2px] border-amber-500/40 bg-amber-500/10 px-1.5 font-mono text-[10px] text-amber-300"
+              >
+                Temp 1.0
+              </Badge>
+            </div>
+          </div>
+        )}
+
+        {framework === "template" &&
+          templateName &&
+          templateSteps &&
+          templateSteps.length > 0 && (
+            <TemplateStepsGuide
+              templateName={templateName}
+              steps={templateSteps}
+              activeStep={activeTemplateStep}
+              isStreaming={isStreaming}
+              onSelectStep={setActiveTemplateStep}
+              onRunStep={(step) =>
+                void handleSend(
+                  `Let's work on Step ${step.step} (${step.title}): ${step.prompt}`,
+                  { templateStep: step.step }
+                )
+              }
+            />
+          )}
 
         <div className="flex-1 overflow-y-auto">
           <ChatArea
             messages={messages}
             isLoadingHistory={isLoadingHistory}
             isStreaming={isStreaming}
+            activeMode={currentModeValue}
             templateName={templateName}
             onSelectStarter={(prompt) => void handleSend(prompt)}
+            onSelectMode={(mode) => void handleModeChange(mode)}
             onOpenTemplates={() => setPickerOpen(true)}
           />
         </div>

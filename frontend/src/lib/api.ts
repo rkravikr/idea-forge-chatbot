@@ -3,6 +3,7 @@ import type {
   AuthResponse,
   ChatStreamDone,
   ChatStreamMeta,
+  FrameworkType,
   HealthStatus,
   LoginPayload,
   MessageResponse,
@@ -283,9 +284,12 @@ export interface StreamChatOptions {
   sessionId?: string | null;
   templateId?: string | null;
   templateStep?: number | null;
+  framework?: FrameworkType | null;
+  frameworkStep?: string | number | null;
+  mode?: "shower" | null;
   message: string;
   model?: string;
-  temperature?: number;
+  temperature?: number | null;
   signal?: AbortSignal;
   onMeta?: (meta: ChatStreamMeta) => void;
   onToken?: (token: string) => void;
@@ -302,9 +306,12 @@ export async function streamChatMessage(options: StreamChatOptions): Promise<voi
       session_id: options.sessionId ?? null,
       template_id: options.templateId ?? null,
       template_step: options.templateStep ?? null,
+      framework: options.framework ?? null,
+      framework_step: options.frameworkStep ?? null,
+      mode: options.mode ?? null,
       message: options.message,
       model: options.model ?? "auto",
-      temperature: options.temperature ?? 0.85,
+      temperature: options.temperature ?? null,
     }),
   });
 

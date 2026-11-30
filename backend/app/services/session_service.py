@@ -166,6 +166,11 @@ def create_user_session(
         if "template_step" not in effective_settings and template.steps:
             effective_settings["template_step"] = template.steps[0].get("step", 1)
 
+    if effective_framework == FrameworkType.SCAMPER:
+        effective_settings.setdefault("scamper_step", "S")
+    elif effective_framework == FrameworkType.SIX_HATS:
+        effective_settings.setdefault("hat", "white")
+
     session = BrainstormSession(
         user_id=user_id,
         title=title,
@@ -186,20 +191,33 @@ def update_user_session(
     *,
     session: BrainstormSession,
     title: str | None = None,
+    framework: FrameworkType | None = None,
     session_status: SessionStatus | None = None,
     model: str | None = None,
     settings_patch: dict[str, Any] | None = None,
 ) -> BrainstormSession:
     """Apply partial updates to an owned BrainstormSession."""
+    merged_settings = dict(session.settings or {})
     if title is not None:
         session.title = title
+    if framework is not None:
+        session.framework = framework
+        if framework == FrameworkType.SCAMPER:
+            merged_settings.setdefault("scamper_step", "S")
+            merged_settings.pop("mode", None)
+        elif framework == FrameworkType.SIX_HATS:
+            merged_settings.setdefault("hat", "white")
+            merged_settings.pop("mode", None)
+        elif framework != FrameworkType.FREEFORM:
+            merged_settings.pop("mode", None)
     if session_status is not None:
         session.status = session_status
     if model is not None:
         session.model = validate_session_model_choice(model)
     if settings_patch is not None:
-        session.settings = {**(session.settings or {}), **settings_patch}
+        merged_settings.update(settings_patch)
 
+    session.settings = merged_settings
     session.updated_at = utc_now()
     db.commit()
     db.refresh(session)

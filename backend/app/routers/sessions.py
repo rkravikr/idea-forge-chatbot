@@ -98,6 +98,7 @@ def update_session(
             db,
             session=session,
             title=payload.title,
+            framework=payload.framework,
             session_status=payload.status,
             model=payload.model,
             settings_patch=payload.settings,

@@ -6,8 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageBubble } from "@/components/chat/MessageBubble";
-import { APP_NAME, FRAMEWORK_ITEMS } from "@/lib/constants";
-import type { Message } from "@/types";
+import { FRAMEWORK_ITEMS, SCAMPER_STEPS, SIX_HATS } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
+import { cn } from "@/lib/utils";
+import type { BrainstormMode, Message } from "@/types";
 
 const STARTER_TOPICS = [
   {
@@ -31,8 +33,10 @@ interface ChatAreaProps {
   messages: Message[];
   isLoadingHistory: boolean;
   isStreaming: boolean;
+  activeMode?: BrainstormMode;
   templateName?: string | null;
   onSelectStarter: (prompt: string) => void;
+  onSelectMode?: (mode: BrainstormMode) => void;
   onOpenTemplates?: () => void;
 }
 
@@ -40,8 +44,10 @@ export function ChatArea({
   messages,
   isLoadingHistory,
   isStreaming,
+  activeMode = "freeform",
   templateName = null,
   onSelectStarter,
+  onSelectMode,
   onOpenTemplates,
 }: ChatAreaProps) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -112,21 +118,42 @@ export function ChatArea({
         <div className="grid gap-3 sm:grid-cols-2">
           <Card className="rounded-[4px] border-border bg-[#141417]">
             <CardHeader className="p-4 pb-2">
-              <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-                <Compass className="size-3.5 text-[#a78bfa]" />
-                <span>Available Thinking Modes</span>
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-zinc-300">
+                <span className="flex items-center gap-2">
+                  <Compass className="size-3.5 text-[#a78bfa]" />
+                  <span>Thinking Mode</span>
+                </span>
+                <span className="text-[10px] font-normal text-zinc-500">
+                  {activeMode === "scamper"
+                    ? `${SCAMPER_STEPS.length} steps`
+                    : activeMode === "sixhats"
+                      ? `${SIX_HATS.length} perspectives`
+                      : activeMode === "shower"
+                        ? "Temp 1.0"
+                        : "Open-ended"}
+                </span>
               </div>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-1.5 p-4 pt-1">
-              {FRAMEWORK_ITEMS.map((fw) => (
-                <Badge
-                  key={fw.id}
-                  variant="outline"
-                  className="rounded-[2px] border-border bg-[#1c1c1f] px-2 py-0.5 text-[11px] text-zinc-300"
-                >
-                  {fw.label}
-                </Badge>
-              ))}
+              {FRAMEWORK_ITEMS.map((fw) => {
+                const selected = activeMode === fw.id;
+                return (
+                  <button
+                    key={fw.id}
+                    type="button"
+                    onClick={() => onSelectMode?.(fw.id)}
+                    title={fw.description}
+                    className={cn(
+                      "rounded-[4px] border px-2.5 py-1 text-[11px] transition-colors",
+                      selected
+                        ? "border-[#8b5cf6]/55 bg-[#8b5cf6]/20 font-medium text-foreground shadow-[0_0_10px_rgba(139,92,246,0.18)]"
+                        : "border-border bg-[#1c1c1f] text-zinc-300 hover:border-[#8b5cf6]/35 hover:text-white"
+                    )}
+                  >
+                    {fw.label}
+                  </button>
+                );
+              })}
             </CardContent>
           </Card>
 

@@ -22,12 +22,14 @@ interface SessionWorkspaceBarProps {
   sessionId: string;
   title?: string;
   frameworkLabel?: string;
+  frameworkControl?: React.ReactNode;
 }
 
 export function SessionWorkspaceBar({
   sessionId,
   title = "Brainstorm Session",
   frameworkLabel = "Freeform",
+  frameworkControl,
 }: SessionWorkspaceBarProps) {
   const pathname = usePathname();
   const { sessions, renameSession } = useSession();
@@ -144,12 +146,14 @@ export function SessionWorkspaceBar({
           </div>
         )}
 
-        <Badge
-          variant="outline"
-          className="h-5 rounded-[2px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-1.5 text-[10px] font-medium text-[#a78bfa]"
-        >
-          {frameworkLabel}
-        </Badge>
+        {frameworkControl ?? (
+          <Badge
+            variant="outline"
+            className="h-5 rounded-[2px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-1.5 text-[10px] font-medium text-[#a78bfa]"
+          >
+            {frameworkLabel}
+          </Badge>
+        )}
       </div>
 
       <div className="flex items-center gap-1.5">

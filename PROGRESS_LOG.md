@@ -19,7 +19,7 @@
 | 4  | Core Chat + Streaming           | Completed   | 2026-11-30 | `PASS` (53/53 backend + 12/12 frontend + live OpenRouter SSE) |
 | 5  | Sessions CRUD                   | Completed   | 2026-11-30 | `PASS` (57/57 backend + 14/14 frontend + build) |
 | 6  | Templates                       | Completed   | 2026-11-30 | `PASS` (62/62 backend + 17/17 frontend + build) |
-| 7  | Frameworks (SCAMPER + Six Hats) | Pending     | —          | —                    |
+| 7  | Frameworks (SCAMPER + Six Hats) | Completed   | 2026-11-30 | `PASS` (67/67 backend + 22/22 frontend + build) |
 | 8  | Idea Extraction & Cards         | Pending     | —          | —                    |
 | 9  | Idea Refinement                 | Pending     | —          | —                    |
 | 10 | Mind Map Visualization          | Pending     | —          | —                    |
@@ -481,3 +481,63 @@ Implemented end-to-end brainstorming templates across FastAPI and Next.js: built
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `1.4s`, TypeScript in `2.4s`, generated 8/8 pages cleanly.
 - **Live Full-Stack Templates Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
   - `GET /api/templates` (`200`, `7` built-in templates) → `POST /api/sessions` with `template_id` (`201`, `framework: "template"`) → `GET /api/sessions/{id}/messages` (`200`, template name & `3` steps) → `POST /api/templates` custom (`201`) → `DELETE` built-in (`403`) → `DELETE` custom (`200`) → `GET /chat/{id}` (`200`), followed by smoke-user cleanup.
+
+
+
+---
+
+## Phase 7 — Frameworks (SCAMPER + Six Thinking Hats + Idea Shower) (2026-11-30)
+
+### Summary
+Implemented structured ideation frameworks across FastAPI and Next.js: SCAMPER (7-step lens `S`–`R`), Edward de Bono's Six Thinking Hats (`white`, `red`, `black`, `yellow`, `green`, `blue` with per-hat temperature and free-model task routing), and high-temperature Idea Shower mode (`temperature=1.0`, `mode="shower"`), along with mid-conversation framework switching (`PATCH /api/sessions/{session_id}` and inline `POST /api/chat/stream` overrides) and interactive frontend controls (`FrameworkSelector`, `ScamperGuide`, `SixHatsGuide`, interactive Thinking Mode starter buttons, and sidebar framework launchers).
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "compact",
+  "context_depth": "dependency",
+  "verification_depth": "impact",
+  "delegation": "none",
+  "reason_codes": ["multiple-files", "framework-engines", "prompt-layer"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Backend Framework Prompt Engine & Orchestration (`backend/`)
+- `backend/app/prompts/scamper.py` *(created)* — Defined 7 immutable `SCAMPER_STEPS` (`S: Substitute`, `C: Combine`, `A: Adapt`, `M: Modify`, `P: Put to Other Use`, `E: Eliminate`, `R: Reverse`), `get_scamper_step()` (resolving by key, title, or 1-based index), and `build_scamper_prompt_layer()`.
+- `backend/app/prompts/sixhats.py` *(created)* — Defined `SIX_HATS` with calibrated per-hat temperatures and `task_type` routing (`black` at `0.5` → `"challenge"`, `white` at `0.55` & `blue` at `0.6` → `"general"`, `yellow` at `0.75` / `red` at `0.85` / `green` at `0.95` → `"brainstorm"`), `get_thinking_hat()`, and `build_sixhats_prompt_layer()`.
+- `backend/app/services/brainstorm_service.py` *(created)* — Implemented `BrainstormExecutionPlan`, `build_idea_shower_prompt_layer()`, and `build_brainstorm_plan()` to assemble layered system prompts, resolved temperature (including optional overrides), `task_type`, and message metadata across `freeform`, `scamper`, `sixhats`, `template`, and `shower` mode.
+- `backend/app/schemas/session.py` *(modified)* & `backend/app/schemas/chat.py` *(modified)* — Added `framework` to `SessionUpdate`, and added `framework`, `framework_step`, `mode`, plus optional `temperature` (`0.0–1.5`) to `ChatStreamRequest`.
+- `backend/app/services/session_service.py` *(modified)* & `backend/app/routers/sessions.py` *(modified)* — Supported framework switching in `PATCH /api/sessions/{session_id}`, auto-initialized `scamper_step="S"` / `hat="white"`, and cleared `mode="shower"` when switching away from `freeform`.
+- `backend/app/routers/chat.py` *(modified)* — Wired `build_brainstorm_plan()` into `POST /api/chat/stream`, persisted `framework`, `mode="shower"`, `scamper_step`, and `hat` updates on sessions, forwarded `plan.temperature` and `plan.task_type` to `stream_free_completion()`, and stored `plan.metadata` on assistant messages.
+- `backend/tests/test_frameworks.py` *(created)* — Added 5 unit & integration tests covering SCAMPER resolution/prompts, Six Hats definitions/routing, `build_brainstorm_plan()` overrides, session framework switching, and SSE prompt/routing/metadata persistence.
+
+#### 2. Frontend Framework Switcher & Guided Mode Bars (`frontend/`)
+- `frontend/src/types/index.ts` *(modified)* — Extended `SessionUpdatePayload` with `framework?: FrameworkType` and exported `BrainstormMode = FrameworkType | "shower"`.
+- `frontend/src/lib/constants.ts` *(modified)* & `frontend/src/lib/api.ts` *(modified)* — Added `SCAMPER_STEPS` and `SIX_HATS` constants matching backend definitions, and forwarded `framework`, `framework_step`, `mode`, and `temperature` in `StreamChatOptions` / `streamChatMessage()`.
+- `frontend/src/components/sidebar/SessionProvider.tsx` *(modified)* & `frontend/src/hooks/useChat.ts` *(modified)* — Added `updateSessionFramework()` context action, hydrated `framework`, `activeMode`, `scamperStep`, and `thinkingHat` from `session.settings`, and added `applyLocalMode()` for pre-session configuration.
+- `frontend/src/components/frameworks/FrameworkSelector.tsx` *(created)* — Added `Select` mode switcher supporting `Freeform`, `SCAMPER`, `Six Thinking Hats`, `Idea Shower`, and `template`.
+- `frontend/src/components/frameworks/ScamperGuide.tsx` *(created)* — Built 7-step interactive SCAMPER bar (`S`–`R`) with `Step X/7` indicator, guiding question preview, and `Apply <Title>` prompt launcher.
+- `frontend/src/components/frameworks/SixHatsGuide.tsx` *(created)* — Built 6-hat interactive perspective bar (`White`–`Blue`) showing color dot, perspective focus, calibrated temperature badge, and `Think (<Hat>)` trigger.
+- `frontend/src/components/layout/SessionWorkspaceBar.tsx`, `frontend/src/components/chat/ChatArea.tsx`, `frontend/src/components/chat/ChatWorkspace.tsx`, `frontend/src/components/sidebar/Sidebar.tsx` *(modified)* — Mounted `FrameworkSelector` in `SessionWorkspaceBar`, rendered `ScamperGuide` / `SixHatsGuide` / Idea Shower banner alongside `TemplateStepsGuide`, and turned Thinking Mode badges and Sidebar Frameworks into interactive launchers.
+- `frontend/src/lib/__tests__/frameworks.test.ts` *(created)* — Added 5 tests covering `SCAMPER_STEPS`, `SIX_HATS`, `FRAMEWORK_ITEMS`, `updateSession()`, and `streamChatMessage()` framework serialization.
+
+### Technical Decisions & Issues Resolved
+1. **Idea Shower Persistence Without Schema Migration:** Stored Idea Shower on `BrainstormSession` as `framework="freeform"` with `settings={"mode": "shower", "temperature": 1.0}` instead of altering the SQLite `FrameworkType` column enum, keeping DB compatibility while delivering distinct rapid-ideation prompting and `temperature=1.0`.
+2. **Conflict-Free Edit Cleanup in `Sidebar.tsx`:** Removed an accidental duplicate `handleStartFramework` helper surfaced by TypeScript/ESLint unused-var checking, restoring clean `tsc` and zero-warning `eslint` passes.
+
+### Verification Evidence (Executed After Final Code Edit)
+- **Backend Lint (`ruff check .`):** `All checks passed!` (exit code `0`)
+- **Backend Migrations (`alembic check`):** `No new upgrade operations detected.`
+- **Backend Gravitas Runner (`verify.py --lang python --cmd ".venv/Scripts/python.exe -m pytest -v"`):**
+  - `67 passed, 2 warnings in 6.51s` (5 new framework tests + 62 prior tests)
+  - `VERDICT: PASS`
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (exit code `0`, 0 warnings)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):**
+  - `6 passed (6)` files, `22 passed (22)` tests
+  - `VERDICT: PASS`
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `1507ms`, TypeScript in `2.5s`, generated 8/8 pages cleanly.
+- **Live Full-Stack Framework Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
+  - Registered `smoke_phase7@example.com` (`201`) → `POST /api/sessions` (`201`, `framework: "scamper"`, `settings.scamper_step: "S"`) → `PATCH /api/sessions/{id}` (`200`, `framework: "sixhats"`, `settings.hat: "black"`) → `GET /api/sessions/{id}/messages` (`200`) → `GET /chat/{id}` (`200`), followed by smoke-user cleanup (`deleted_users=1`).

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, getSessionMessages, streamChatMessage } from "@/lib/api";
-import type { FrameworkType, Message, TemplateStep } from "@/types";
+import type { BrainstormMode, FrameworkType, Message, TemplateStep } from "@/types";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,6 +26,9 @@ export function useChat({
     initialSessionId && !hasPersistedUuid ? "Preview Session Shell" : null
   );
   const [framework, setFramework] = useState<FrameworkType>("freeform");
+  const [activeMode, setActiveMode] = useState<"shower" | null>(null);
+  const [scamperStep, setScamperStep] = useState<string>("S");
+  const [thinkingHat, setThinkingHat] = useState<string>("white");
   const [templateName, setTemplateName] = useState<string | null>(null);
   const [templateSteps, setTemplateSteps] = useState<TemplateStep[] | null>(null);
   const [activeTemplateStep, setActiveTemplateStep] = useState<number>(1);
@@ -51,7 +54,18 @@ export function useChat({
         setFramework(res.framework);
         setTemplateName(res.template_name ?? null);
         setTemplateSteps(res.template_steps ?? null);
-        const stepVal = res.settings?.template_step;
+
+        const settingsObj = res.settings ?? {};
+        setActiveMode(settingsObj.mode === "shower" ? "shower" : null);
+
+        if (typeof settingsObj.scamper_step === "string") {
+          setScamperStep(settingsObj.scamper_step);
+        }
+        if (typeof settingsObj.hat === "string") {
+          setThinkingHat(settingsObj.hat);
+        }
+
+        const stepVal = settingsObj.template_step;
         if (typeof stepVal === "number") {
           setActiveTemplateStep(stepVal);
         } else if (res.template_steps && res.template_steps.length > 0) {
@@ -89,10 +103,23 @@ export function useChat({
     setIsStreaming(false);
   }, []);
 
+  const applyLocalMode = useCallback((mode: BrainstormMode) => {
+    if (mode === "shower") {
+      setFramework("freeform");
+      setActiveMode("shower");
+    } else {
+      setFramework(mode);
+      setActiveMode(null);
+    }
+  }, []);
+
   const sendMessage = useCallback(
     async (
       rawText: string,
-      options?: { templateStep?: number | null }
+      options?: {
+        templateStep?: number | null;
+        frameworkStep?: string | number | null;
+      }
     ) => {
       const content = rawText.trim();
       if (!content || isStreaming) return;
@@ -106,6 +133,20 @@ export function useChat({
 
       if (typeof stepToSend === "number") {
         setActiveTemplateStep(stepToSend);
+      }
+
+      let frameworkStepToSend: string | number | null =
+        options?.frameworkStep ?? null;
+      if (frameworkStepToSend === null) {
+        if (framework === "scamper") {
+          frameworkStepToSend = scamperStep;
+        } else if (framework === "sixhats") {
+          frameworkStepToSend = thinkingHat;
+        }
+      } else if (framework === "scamper") {
+        setScamperStep(String(frameworkStepToSend));
+      } else if (framework === "sixhats") {
+        setThinkingHat(String(frameworkStepToSend));
       }
 
       setError(null);
@@ -150,6 +191,9 @@ export function useChat({
         await streamChatMessage({
           sessionId: targetSessionId,
           templateStep: stepToSend,
+          framework,
+          frameworkStep: frameworkStepToSend,
+          mode: activeMode,
           message: content,
           model: selectedModel,
           signal: controller.signal,
@@ -237,13 +281,17 @@ export function useChat({
       }
     },
     [
+      activeMode,
       activeTemplateStep,
+      framework,
       isStreaming,
       messages.length,
       onSessionCreated,
+      scamperStep,
       selectedModel,
       sessionId,
       templateSteps,
+      thinkingHat,
     ]
   );
 
@@ -251,6 +299,12 @@ export function useChat({
     sessionId,
     sessionTitle,
     framework,
+    activeMode,
+    scamperStep,
+    setScamperStep,
+    thinkingHat,
+    setThinkingHat,
+    applyLocalMode,
     templateName,
     templateSteps,
     activeTemplateStep,

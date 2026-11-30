@@ -17,9 +17,12 @@ class ChatStreamRequest(BaseModel):
     session_id: uuid.UUID | None = None
     template_id: uuid.UUID | None = None
     template_step: int | None = Field(default=None, ge=1)
+    framework: FrameworkType | None = None
+    framework_step: str | int | None = None
+    mode: str | None = Field(default=None, max_length=40)
     message: str = Field(..., min_length=1, max_length=16000)
     model: str | None = Field(default=None, max_length=255)
-    temperature: float = Field(default=0.85, ge=0.0, le=1.5)
+    temperature: float | None = Field(default=None, ge=0.0, le=1.5)
 
     @field_validator("message")
     @classmethod

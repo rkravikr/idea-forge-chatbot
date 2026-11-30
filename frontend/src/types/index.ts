@@ -149,10 +149,13 @@ export interface SessionCreatePayload {
 
 export interface SessionUpdatePayload {
   title?: string;
+  framework?: FrameworkType;
   status?: SessionStatus;
   model?: string;
   settings?: Record<string, unknown>;
 }
+
+export type BrainstormMode = FrameworkType | "shower";
 
 export interface Message {
   id: string;

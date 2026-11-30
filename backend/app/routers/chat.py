@@ -18,8 +18,8 @@ from app.models.mixins import utc_now
 from app.models.session import BrainstormSession, FrameworkType, SessionStatus
 from app.models.template import Template
 from app.models.user import User
-from app.prompts.base import build_base_system_prompt
-from app.prompts.templates import build_template_prompt_layer
+from app.prompts.scamper import get_scamper_step
+from app.prompts.sixhats import get_thinking_hat
 from app.schemas.chat import ChatStreamRequest, MessagePublic, SessionMessagesResponse
 from app.schemas.template import TemplateStepSchema
 from app.services.ai_service import (
@@ -30,6 +30,7 @@ from app.services.ai_service import (
     fetch_free_models,
     stream_free_completion,
 )
+from app.services.brainstorm_service import build_brainstorm_plan
 from app.services.session_service import get_owned_session
 from app.utils.dependencies import get_current_user
 
@@ -116,17 +117,42 @@ async def stream_chat(
             session_id=payload.session_id,
             user_id=current_user.id,
         )
+        updated_settings = dict(session.settings or {})
         if requested_model:
             session.model = requested_model
+        if payload.framework is not None:
+            session.framework = payload.framework
+            if payload.framework != FrameworkType.FREEFORM:
+                updated_settings.pop("mode", None)
+        if payload.mode is not None:
+            if payload.mode.strip().lower() == "shower":
+                session.framework = FrameworkType.FREEFORM
+                updated_settings["mode"] = "shower"
+            else:
+                updated_settings.pop("mode", None)
         if payload.template_step is not None:
-            session.settings = {**(session.settings or {}), "template_step": payload.template_step}
+            updated_settings["template_step"] = payload.template_step
+        if payload.framework_step is not None:
+            if session.framework == FrameworkType.SCAMPER:
+                updated_settings["scamper_step"] = get_scamper_step(payload.framework_step).key
+            elif session.framework == FrameworkType.SIX_HATS:
+                updated_settings["hat"] = get_thinking_hat(str(payload.framework_step)).id
+        if session.framework == FrameworkType.SCAMPER:
+            updated_settings.setdefault("scamper_step", "S")
+        elif session.framework == FrameworkType.SIX_HATS:
+            updated_settings.setdefault("hat", "white")
+        session.settings = updated_settings
+
         if session.template_id is not None:
             selected_template = db.scalar(
                 select(Template).where(Template.id == session.template_id)
             )
     else:
-        session_framework = FrameworkType.FREEFORM
-        session_settings: dict[str, Any] = {"temperature": payload.temperature}
+        session_framework = payload.framework or FrameworkType.FREEFORM
+        session_settings: dict[str, Any] = {}
+        if payload.temperature is not None:
+            session_settings["temperature"] = payload.temperature
+
         if payload.template_id is not None:
             selected_template = db.scalar(
                 select(Template).where(Template.id == payload.template_id)
@@ -141,6 +167,14 @@ async def stream_chat(
                 session_settings["template_step"] = payload.template_step
             elif selected_template.steps:
                 session_settings["template_step"] = selected_template.steps[0].get("step", 1)
+        elif payload.mode and payload.mode.strip().lower() == "shower":
+            session_framework = FrameworkType.FREEFORM
+            session_settings["mode"] = "shower"
+        elif session_framework == FrameworkType.SCAMPER:
+            session_settings["scamper_step"] = get_scamper_step(payload.framework_step).key
+        elif session_framework == FrameworkType.SIX_HATS:
+            hat_ref = str(payload.framework_step) if payload.framework_step is not None else None
+            session_settings["hat"] = get_thinking_hat(hat_ref).id
 
         session = BrainstormSession(
             user_id=current_user.id,
@@ -180,19 +214,20 @@ async def stream_chat(
     ).all()
     recent_history = history[-30:]
 
-    system_prompt = build_base_system_prompt(settings.APP_NAME, session.title)
-    if selected_template is not None:
-        raw_step = payload.template_step or (session.settings or {}).get("template_step")
-        current_step = int(raw_step) if isinstance(raw_step, int) else None
-        system_prompt = (
-            f"{system_prompt}\n\n"
-            f"{build_template_prompt_layer(selected_template, current_step=current_step)}"
-        )
+    plan = build_brainstorm_plan(
+        session=session,
+        template=selected_template,
+        framework_override=payload.framework,
+        framework_step_override=payload.framework_step,
+        template_step_override=payload.template_step,
+        mode_override=payload.mode,
+        temperature_override=payload.temperature,
+    )
 
     ai_messages: list[dict[str, str]] = [
         {
             "role": "system",
-            "content": system_prompt,
+            "content": plan.system_prompt,
         }
     ]
     for msg in recent_history:
@@ -222,8 +257,8 @@ async def stream_chat(
             async for event in stream_free_completion(
                 messages=ai_messages,
                 requested_model=model_to_use,
-                task_type="brainstorm",
-                temperature=payload.temperature,
+                task_type=plan.task_type,
+                temperature=plan.temperature,
             ):
                 if event["type"] == "meta":
                     resolved_model = event["model"]
@@ -256,6 +291,7 @@ async def stream_chat(
                 role=MessageRole.ASSISTANT,
                 content=assistant_text,
                 extra_metadata={
+                    **plan.metadata,
                     "model": resolved_model,
                     "fallback_used": fallback_used,
                 },
