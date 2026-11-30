@@ -111,8 +111,30 @@ export interface BrainstormSession {
   status: SessionStatus;
   model: string;
   settings: Record<string, unknown>;
+  message_count?: number;
+  idea_count?: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface SessionListResponse {
+  sessions: BrainstormSession[];
+  total: number;
+}
+
+export interface SessionCreatePayload {
+  title?: string;
+  framework?: FrameworkType;
+  template_id?: string | null;
+  model?: string;
+  settings?: Record<string, unknown>;
+}
+
+export interface SessionUpdatePayload {
+  title?: string;
+  status?: SessionStatus;
+  model?: string;
+  settings?: Record<string, unknown>;
 }
 
 export interface Message {

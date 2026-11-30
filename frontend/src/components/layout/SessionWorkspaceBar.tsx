@@ -1,10 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Download, Lightbulb, MessageSquare, Network } from "lucide-react";
+import {
+  Check,
+  Download,
+  Lightbulb,
+  MessageSquare,
+  Network,
+  Pencil,
+  X,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useSession } from "@/hooks/useSession";
 import { cn } from "@/lib/utils";
 
 interface SessionWorkspaceBarProps {
@@ -15,10 +26,19 @@ interface SessionWorkspaceBarProps {
 
 export function SessionWorkspaceBar({
   sessionId,
-  title = "Brainstorm Session Preview",
+  title = "Brainstorm Session",
   frameworkLabel = "Freeform",
 }: SessionWorkspaceBarProps) {
   const pathname = usePathname();
+  const { sessions, renameSession } = useSession();
+
+  const liveSession = sessions.find((s) => s.id === sessionId);
+  const displayTitle = liveSession?.title ?? title;
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [draftTitle, setDraftTitle] = useState(displayTitle);
+  const [isSaving, setIsSaving] = useState(false);
+
   const safeId = encodeURIComponent(sessionId);
 
   const views = [
@@ -42,23 +62,93 @@ export function SessionWorkspaceBar({
     },
   ] as const;
 
+  async function saveTitle() {
+    const trimmed = draftTitle.trim();
+    if (!trimmed || trimmed === displayTitle || !liveSession) {
+      setIsEditing(false);
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await renameSession(sessionId, trimmed);
+      setIsEditing(false);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-[#111114]/90 px-4 py-2.5 sm:px-6">
       <div className="flex min-w-0 items-center gap-2.5">
-        <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
-          {title}
-        </h1>
+        {isEditing ? (
+          <div className="flex items-center gap-1">
+            <Input
+              autoFocus
+              value={draftTitle}
+              disabled={isSaving}
+              onChange={(e) => setDraftTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void saveTitle();
+                } else if (e.key === "Escape") {
+                  setIsEditing(false);
+                }
+              }}
+              aria-label="Edit current session title"
+              className="h-7 w-56 rounded-[4px] border-[#8b5cf6]/50 bg-[#09090b] px-2 text-xs"
+            />
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              disabled={isSaving}
+              onClick={() => void saveTitle()}
+              aria-label="Save title"
+              className="h-7 w-7 rounded-[4px] text-emerald-400 hover:bg-[#1c1c1f]"
+            >
+              <Check className="size-3.5" />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              disabled={isSaving}
+              onClick={() => setIsEditing(false)}
+              aria-label="Cancel edit"
+              className="h-7 w-7 rounded-[4px] text-zinc-400 hover:bg-[#1c1c1f]"
+            >
+              <X className="size-3.5" />
+            </Button>
+          </div>
+        ) : (
+          <div className="flex min-w-0 items-center gap-1.5">
+            <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
+              {displayTitle}
+            </h1>
+            {liveSession && (
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                onClick={() => {
+                  setDraftTitle(displayTitle);
+                  setIsEditing(true);
+                }}
+                aria-label="Rename session"
+                className="h-6 w-6 shrink-0 rounded-[4px] text-zinc-500 hover:bg-[#1c1c1f] hover:text-foreground"
+              >
+                <Pencil className="size-3" />
+              </Button>
+            )}
+          </div>
+        )}
+
         <Badge
           variant="outline"
           className="h-5 rounded-[2px] border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-1.5 text-[10px] font-medium text-[#a78bfa]"
         >
           {frameworkLabel}
-        </Badge>
-        <Badge
-          variant="outline"
-          className="hidden sm:inline-flex h-5 rounded-[2px] border-border bg-[#18181b] px-1.5 font-mono text-[10px] text-zinc-400"
-        >
-          #{sessionId}
         </Badge>
       </div>
 

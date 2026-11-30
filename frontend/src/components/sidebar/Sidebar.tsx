@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Compass,
   FolderKanban,
@@ -11,12 +11,13 @@ import {
   Network,
   Plus,
   Settings,
-  Sparkles,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { SessionList } from "@/components/sidebar/SessionList";
+import { useModels } from "@/hooks/useModels";
+import { useSession } from "@/hooks/useSession";
 import { FRAMEWORK_ITEMS, TEMPLATE_PREVIEW_NAMES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -24,37 +25,71 @@ interface SidebarProps {
   onNavigate?: () => void;
 }
 
-const WORKSPACE_LINKS = [
-  { href: "/chat", label: "Chat Studio", icon: MessageSquare, matchPrefix: "/chat" },
-  {
-    href: "/ideas/demo-session",
-    label: "Idea Board",
-    icon: Lightbulb,
-    matchPrefix: "/ideas",
-  },
-  {
-    href: "/mindmap/demo-session",
-    label: "Mind Map",
-    icon: Network,
-    matchPrefix: "/mindmap",
-  },
-  { href: "/settings", label: "Settings", icon: Settings, matchPrefix: "/settings" },
-] as const;
+const SESSION_PATH_REGEX = /^\/(?:chat|ideas|mindmap)\/([^/]+)/;
 
 export function SidebarContent({ onNavigate }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { sessions, createSession } = useSession();
+  const { selectedModel } = useModels();
+
+  const pathMatch = SESSION_PATH_REGEX.exec(pathname);
+  const currentRouteSessionId = pathMatch?.[1] ?? null;
+  const fallbackSessionId =
+    sessions.find((s) => s.status === "active")?.id ?? sessions[0]?.id ?? null;
+  const targetSessionId = currentRouteSessionId ?? fallbackSessionId;
+
+  const workspaceLinks = [
+    {
+      href: "/chat",
+      label: "Chat Studio",
+      icon: MessageSquare,
+      matchPrefix: "/chat",
+    },
+    {
+      href: targetSessionId ? `/ideas/${targetSessionId}` : "/chat",
+      label: "Idea Board",
+      icon: Lightbulb,
+      matchPrefix: "/ideas",
+    },
+    {
+      href: targetSessionId ? `/mindmap/${targetSessionId}` : "/chat",
+      label: "Mind Map",
+      icon: Network,
+      matchPrefix: "/mindmap",
+    },
+    {
+      href: "/settings",
+      label: "Settings",
+      icon: Settings,
+      matchPrefix: "/settings",
+    },
+  ] as const;
+
+  async function handleNewSession() {
+    try {
+      const created = await createSession({
+        title: "New Brainstorm",
+        model: selectedModel,
+      });
+      router.push(`/chat/${created.id}`);
+      onNavigate?.();
+    } catch {
+      router.push("/chat");
+      onNavigate?.();
+    }
+  }
 
   return (
     <div className="flex h-full flex-col bg-[#111114] text-sidebar-foreground">
       <div className="p-3">
         <Button
-          asChild
+          type="button"
+          onClick={() => void handleNewSession()}
           className="w-full justify-start gap-2 rounded-[4px] bg-[#8b5cf6] text-xs font-medium text-white shadow-[0_0_16px_rgba(139,92,246,0.28)] transition-all hover:bg-[#7c3aed]"
         >
-          <Link href="/chat" onClick={onNavigate}>
-            <Plus className="size-4" />
-            New Session
-          </Link>
+          <Plus className="size-4" />
+          New Session
         </Button>
       </div>
 
@@ -66,12 +101,12 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
               Workspace
             </p>
             <nav className="space-y-0.5">
-              {WORKSPACE_LINKS.map((item) => {
+              {workspaceLinks.map((item) => {
                 const Icon = item.icon;
                 const active = pathname.startsWith(item.matchPrefix);
                 return (
                   <Link
-                    key={item.href}
+                    key={item.label}
                     href={item.href}
                     onClick={onNavigate}
                     className={cn(
@@ -96,35 +131,9 @@ export function SidebarContent({ onNavigate }: SidebarProps) {
 
           <Separator className="bg-border" />
 
-          {/* Recent Sessions (hydrated in Phase 5) */}
-          <section className="space-y-1.5">
-            <div className="flex items-center justify-between px-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Recent Sessions
-              </span>
-              <Badge
-                variant="outline"
-                className="h-4 rounded-[2px] border-border px-1 text-[9px] text-muted-foreground"
-              >
-                Phase 5
-              </Badge>
-            </div>
-            <Link
-              href="/chat/demo-session"
-              onClick={onNavigate}
-              className={cn(
-                "flex items-center justify-between rounded-[4px] border px-2.5 py-2 text-xs transition-colors glow-violet",
-                pathname === "/chat/demo-session"
-                  ? "border-[#8b5cf6]/40 bg-[#1c1c1f] text-foreground"
-                  : "border-border/70 bg-[#18181b]/70 text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <span className="truncate">Preview Session Shell</span>
-              <Sparkles className="size-3 shrink-0 text-[#a78bfa]" />
-            </Link>
-            <p className="px-2 text-[11px] leading-relaxed text-zinc-500">
-              Saved sessions will list here once persistence & auth are wired.
-            </p>
+          {/* Live User Sessions */}
+          <section>
+            <SessionList onNavigate={onNavigate} />
           </section>
 
           <Separator className="bg-border" />

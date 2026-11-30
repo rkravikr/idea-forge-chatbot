@@ -12,6 +12,7 @@ from app.routers.auth import router as auth_router
 from app.routers.chat import router as chat_router
 from app.routers.health import router as health_router
 from app.routers.models import router as models_router
+from app.routers.sessions import router as sessions_router
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     application.include_router(health_router)
     application.include_router(auth_router)
     application.include_router(models_router)
+    application.include_router(sessions_router)
     application.include_router(chat_router)
 
     @application.get("/", tags=["root"])

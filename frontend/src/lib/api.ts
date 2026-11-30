@@ -9,7 +9,12 @@ import type {
   ModelsListResponse,
   OpenRouterStatusResponse,
   RegisterPayload,
+  SessionCreatePayload,
+  SessionListResponse,
   SessionMessagesResponse,
+  SessionStatus,
+  SessionUpdatePayload,
+  BrainstormSession,
   User,
 } from "@/types";
 
@@ -134,6 +139,68 @@ export async function getSessionMessages(
     {
       method: "GET",
       cache: "no-store",
+    }
+  );
+}
+
+export async function listSessions(params?: {
+  status?: SessionStatus;
+  q?: string;
+}): Promise<SessionListResponse> {
+  const search = new URLSearchParams();
+  if (params?.status) search.set("status", params.status);
+  if (params?.q && params.q.trim()) search.set("q", params.q.trim());
+  const query = search.toString();
+  return apiFetch<SessionListResponse>(
+    `/api/sessions${query ? `?${query}` : ""}`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+}
+
+export async function createSession(
+  payload: SessionCreatePayload
+): Promise<BrainstormSession> {
+  return apiFetch<BrainstormSession>("/api/sessions", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getSession(
+  sessionId: string
+): Promise<BrainstormSession> {
+  return apiFetch<BrainstormSession>(
+    `/api/sessions/${encodeURIComponent(sessionId)}`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+}
+
+export async function updateSession(
+  sessionId: string,
+  payload: SessionUpdatePayload
+): Promise<BrainstormSession> {
+  return apiFetch<BrainstormSession>(
+    `/api/sessions/${encodeURIComponent(sessionId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function deleteSession(
+  sessionId: string
+): Promise<MessageResponse> {
+  return apiFetch<MessageResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}`,
+    {
+      method: "DELETE",
     }
   );
 }

@@ -1,0 +1,171 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  ApiError,
+  createSession as apiCreateSession,
+  deleteSession as apiDeleteSession,
+  listSessions as apiListSessions,
+  updateSession as apiUpdateSession,
+} from "@/lib/api";
+import type {
+  BrainstormSession,
+  SessionCreatePayload,
+  SessionStatus,
+} from "@/types";
+
+export interface SessionContextValue {
+  sessions: BrainstormSession[];
+  isLoading: boolean;
+  error: string | null;
+  statusFilter: SessionStatus;
+  setStatusFilter: (status: SessionStatus) => void;
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
+  refreshSessions: () => Promise<void>;
+  createSession: (payload?: SessionCreatePayload) => Promise<BrainstormSession>;
+  renameSession: (sessionId: string, title: string) => Promise<BrainstormSession>;
+  toggleArchiveSession: (
+    sessionId: string,
+    nextStatus: SessionStatus
+  ) => Promise<BrainstormSession>;
+  deleteSession: (sessionId: string) => Promise<void>;
+}
+
+const SessionContext = createContext<SessionContextValue | null>(null);
+
+export function SessionProvider({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  const [sessions, setSessions] = useState<BrainstormSession[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<SessionStatus>("active");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const refreshSessions = useCallback(async () => {
+    setError(null);
+    try {
+      const res = await apiListSessions();
+      setSessions(res.sessions);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Failed to load sessions."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+
+    apiListSessions()
+      .then((res) => {
+        if (!active) return;
+        setSessions(res.sessions);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof ApiError ? err.message : "Failed to load sessions."
+        );
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated]);
+
+  const createSession = useCallback(
+    async (payload: SessionCreatePayload = {}): Promise<BrainstormSession> => {
+      const created = await apiCreateSession(payload);
+      setSessions((prev) => [created, ...prev]);
+      return created;
+    },
+    []
+  );
+
+  const renameSession = useCallback(
+    async (sessionId: string, title: string): Promise<BrainstormSession> => {
+      const updated = await apiUpdateSession(sessionId, { title });
+      setSessions((prev) =>
+        prev.map((item) => (item.id === sessionId ? updated : item))
+      );
+      return updated;
+    },
+    []
+  );
+
+  const toggleArchiveSession = useCallback(
+    async (
+      sessionId: string,
+      nextStatus: SessionStatus
+    ): Promise<BrainstormSession> => {
+      const updated = await apiUpdateSession(sessionId, { status: nextStatus });
+      setSessions((prev) =>
+        prev.map((item) => (item.id === sessionId ? updated : item))
+      );
+      return updated;
+    },
+    []
+  );
+
+  const deleteSession = useCallback(async (sessionId: string): Promise<void> => {
+    await apiDeleteSession(sessionId);
+    setSessions((prev) => prev.filter((item) => item.id !== sessionId));
+  }, []);
+
+  const value = useMemo<SessionContextValue>(
+    () => ({
+      sessions,
+      isLoading,
+      error,
+      statusFilter,
+      setStatusFilter,
+      searchQuery,
+      setSearchQuery,
+      refreshSessions,
+      createSession,
+      renameSession,
+      toggleArchiveSession,
+      deleteSession,
+    }),
+    [
+      sessions,
+      isLoading,
+      error,
+      statusFilter,
+      searchQuery,
+      refreshSessions,
+      createSession,
+      renameSession,
+      toggleArchiveSession,
+      deleteSession,
+    ]
+  );
+
+  return (
+    <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
+  );
+}
+
+export function useSessionContext(): SessionContextValue {
+  const context = useContext(SessionContext);
+  if (!context) {
+    throw new Error("useSession must be used within a SessionProvider");
+  }
+  return context;
+}

@@ -27,6 +27,7 @@ from app.services.ai_service import (
     fetch_free_models,
     stream_free_completion,
 )
+from app.services.session_service import get_owned_session
 from app.utils.dependencies import get_current_user
 
 logger = logging.getLogger(__name__)
@@ -45,26 +46,6 @@ def _format_sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
-def _get_owned_session(
-    db: Session,
-    *,
-    session_id: uuid.UUID,
-    user_id: uuid.UUID,
-) -> BrainstormSession:
-    session = db.scalar(
-        select(BrainstormSession).where(
-            BrainstormSession.id == session_id,
-            BrainstormSession.user_id == user_id,
-        )
-    )
-    if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Session not found",
-        )
-    return session
-
-
 @router.get("/api/sessions/{session_id}/messages", response_model=SessionMessagesResponse)
 def get_session_messages(
     session_id: uuid.UUID,
@@ -72,7 +53,7 @@ def get_session_messages(
     db: Annotated[Session, Depends(get_db)],
 ) -> SessionMessagesResponse:
     """Return ordered messages for a session owned by the authenticated user."""
-    session = _get_owned_session(db, session_id=session_id, user_id=current_user.id)
+    session = get_owned_session(db, session_id=session_id, user_id=current_user.id)
     messages = db.scalars(
         select(Message)
         .where(Message.session_id == session.id)
@@ -112,7 +93,7 @@ async def stream_chat(
         ) from exc
 
     if payload.session_id is not None:
-        session = _get_owned_session(
+        session = get_owned_session(
             db,
             session_id=payload.session_id,
             user_id=current_user.id,

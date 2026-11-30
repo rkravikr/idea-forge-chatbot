@@ -17,7 +17,7 @@
 | 2  | Frontend Scaffold               | Completed   | 2026-11-30 | `PASS` (4/4 tests + build) |
 | 3  | Auth (Backend + Frontend)       | Completed   | 2026-11-30 | `PASS` (25/25 backend + 8/8 frontend + build) |
 | 4  | Core Chat + Streaming           | Completed   | 2026-11-30 | `PASS` (53/53 backend + 12/12 frontend + live OpenRouter SSE) |
-| 5  | Sessions CRUD                   | Pending     | —          | —                    |
+| 5  | Sessions CRUD                   | Completed   | 2026-11-30 | `PASS` (57/57 backend + 14/14 frontend + build) |
 | 6  | Templates                       | Pending     | —          | —                    |
 | 7  | Frameworks (SCAMPER + Six Hats) | Pending     | —          | —                    |
 | 8  | Idea Extraction & Cards         | Pending     | —          | —                    |
@@ -360,3 +360,64 @@ Implemented live OpenRouter free-only AI integration, SSE chat streaming (`POST 
   - `GET /api/models` → `200` (`12` options including `auto`, `free_only_enforced: true`)
   - `POST /api/chat/stream` with `model: "openai/gpt-4o"` → `400` (`Blocked non-free model 'openai/gpt-4o'...`)
   - `POST /api/chat/stream` with `model: "auto"` → `200` (`48` SSE events, streamed and persisted via `nvidia/nemotron-3-ultra-550b-a55b:free`, `GET /api/sessions/{id}/messages` returned `2` persisted messages), followed by cleanup of the temporary smoke-test rows (`4` rows deleted).
+
+
+---
+
+## Phase 5 — Sessions CRUD (2026-11-30)
+
+### Summary
+Implemented full brainstorming session lifecycle management across FastAPI and Next.js: owner-isolated session CRUD (`GET/POST /api/sessions`, `GET/PATCH/DELETE /api/sessions/{session_id}`) with message/idea aggregate counts, status filtering, search, paid-model blocking, shared ownership helper refactor, and live sidebar management (`SessionProvider`, `useSession`, `SessionList`, `SessionItem`) supporting creation, switching, inline renaming, archiving/unarchiving, search, and confirmed deletion.
+
+### Gravitas Policy Record
+```json
+{
+  "planning": "compact",
+  "context_depth": "dependency",
+  "verification_depth": "impact",
+  "delegation": "none",
+  "reason_codes": ["multiple-files", "crud-endpoints", "shared-helper"]
+}
+```
+
+### Files Created & Modified
+
+#### 1. Backend Sessions API (`backend/`)
+- `backend/app/schemas/session.py` *(created)* & `backend/app/schemas/__init__.py` *(modified)* — Added `SessionCreate`, `SessionUpdate`, `SessionPublic` (with `message_count` and `idea_count`), and `SessionListResponse` with title whitespace normalization.
+- `backend/app/services/session_service.py` *(created)* — Extracted shared `get_owned_session()`, plus `validate_session_model_choice()` (enforcing `"auto"`, `:free`, or `openrouter/free`), batched `_get_session_counts()`, `serialize_session()`, `list_user_sessions()`, `create_user_session()`, `update_user_session()`, and `delete_user_session()`.
+- `backend/app/routers/sessions.py` *(created)* — Exposed `GET /api/sessions` (with `status` and `q` query filters), `POST /api/sessions`, `GET /api/sessions/{session_id}`, `PATCH /api/sessions/{session_id}`, and `DELETE /api/sessions/{session_id}`.
+- `backend/app/routers/chat.py` *(modified)* — Removed duplicate `_get_owned_session` and reused `get_owned_session` from `app.services.session_service`.
+- `backend/app/main.py` *(modified)* — Mounted `sessions_router`.
+- `backend/tests/test_sessions.py` *(created)* — Added 4 test suites covering `401` auth enforcement, create/list/count/rename/archive/search/cascade-delete lifecycle, paid-model & blank-title rejection, missing-template `404`, and cross-user `404` owner isolation.
+
+#### 2. Frontend Session Management & Sidebar (`frontend/`)
+- `frontend/src/types/index.ts` *(modified)* — Added `message_count`, `idea_count`, `SessionListResponse`, `SessionCreatePayload`, and `SessionUpdatePayload`.
+- `frontend/src/lib/api.ts` *(modified)* — Added `listSessions()`, `createSession()`, `getSession()`, `updateSession()`, and `deleteSession()`.
+- `frontend/src/components/sidebar/SessionProvider.tsx` *(created)* & `frontend/src/hooks/useSession.ts` *(created)* — React context and `useSession()` hook managing live sessions, filters (`active`/`archived`), search query, and CRUD mutations.
+- `frontend/src/components/sidebar/SessionItem.tsx` *(created)* — Sidebar session item with active highlight, message count badge, inline rename (`Enter`/`Escape`), archive/unarchive menu item, and delete confirmation `Dialog`.
+- `frontend/src/components/sidebar/SessionList.tsx` *(created)* — Searchable, filterable (`Active`/`Archived`) session list with loading and empty states.
+- `frontend/src/components/sidebar/Sidebar.tsx` *(modified)* — Replaced the Phase 5 placeholder with `<SessionList />`, wired `+ New Session` creation button, and linked `Idea Board` / `Mind Map` dynamically to the active or latest session.
+- `frontend/src/components/layout/DashboardShell.tsx` *(modified)* — Wrapped authenticated shell in `<SessionProvider>`.
+- `frontend/src/components/layout/SessionWorkspaceBar.tsx` *(modified)* — Synced live session title from `SessionProvider` and added inline title renaming.
+- `frontend/src/components/chat/ChatWorkspace.tsx` *(modified)* — Triggered `refreshSessions()` on session creation and completed turns so sidebar ordering and message counts stay current.
+- `frontend/src/lib/__tests__/sessions.test.ts` *(created)* — Added unit tests for `listSessions` query building and create/get/update/delete API helpers.
+
+### Technical Decisions & Issues Resolved
+1. **Shared Ownership Helper (`get_owned_session`):** Eliminated duplicate ownership check logic between `routers/chat.py` and `routers/sessions.py` by consolidating into `app/services/session_service.py`.
+2. **Batched Aggregate Counts:** Computed `message_count` and `idea_count` in two grouped SQL `COUNT` queries inside `_get_session_counts()` instead of per-session N+1 queries.
+3. **Free-Only Model Check in Session CRUD:** Validated `model` fields on both `POST /api/sessions` and `PATCH /api/sessions/{id}` via `validate_session_model_choice()` so paid models cannot be saved even outside `/api/chat/stream`.
+
+### Verification Evidence (Executed After Final Code Edit)
+- **Backend Lint (`ruff check .`):** `All checks passed!` (exit code `0`)
+- **Backend Migrations (`alembic check`):** `No new upgrade operations detected.`
+- **Backend Gravitas Runner (`verify.py --lang python --cmd ".venv/Scripts/python.exe -m pytest -v"`):**
+  - `57 passed, 2 warnings in 7.82s` (4 new session tests + 53 prior tests)
+  - `VERDICT: PASS`
+- **Frontend TypeScript (`npm.cmd run typecheck`):** Passed (exit code `0`)
+- **Frontend ESLint (`npm.cmd run lint`):** Passed (exit code `0`)
+- **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):**
+  - `4 passed (4)` files, `14 passed (14)` tests
+  - `VERDICT: PASS`
+- **Frontend Production Build (`npm.cmd run build`):** Compiled in `1.4s`, TypeScript in `3.0s`, generated 8/8 pages cleanly.
+- **Live Full-Stack Session CRUD Smoke Test (Uvicorn `:3001` + Next.js `:3000`):**
+  - `POST /api/sessions` (`201`) → `GET /api/sessions` (`200`, `total: 1`) → `PATCH /api/sessions/{id}` (`200`, renamed & archived) → `GET /chat/{id}` (`200`) → `DELETE /api/sessions/{id}` (`200` + `404` verify), followed by cleanup of the smoke-test user row.

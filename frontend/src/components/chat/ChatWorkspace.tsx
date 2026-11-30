@@ -8,6 +8,7 @@ import { ChatInput } from "@/components/chat/ChatInput";
 import { SessionWorkspaceBar } from "@/components/layout/SessionWorkspaceBar";
 import { useChat } from "@/hooks/useChat";
 import { useModels } from "@/hooks/useModels";
+import { useSession } from "@/hooks/useSession";
 
 interface ChatWorkspaceProps {
   sessionId?: string | null;
@@ -16,12 +17,14 @@ interface ChatWorkspaceProps {
 export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
   const router = useRouter();
   const { selectedModel } = useModels();
+  const { refreshSessions } = useSession();
 
   const handleSessionCreated = useCallback(
     (newSessionId: string) => {
+      void refreshSessions();
       router.replace(`/chat/${newSessionId}`);
     },
-    [router]
+    [refreshSessions, router]
   );
 
   const {
@@ -39,6 +42,14 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
     onSessionCreated: handleSessionCreated,
   });
 
+  const handleSend = useCallback(
+    async (text: string) => {
+      await sendMessage(text);
+      void refreshSessions();
+    },
+    [refreshSessions, sendMessage]
+  );
+
   return (
     <div className="flex flex-1 flex-col justify-between">
       <div className="flex flex-1 flex-col">
@@ -55,7 +66,7 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
             messages={messages}
             isLoadingHistory={isLoadingHistory}
             isStreaming={isStreaming}
-            onSelectStarter={(prompt) => void sendMessage(prompt)}
+            onSelectStarter={(prompt) => void handleSend(prompt)}
           />
         </div>
       </div>
@@ -73,7 +84,7 @@ export function ChatWorkspace({ sessionId = null }: ChatWorkspaceProps) {
           )}
 
           <ChatInput
-            onSend={sendMessage}
+            onSend={handleSend}
             onStop={stopStreaming}
             isStreaming={isStreaming}
             selectedModel={selectedModel}

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/sheet";
 import { Header } from "@/components/layout/Header";
 import { ModelProvider } from "@/components/layout/ModelProvider";
+import { SessionProvider } from "@/components/sidebar/SessionProvider";
 import { Sidebar, SidebarContent } from "@/components/sidebar/Sidebar";
 import { useAuth } from "@/hooks/useAuth";
 import { APP_NAME } from "@/lib/constants";
@@ -47,7 +48,8 @@ export function DashboardShell({ children }: DashboardShellProps) {
 
   return (
     <ModelProvider>
-      <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <SessionProvider>
+        <div className="flex min-h-screen flex-col bg-background text-foreground">
         <Header onOpenMobileSidebar={() => setMobileOpen(true)} />
 
         <div className="flex flex-1 overflow-hidden">
@@ -75,6 +77,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           </motion.main>
         </div>
       </div>
+      </SessionProvider>
     </ModelProvider>
   );
 }

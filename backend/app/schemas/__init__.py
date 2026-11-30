@@ -19,6 +19,12 @@ from app.schemas.model import (
     ModelsListResponse,
     OpenRouterStatusResponse,
 )
+from app.schemas.session import (
+    SessionCreate,
+    SessionListResponse,
+    SessionPublic,
+    SessionUpdate,
+)
 
 
 class HealthResponse(BaseModel):
@@ -43,4 +49,8 @@ __all__ = [
     "FreeModelInfo",
     "ModelsListResponse",
     "OpenRouterStatusResponse",
+    "SessionCreate",
+    "SessionUpdate",
+    "SessionPublic",
+    "SessionListResponse",
 ]
