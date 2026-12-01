@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" class="h-full antialiased">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spur — AI Brainstorming Studio</title>
+    <meta
+      name="description"
+      content="AI-powered brainstorming studio for structured ideation, idea refinement, and mind mapping."
+    />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-icon.png" />
+    <script>
+      (function () {
+        try {
+          var t =
+            localStorage.getItem("spur_theme") ||
+            localStorage.getItem("ideaforge_theme");
+          if (t === "light") {
+            document.documentElement.classList.remove("dark");
+            document.documentElement.style.colorScheme = "light";
+          } else {
+            document.documentElement.classList.add("dark");
+            document.documentElement.style.colorScheme = "dark";
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="min-h-full bg-background text-foreground flex flex-col">
+    <div id="root" class="flex min-h-full flex-1 flex-col"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

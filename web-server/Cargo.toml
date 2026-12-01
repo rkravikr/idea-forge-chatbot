@@ -1,0 +1,13 @@
+[package]
+name = "spur-web-server"
+version = "0.1.0"
+edition = "2021"
+description = "Standalone Rust HTTP/SSE server for Spur Web deployment"
+
+[dependencies]
+axum = "0.8"
+dotenvy = "0.15"
+spur-core = { path = "../core-rust" }
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["fs"] }
+tracing = "0.1"

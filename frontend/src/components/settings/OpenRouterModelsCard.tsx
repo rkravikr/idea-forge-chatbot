@@ -1,17 +1,26 @@
 "use client";
 
-import { Check, RefreshCw, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { isTauri } from "@tauri-apps/api/core";
+import { Check, KeyRound, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
 import { ModelSelector } from "@/components/layout/ModelSelector";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useModels } from "@/hooks/useModels";
+import {
+  getOpenRouterKeyStatus,
+  saveOpenRouterKey,
+  type OpenRouterKeyStatus,
+} from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /**
- * Unified Model Selection section combining Default Model picker and the
- * verified $0 OpenRouter free pool list.
+ * Unified Model Selection section combining Default Model picker, desktop
+ * local OpenRouter API key entry, and the verified $0 OpenRouter free pool list.
  */
 export function OpenRouterModelsCard() {
+  const desktopMode = isTauri();
   const {
     models,
     selectedModel,
@@ -20,6 +29,42 @@ export function OpenRouterModelsCard() {
     isLoading,
     refreshModels,
   } = useModels();
+
+  const [keyInput, setKeyInput] = useState("");
+  const [keyStatus, setKeyStatus] = useState<OpenRouterKeyStatus | null>(null);
+  const [savingKey, setSavingKey] = useState(false);
+  const [keyFeedback, setKeyFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!desktopMode) return;
+    getOpenRouterKeyStatus()
+      .then((res) => setKeyStatus(res))
+      .catch(() => {});
+  }, [desktopMode]);
+
+  async function handleSaveKey(event: React.FormEvent) {
+    event.preventDefault();
+    if (!desktopMode) return;
+    setSavingKey(true);
+    setKeyFeedback(null);
+    try {
+      const updated = await saveOpenRouterKey(keyInput);
+      setKeyStatus(updated);
+      setKeyInput("");
+      setKeyFeedback(
+        updated.configured
+          ? "OpenRouter API key saved locally."
+          : "OpenRouter API key cleared."
+      );
+      void refreshModels();
+    } catch (err) {
+      setKeyFeedback(
+        err instanceof Error ? err.message : "Could not save API key."
+      );
+    } finally {
+      setSavingKey(false);
+    }
+  }
 
   return (
     <div className="space-y-7">
@@ -45,6 +90,64 @@ export function OpenRouterModelsCard() {
           <ModelSelector />
         </div>
       </section>
+
+      {desktopMode && (
+        <section className="space-y-3">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold text-foreground">
+              OpenRouter API Key
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Stored locally in your AppData folder for free-tier inference.
+            </p>
+          </div>
+
+          <form
+            onSubmit={(e) => void handleSaveKey(e)}
+            className="space-y-3 rounded-xl border border-border bg-card/55 px-4 py-3.5 text-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <KeyRound className="size-3.5 text-muted-foreground" />
+                <span className="font-medium text-foreground">
+                  {keyStatus?.configured && keyStatus.masked_key
+                    ? `Active key: ${keyStatus.masked_key}`
+                    : "No OpenRouter API key saved yet"}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Input
+                  type="password"
+                  value={keyInput}
+                  disabled={savingKey}
+                  onChange={(e) => setKeyInput(e.target.value)}
+                  placeholder="sk-or-v1-..."
+                  aria-label="OpenRouter API Key"
+                  className="h-8 w-56 rounded-md border-border bg-background px-2.5 font-mono text-xs"
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={savingKey || !keyInput.trim()}
+                  className="h-8 rounded-md px-3 text-xs"
+                >
+                  {savingKey ? (
+                    <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                  ) : null}
+                  Save Key
+                </Button>
+              </div>
+            </div>
+
+            {keyFeedback && (
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                {keyFeedback}
+              </p>
+            )}
+          </form>
+        </section>
+      )}
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

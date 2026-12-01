@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { Lightbulb, Loader2, Sparkles } from "lucide-react";
 import { SpurMark } from "@/components/brand/SpurMark";
 import { MarkdownContent } from "@/components/chat/MarkdownContent";

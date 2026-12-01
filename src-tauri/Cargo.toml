@@ -1,0 +1,23 @@
+[package]
+name = "spur"
+version = "0.1.0"
+description = "Spur — AI Brainstorming Studio Desktop App"
+authors = ["Spur"]
+edition = "2021"
+
+[lib]
+name = "spur_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+spur-core = { path = "../core-rust" }
+tauri = { version = "2", features = [] }
+tauri-plugin-process = "2"
+tauri-plugin-updater = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

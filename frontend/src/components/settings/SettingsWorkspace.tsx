@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link, useSearchParams } from "@/lib/router";
 import { BackendStatusBadge } from "@/components/layout/BackendStatusBadge";
 import { WorkspaceTopEdge } from "@/components/layout/WorkspaceTopEdge";
 import { AccountCard } from "@/components/settings/AccountCard";
+import { AppUpdatesSection } from "@/components/settings/AppUpdatesSection";
 import { AppearanceCard } from "@/components/settings/AppearanceCard";
 import { ArchivedSessionsCard } from "@/components/settings/ArchivedSessionsCard";
 import { ChatPreferencesCard } from "@/components/settings/ChatPreferencesCard";
@@ -74,13 +74,15 @@ function SystemAndShortcutsSection() {
                 API Endpoint
               </h3>
               <p className="text-[11px] text-muted-foreground">
-                Configured via NEXT_PUBLIC_API_URL
+                Configured via VITE_API_URL or desktop runtime
               </p>
             </div>
             <code className="font-mono text-foreground">{API_BASE_URL}</code>
           </div>
         </div>
       </section>
+
+      <AppUpdatesSection />
     </div>
   );
 }

@@ -1,17 +1,35 @@
 import type { FrameworkType, FreeModelInfo } from "@/types";
 
+declare global {
+  interface Window {
+    __SPUR_API_URL__?: string;
+  }
+}
+
+function readRuntimeEnv(key: "API_URL" | "APP_NAME"): string | undefined {
+  const viteKey = key === "API_URL" ? "VITE_API_URL" : "VITE_APP_NAME";
+  const nextKey = key === "API_URL" ? "NEXT_PUBLIC_API_URL" : "NEXT_PUBLIC_APP_NAME";
+  const viteVal = (import.meta as { env?: Record<string, string | undefined> })?.env?.[viteKey];
+  if (viteVal?.trim()) return viteVal.trim();
+  if (typeof process !== "undefined" && process.env?.[nextKey]?.trim()) {
+    return process.env[nextKey]?.trim();
+  }
+  return undefined;
+}
+
 /**
  * Centralized application metadata for Spur.
- * Override NEXT_PUBLIC_APP_NAME in env if deploying a custom instance.
+ * Override VITE_APP_NAME / VITE_API_URL in env, or inject window.__SPUR_API_URL__ in Tauri.
  */
-export const APP_NAME =
-  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Spur";
+export const APP_NAME = readRuntimeEnv("APP_NAME") || "Spur";
 
 export const APP_DESCRIPTION =
   "AI-powered brainstorming studio for structured ideation, idea refinement, and mind mapping.";
 
 export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:3001"
+  (typeof window !== "undefined" ? window.__SPUR_API_URL__?.trim() : undefined) ||
+  readRuntimeEnv("API_URL") ||
+  "http://localhost:3001"
 ).replace(/\/+$/, "");
 
 export const CURATED_FREE_MODELS: FreeModelInfo[] = [

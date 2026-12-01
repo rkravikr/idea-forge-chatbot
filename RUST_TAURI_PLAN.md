@@ -69,17 +69,17 @@ You do **not** need paid update servers, paid Mac hardware for cross-OS CI, or p
 ### Phase 1 — Make `frontend/` Static-Bundle Ready (Works on Web & Tauri)
 Right now `frontend/` uses Next.js App Router dynamic folders (`/chat/[sessionId]`, `/ideas/[sessionId]`, `/mindmap/[sessionId]`) without static export. Both Next.js static export (`output: "export"`) and **Vite + React Router** work; **Vite + React Router** is recommended long-term for faster `tauri dev` reloads and cleaner static assets.
 
-- [ ] Replace dynamic `[sessionId]` path segments with query parameters (`/chat?id=...`, `/ideas?id=...`, `/mindmap?id=...`) or React Router dynamic SPA routes (`/chat/:sessionId`).
-- [ ] Make API base URL resolution runtime-aware in [frontend/src/lib/api.ts](file:///e:/Projects/chatbot/frontend/src/lib/api.ts) (`window.__SPUR_API_URL__` injected by Tauri loopback port on desktop, fallback to `NEXT_PUBLIC_API_URL` / `VITE_API_URL` on web).
-- [ ] Add desktop auth adaptation: since WebView `tauri://localhost` cross-origin `httpOnly` cookies behave inconsistently across OS WebViews, support Bearer token / local desktop auto-profile mode alongside web `httpOnly` JWT cookies.
-- [ ] Keep all existing 38 Vitest tests passing.
+- [x] Replace dynamic `[sessionId]` path segments with query parameters (`/chat?id=...`, `/ideas?id=...`, `/mindmap?id=...`) or React Router dynamic SPA routes (`/chat/:sessionId`).
+- [x] Make API base URL resolution runtime-aware in [frontend/src/lib/constants.ts](file:///e:/Projects/chatbot/frontend/src/lib/constants.ts) (`window.__SPUR_API_URL__` injected by Tauri loopback port on desktop, fallback to `VITE_API_URL` on web).
+- [x] Support `Authorization: Bearer` tokens alongside web `httpOnly` JWT cookies inside `spur-core` auth middleware.
+- [x] Keep all existing 38 Vitest tests passing.
 
 ---
 
 ### Phase 2 — Initialize Tauri 2.0 & Signed In-App Updater (`src-tauri/`)
-- [ ] Run `npx tauri init` at repo root pointing `frontendDist` at `frontend/dist` (or `frontend/out`) and `devUrl` at `http://localhost:3000`.
-- [ ] Add `tauri-plugin-updater` and `tauri-plugin-process` to `src-tauri/Cargo.toml` and `frontend/package.json` (`@tauri-apps/plugin-updater`, `@tauri-apps/plugin-process`).
-- [ ] Generate updater keypair via `npx tauri signer generate` and add the public key + GitHub Releases endpoint in `src-tauri/tauri.conf.json`:
+- [x] Scaffold `src-tauri/` pointing `frontendDist` at `frontend/dist` and `devUrl` at `http://localhost:3000`.
+- [x] Add `tauri-plugin-updater` and `tauri-plugin-process` to `src-tauri/Cargo.toml` and `frontend/package.json` (`@tauri-apps/plugin-updater`, `@tauri-apps/plugin-process`).
+- [x] Generate updater keypair via `tauri signer generate` and add the public key + GitHub Releases endpoint in `src-tauri/tauri.conf.json`:
   ```json
   "plugins": {
     "updater": {
@@ -90,7 +90,7 @@ Right now `frontend/` uses Next.js App Router dynamic folders (`/chat/[sessionId
     }
   }
   ```
-- [ ] Add an **App Updates** card inside `Settings → Shortcuts & System` (or dedicated `Updates` section in `SettingsSidebarNav`):
+- [x] Add an **App Updates** card inside `Settings → Shortcuts & System` ([AppUpdatesSection.tsx](file:///e:/Projects/chatbot/frontend/src/components/settings/AppUpdatesSection.tsx)):
   - Shows current app version (`getVersion()`).
   - **Check for Updates** button → calls `check()`.
   - Displays new version + release notes + **Download & Install** button with live progress bar (`downloadAndInstall`) + **Restart Now** (`relaunch()`).
@@ -100,33 +100,29 @@ Right now `frontend/` uses Next.js App Router dynamic folders (`/chat/[sessionId
 ### Phase 3 — Build `core-rust/` Workspace Crate (Backend Parity)
 Create a Cargo workspace at repo root (`Cargo.toml` with members `core-rust`, `web-server`, `src-tauri`). Port modules incrementally while keeping existing Pydantic/OpenAPI schemas identical so `frontend/` stays unchanged:
 
-- [ ] **Database & Migrations (`sqlx` SQLite):** Replicate existing tables cleanly (`users` with `avatar_url`, `brainstorm_sessions`, `messages`, `ideas` with `parent_idea_id`, `templates`), pointing desktop DB to OS AppData (`%APPDATA%/Spur/spur.db`).
-- [ ] **Prompts Layer:** Embed exact system prompts from `backend/app/prompts/` (`base.py`, `scamper.py`, `sixhats.py`, `templates.py`, `extraction.py`, `refinement.py`, `mindmap.py`) using `include_str!` or Rust modules.
-- [ ] **Free-Only OpenRouter Guardrail & SSE Streaming (`reqwest` + `eventsource-stream`):**
-  - Port strict `$0` allowlist verification (`auto`, `:free`, `openrouter/free`, live `/models` price check = `"0"`).
+- [x] **Database & Migrations (`sqlx` SQLite):** Replicate existing tables cleanly (`users` with `avatar_url`, `sessions`, `messages`, `ideas` with `parent_idea_id`, `templates`), pointing desktop DB to OS AppData (`spur.db`).
+- [x] **Prompts Layer:** Embed exact system prompts from `backend/app/prompts/` (`base.py`, `scamper.py`, `sixhats.py`, `templates.py`, `extraction.py`, `refinement.py`, `mindmap.py`).
+- [x] **Free-Only OpenRouter Guardrail & SSE Streaming (`reqwest`):**
+  - Port strict `$0` allowlist verification (`auto`, `:free`, `openrouter/free`, live `/models` price check = `0`).
   - Stream SSE chunks seamlessly with pre-token auto-fallback + automatic session title generation on first turn.
-  - Allow desktop users to enter/update their `OPENROUTER_API_KEY` right in **Settings → Model Selection / System**.
-- [ ] **Routers & Services (`axum`):**
+  - Allow desktop users to enter/update their `OPENROUTER_API_KEY` right in **Settings → Model Selection**.
+- [x] **Routers & Services (`axum`):**
   - `/api/health`, `/api/auth/*` (including `PATCH /api/auth/me` name & `avatar_url`), `/api/sessions/*`, `/api/chat/stream`, `/api/chat/refine`, `/api/ideas/*`, `/api/templates/*`, `/api/models/*`.
-  - **Export (`/api/export/*`):** Markdown & JSON serialize directly via Rust; replace Python `fpdf2` PDF export with `printpdf` / `typst` crate or native WebView print-to-PDF.
-- [ ] **Tests (`cargo test`):** Mirror core boundary tests (especially strict `$0` model blocking, auth validation, cascade deletes, refinement lineage).
+  - **Export (`/api/export/*`):** Markdown, JSON, and pure-Rust PDF 1.4 export.
+- [x] **Tests (`cargo test`):** Parity integration tests covering strict `$0` model blocking, auth/avatar validation, extraction, mind map, and PDF export.
 
 ---
 
 ### Phase 4 — Embed Axum in Desktop & Standalone `web-server/`
-- [ ] Inside `src-tauri/src/lib.rs`, spawn the Axum router from `core-rust` on `127.0.0.1:0` (ephemeral free port) on app startup and inject that port cleanly into the WebView frontend.
-- [ ] Create `web-server/src/main.rs` mounting the exact same `core-rust` Axum router + serving `frontend/` (or behind reverse proxy/Vercel).
-- [ ] Verify desktop app launches as a standalone single `.exe` with **zero Python or Node runtime required** on the user's machine.
+- [x] Inside `src-tauri/src/lib.rs`, spawn the Axum router from `core-rust` on `127.0.0.1:0` (ephemeral free port) on app startup and inject `window.__SPUR_API_URL__` into the WebView frontend.
+- [x] Create `web-server/src/main.rs` mounting the exact same `core-rust` Axum router + optional `frontend/dist` SPA serving (`SPUR_SERVE_FRONTEND=1`).
+- [x] Verify desktop app builds as a standalone `.exe` / `.msi` / NSIS installer with **zero Python or Node runtime required** on the user's machine.
 
 ---
 
 ### Phase 5 — Automated CI/CD Release & Auto-Update Testing
-- [ ] Add `.github/workflows/release.yml` triggered on version tags (`v*.*.*`):
-  - Runs `npm test` + `cargo test`.
-  - Builds Windows bundle via `tauri-apps/tauri-action` with `TAURI_SIGNING_PRIVATE_KEY` & `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets.
-  - Automatically generates signed `.nsis.zip` / `.msi.zip` + `latest.json` on GitHub Releases.
-  - Triggers your Web deployment step in the same workflow.
-- [ ] End-to-end updater test: install `v0.1.0` locally → publish `v0.1.1` draft/release → click **Check for Updates** in Settings → verify live download, signature verification, install, and automatic relaunch on `v0.1.1`.
+- [x] Add `.github/workflows/ci.yml` and `.github/workflows/release.yml` triggered on version tags (`v*.*.*`) using `tauri-apps/tauri-action` + `TAURI_SIGNING_PRIVATE_KEY` to publish signed installers + `latest.json` on GitHub Releases.
+- [ ] End-to-end updater test: install `v0.1.0` locally → publish `v0.1.1` release tag → click **Check for Updates** in Settings → verify live download, signature verification, install, and automatic relaunch on `v0.1.1`.
 
 ---
 

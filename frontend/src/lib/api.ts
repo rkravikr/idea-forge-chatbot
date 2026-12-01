@@ -153,6 +153,27 @@ export async function getOpenRouterStatus(): Promise<OpenRouterStatusResponse> {
   });
 }
 
+export interface OpenRouterKeyStatus {
+  configured: boolean;
+  masked_key: string | null;
+}
+
+export async function getOpenRouterKeyStatus(): Promise<OpenRouterKeyStatus> {
+  return apiFetch<OpenRouterKeyStatus>("/api/settings/openrouter-key", {
+    method: "GET",
+    cache: "no-store",
+  });
+}
+
+export async function saveOpenRouterKey(
+  apiKey: string
+): Promise<OpenRouterKeyStatus> {
+  return apiFetch<OpenRouterKeyStatus>("/api/settings/openrouter-key", {
+    method: "PUT",
+    body: JSON.stringify({ api_key: apiKey }),
+  });
+}
+
 export async function getSessionMessages(
   sessionId: string
 ): Promise<SessionMessagesResponse> {

@@ -27,6 +27,12 @@ pnpm-debug.log*
 .env
 .env.local
 .env.*.local
+*.key
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+target/
 
 # Database
 *.db

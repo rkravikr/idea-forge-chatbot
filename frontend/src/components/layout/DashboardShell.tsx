@@ -8,7 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/router";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { SpurMark } from "@/components/brand/SpurMark";
