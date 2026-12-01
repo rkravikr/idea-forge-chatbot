@@ -13,6 +13,7 @@ from app.schemas.auth import (
     LoginRequest,
     MessageResponse,
     RegisterRequest,
+    UpdateProfileRequest,
     UserPublic,
 )
 from app.services.auth_service import (
@@ -21,6 +22,7 @@ from app.services.auth_service import (
     authenticate_user,
     create_access_token,
     register_user,
+    update_user_profile,
 )
 from app.utils.dependencies import get_current_user
 
@@ -105,3 +107,20 @@ def logout(response: Response) -> MessageResponse:
 def me(current_user: Annotated[User, Depends(get_current_user)]) -> UserPublic:
     """Return the currently authenticated user."""
     return UserPublic.model_validate(current_user)
+
+
+@router.patch("/me", response_model=UserPublic)
+def update_me(
+    payload: UpdateProfileRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> UserPublic:
+    """Update the authenticated user's name and/or profile picture."""
+    updated_user = update_user_profile(
+        db,
+        user=current_user,
+        name=payload.name if "name" in payload.model_fields_set else None,
+        avatar_url=payload.avatar_url,
+        update_avatar="avatar_url" in payload.model_fields_set,
+    )
+    return UserPublic.model_validate(updated_user)

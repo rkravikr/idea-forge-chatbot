@@ -5,6 +5,7 @@ import {
   loginUser,
   logoutUser,
   registerUser,
+  updateProfile,
 } from "@/lib/api";
 import { getInitials } from "@/lib/utils";
 
@@ -79,6 +80,32 @@ describe("auth API client helpers", () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe("http://localhost:3001/api/auth/login");
     expect(fetchMock.mock.calls[1]?.[0]).toBe("http://localhost:3001/api/auth/me");
     expect(fetchMock.mock.calls[2]?.[0]).toBe("http://localhost:3001/api/auth/logout");
+  });
+
+  it("calls PATCH /api/auth/me via updateProfile", async () => {
+    const updatedUser = {
+      ...sampleUser,
+      name: "Ada Updated",
+      avatar_url: "data:image/png;base64,iVBORw0KGgo=",
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(updatedUser), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await updateProfile({
+      name: "Ada Updated",
+      avatar_url: "data:image/png;base64,iVBORw0KGgo=",
+    });
+
+    expect(res).toEqual(updatedUser);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://localhost:3001/api/auth/me");
+    expect(init.method).toBe("PATCH");
+    expect(init.credentials).toBe("include");
   });
 
   it("extracts readable validation messages from FastAPI 422 error arrays", async () => {

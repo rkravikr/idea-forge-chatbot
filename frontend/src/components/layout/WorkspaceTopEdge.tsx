@@ -1,56 +1,41 @@
 "use client";
 
-import { Menu, Search } from "lucide-react";
+import { PanelLeft } from "lucide-react";
 import { useWorkspaceChrome } from "@/components/layout/DashboardShell";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
- * Unified top-right Quick Jump (Ctrl+K) command trigger.
+ * Mobile drawer toggle for <lg viewports (desktop keeps the 56px compact rail).
  */
-export function QuickJumpButton() {
-  const { openCommandPalette } = useWorkspaceChrome();
+export function SidebarToggleButton({ className }: { className?: string }) {
+  const { openMobileSidebar } = useWorkspaceChrome();
 
   return (
     <Button
       type="button"
       variant="ghost"
-      size="sm"
-      onClick={openCommandPalette}
-      aria-label="Open command palette"
-      className="h-8 items-center gap-2 rounded-full border border-border/80 bg-transparent px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary/75 hover:text-foreground"
+      size="icon"
+      onClick={openMobileSidebar}
+      aria-label="Open navigation sidebar"
+      className={cn(
+        "h-8 w-8 shrink-0 rounded-md border border-border/80 bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground lg:hidden",
+        className
+      )}
     >
-      <Search className="size-3.5" />
-      <span className="hidden sm:inline">Quick Jump</span>
-      <kbd className="hidden rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline">
-        Ctrl+K
-      </kbd>
+      <PanelLeft className="size-4" />
     </Button>
   );
 }
 
 /**
- * Minimal top-edge controls for views without a session workspace bar (e.g.
- * empty Chat home and Settings), preserving full canvas stillness.
+ * Minimal mobile-only top bar for views without a session workspace bar (e.g.
+ * empty Chat home and Settings), preserving full canvas stillness on desktop.
  */
 export function WorkspaceTopEdge() {
-  const { openMobileSidebar } = useWorkspaceChrome();
-
   return (
-    <div className="flex h-14 shrink-0 items-center justify-between px-4 sm:px-6">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={openMobileSidebar}
-        aria-label="Toggle navigation sidebar"
-        className="h-9 w-9 rounded-xl border border-border bg-card lg:hidden"
-      >
-        <Menu className="size-4" />
-      </Button>
-
-      <div className="ml-auto">
-        <QuickJumpButton />
-      </div>
+    <div className="flex h-12 shrink-0 items-center px-4 sm:px-6 lg:hidden">
+      <SidebarToggleButton />
     </div>
   );
 }

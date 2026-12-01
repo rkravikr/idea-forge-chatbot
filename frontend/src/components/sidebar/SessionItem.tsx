@@ -7,7 +7,6 @@ import {
   Archive,
   ArchiveRestore,
   Check,
-  MessageSquare,
   MoreHorizontal,
   Pencil,
   Pin,
@@ -166,42 +165,19 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
     <>
       <div
         className={cn(
-          "group flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm transition-all",
+          "group flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13.5px] transition-colors",
           isActive
-            ? "bg-card font-medium text-foreground shadow-xs ring-1 ring-border"
-            : "font-normal text-muted-foreground hover:bg-sidebar-accent/85 hover:text-foreground"
+            ? "bg-sidebar-accent font-medium text-foreground"
+            : "font-normal text-foreground/85 hover:bg-sidebar-accent/70 hover:text-foreground"
         )}
       >
         <Link
           href={`/chat/${session.id}`}
           onClick={onNavigate}
-          className="flex min-w-0 flex-1 items-center gap-2.5 py-0.5"
+          className="flex min-w-0 flex-1 items-center py-1"
         >
-          {isPinned ? (
-            <Pin
-              className="size-4 shrink-0 text-[var(--editorial-accent)]"
-              strokeWidth={2}
-            />
-          ) : (
-            <MessageSquare
-              className={cn(
-                "size-4 shrink-0",
-                isActive
-                  ? "text-[var(--editorial-accent)]"
-                  : "text-muted-foreground/75 group-hover:text-foreground"
-              )}
-              strokeWidth={1.85}
-            />
-          )}
           <span className="truncate leading-snug">{session.title}</span>
         </Link>
-
-        {typeof session.message_count === "number" &&
-          session.message_count > 0 && (
-            <span className="shrink-0 rounded-full bg-secondary/80 px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
-              {session.message_count}
-            </span>
-          )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -213,8 +189,9 @@ export function SessionItem({ session, onNavigate }: SessionItemProps) {
               aria-label={`Manage chat ${session.title}`}
               title="Pin, rename, archive, or delete chat"
               className={cn(
-                "h-7 w-7 shrink-0 rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
-                "opacity-65 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:bg-secondary data-[state=open]:text-foreground data-[state=open]:opacity-100"
+                "h-6.5 w-6.5 shrink-0 rounded-md text-muted-foreground transition-opacity hover:bg-secondary hover:text-foreground",
+                "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:bg-secondary data-[state=open]:text-foreground data-[state=open]:opacity-100",
+                isActive && "opacity-75"
               )}
             >
               <MoreHorizontal className="size-4" />

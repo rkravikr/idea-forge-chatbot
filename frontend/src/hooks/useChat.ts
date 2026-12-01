@@ -12,6 +12,7 @@ export interface UseChatOptions {
   initialMode?: BrainstormMode | null;
   selectedModel: string;
   onSessionCreated?: (sessionId: string) => void;
+  onSessionTitleChange?: (sessionId: string, title: string) => void;
   onAssistantMessageComplete?: (payload: {
     sessionId: string;
     messageId: string;
@@ -23,6 +24,7 @@ export function useChat({
   initialMode = null,
   selectedModel,
   onSessionCreated,
+  onSessionTitleChange,
   onAssistantMessageComplete,
 }: UseChatOptions) {
   const hasPersistedUuid = Boolean(
@@ -216,6 +218,7 @@ export function useChat({
             }
             if (meta.session_title) {
               setSessionTitle(meta.session_title);
+              onSessionTitleChange?.(meta.session_id, meta.session_title);
             }
             setActiveStreamModel(meta.model);
             setFallbackUsed(meta.fallback_used);
@@ -248,6 +251,10 @@ export function useChat({
               sessionId: done.session_id,
               messageId: done.assistant_message_id,
             };
+            if (done.session_title) {
+              setSessionTitle(done.session_title);
+              onSessionTitleChange?.(done.session_id, done.session_title);
+            }
             setActiveStreamModel(done.model);
             setFallbackUsed(done.fallback_used);
             setMessages((prev) =>
@@ -308,6 +315,7 @@ export function useChat({
       messages.length,
       onAssistantMessageComplete,
       onSessionCreated,
+      onSessionTitleChange,
       scamperStep,
       selectedModel,
       sessionId,

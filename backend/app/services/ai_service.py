@@ -416,6 +416,50 @@ async def complete_free_prompt(
     )
 
 
+async def generate_session_title(
+    *,
+    user_message: str,
+    assistant_reply: str = "",
+    requested_model: str | None = None,
+) -> str | None:
+    """Summarize the first turn into a concise 2-5 word title using verified free models."""
+    api_key = settings.OPENROUTER_API_KEY.strip()
+    if not api_key or api_key.startswith("sk-or-test"):
+        return None
+    try:
+        content, _model, _fallback = await complete_free_prompt(
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "Generate a concise, clear 2 to 5 word conversation title "
+                        "summarizing the topic. Return ONLY the title in Title Case "
+                        "with no quotes, markdown, or trailing punctuation."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"User prompt: {user_message.strip()[:500]}\n"
+                        f"Assistant opening: {assistant_reply.strip()[:300]}"
+                    ),
+                },
+            ],
+            requested_model=requested_model,
+            task_type="general",
+            temperature=0.2,
+            max_tokens=24,
+        )
+    except Exception:
+        return None
+
+    first_line = content.strip().splitlines()[0] if content.strip() else ""
+    cleaned = " ".join(first_line.strip(" \"'`#*:-").split()).rstrip(".!?:;")
+    if not cleaned or len(cleaned) > 72:
+        return None
+    return cleaned
+
+
 async def stream_free_completion(
     *,
     messages: list[dict[str, str]],

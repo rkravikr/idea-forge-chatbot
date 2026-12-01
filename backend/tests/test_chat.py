@@ -197,3 +197,71 @@ def test_session_messages_blocks_cross_user_access(
 
     forbidden_history = client.get(f"/api/sessions/{session_id}/messages")
     assert forbidden_history.status_code == 404
+
+
+def test_chat_auto_renames_new_conversation_and_preserves_custom_title(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _register_and_login(client, "autotitle@example.com")
+    monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "sk-or-test-key")
+
+    async def fake_fetch(*, force_refresh: bool = False):
+        return [
+            FreeModelInfo(
+                id="google/gemma-4-31b-it:free",
+                name="Gemma 4 31B",
+                tier="S",
+                summary="Test",
+            )
+        ], True
+
+    async def fake_stream_completion(**_kwargs):
+        yield {"type": "meta", "model": "google/gemma-4-31b-it:free", "fallback_used": False}
+        yield {"type": "token", "content": "Here are 3 strong Python concepts."}
+
+    monkeypatch.setattr("app.routers.chat.fetch_free_models", fake_fetch)
+    monkeypatch.setattr("app.routers.chat.stream_free_completion", fake_stream_completion)
+
+    # 1. Placeholder title ("New Conversation") auto-renames from first message
+    blank = client.post("/api/sessions", json={"title": "New Conversation"})
+    assert blank.status_code == 201
+    blank_id = blank.json()["id"]
+
+    res = client.post(
+        "/api/chat/stream",
+        json={
+            "session_id": blank_id,
+            "message": "Hey, help me with an idea for my next python based project",
+        },
+    )
+    assert res.status_code == 200
+    events = _parse_sse(res.text)
+    meta_title = events[0][1]["session_title"]
+    done_title = events[-1][1]["session_title"]
+    assert meta_title != "New Conversation"
+    assert "Python" in meta_title
+    assert done_title == meta_title
+
+    # 2. AI title refiner overwrites heuristic when available
+    async def fake_ai_title(**_kwargs):
+        return "Python Project Ideas"
+
+    monkeypatch.setattr("app.routers.chat.generate_session_title", fake_ai_title)
+    second_blank = client.post("/api/sessions", json={"title": "New Conversation"})
+    second_id = second_blank.json()["id"]
+    ai_res = client.post(
+        "/api/chat/stream",
+        json={"session_id": second_id, "message": "Help me build something with Python"},
+    )
+    ai_done = _parse_sse(ai_res.text)[-1][1]
+    assert ai_done["session_title"] == "Python Project Ideas"
+
+    # 3. Custom manually-set title is preserved even on first message
+    custom = client.post("/api/sessions", json={"title": "Q4 Roadmap Spec"})
+    custom_id = custom.json()["id"]
+    custom_res = client.post(
+        "/api/chat/stream",
+        json={"session_id": custom_id, "message": "What should we launch first?"},
+    )
+    assert _parse_sse(custom_res.text)[-1][1]["session_title"] == "Q4 Roadmap Spec"

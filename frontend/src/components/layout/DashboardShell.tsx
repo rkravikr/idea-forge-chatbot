@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  Suspense,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
@@ -21,11 +28,15 @@ import { useAuth } from "@/hooks/useAuth";
 import { APP_NAME } from "@/lib/constants";
 
 interface WorkspaceChromeContextValue {
+  isDesktopSidebarOpen: boolean;
+  toggleDesktopSidebar: () => void;
   openMobileSidebar: () => void;
   openCommandPalette: () => void;
 }
 
 const WorkspaceChromeContext = createContext<WorkspaceChromeContextValue>({
+  isDesktopSidebarOpen: true,
+  toggleDesktopSidebar: () => {},
   openMobileSidebar: () => {},
   openCommandPalette: () => {},
 });
@@ -39,6 +50,7 @@ interface DashboardShellProps {
 }
 
 export function DashboardShell({ children }: DashboardShellProps) {
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const router = useRouter();
@@ -63,10 +75,12 @@ export function DashboardShell({ children }: DashboardShellProps) {
 
   const chromeValue = useMemo<WorkspaceChromeContextValue>(
     () => ({
+      isDesktopSidebarOpen: desktopSidebarOpen,
+      toggleDesktopSidebar: () => setDesktopSidebarOpen((prev) => !prev),
       openMobileSidebar: () => setMobileOpen(true),
       openCommandPalette: () => setCommandOpen(true),
     }),
-    []
+    [desktopSidebarOpen]
   );
 
   if (isLoading || !user) {
@@ -87,7 +101,9 @@ export function DashboardShell({ children }: DashboardShellProps) {
         <SessionProvider>
           <TemplateProvider>
             <div className="flex h-dvh overflow-hidden bg-background text-foreground">
-              <Sidebar />
+              <Suspense fallback={null}>
+                <Sidebar />
+              </Suspense>
 
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetContent
@@ -97,7 +113,9 @@ export function DashboardShell({ children }: DashboardShellProps) {
                   <SheetHeader className="sr-only">
                     <SheetTitle>{APP_NAME} Navigation</SheetTitle>
                   </SheetHeader>
-                  <SidebarContent onNavigate={() => setMobileOpen(false)} />
+                  <Suspense fallback={null}>
+                    <SidebarContent onNavigate={() => setMobileOpen(false)} />
+                  </Suspense>
                 </SheetContent>
               </Sheet>
 

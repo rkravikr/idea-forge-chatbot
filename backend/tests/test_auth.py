@@ -216,3 +216,63 @@ def test_me_rejects_tampered_expired_wrong_type_alg_none_and_deleted_user(
     ok_res = client.get("/api/auth/me", headers={"Authorization": f"Bearer {valid_token}"})
     assert ok_res.status_code == 200
     assert ok_res.json()["email"] == "bearer@example.com"
+
+
+def test_patch_me_updates_name_and_avatar_safely(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    reg = client.post(
+        "/api/auth/register",
+        json={"name": "Aria Original", "email": "profile@example.com", "password": "Password123!"},
+    )
+    assert reg.status_code == 201
+    assert reg.json()["user"]["avatar_url"] is None
+
+    # Tiny valid 1x1 PNG base64
+    sample_png = (
+        "data:image/png;base64,"
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    )
+
+    res_avatar = client.patch("/api/auth/me", json={"avatar_url": sample_png})
+    assert res_avatar.status_code == 200
+    assert res_avatar.json()["name"] == "Aria Original"
+    assert res_avatar.json()["avatar_url"] == sample_png
+
+    # Updating only name preserves existing avatar_url
+    res_name = client.patch("/api/auth/me", json={"name": "  Aria Updated  "})
+    assert res_name.status_code == 200
+    assert res_name.json()["name"] == "Aria Updated"
+    assert res_name.json()["avatar_url"] == sample_png
+
+    # Explicitly clearing avatar_url removes it
+    res_clear = client.patch("/api/auth/me", json={"avatar_url": None})
+    assert res_clear.status_code == 200
+    assert res_clear.json()["avatar_url"] is None
+
+    db_user = db_session.scalar(select(User).where(User.email == "profile@example.com"))
+    assert db_user is not None
+    assert db_user.name == "Aria Updated"
+    assert db_user.avatar_url is None
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"name": "   "},
+        {"avatar_url": "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="},
+        {"avatar_url": "https://example.com/evil.png"},
+        {"avatar_url": "data:image/png;base64,not-valid-base64!!!"},
+    ],
+)
+def test_patch_me_rejects_invalid_name_or_avatar(
+    client: TestClient,
+    payload: dict[str, object],
+) -> None:
+    client.post(
+        "/api/auth/register",
+        json={"name": "Guard User", "email": "guard@example.com", "password": "Password123!"},
+    )
+    res = client.patch("/api/auth/me", json=payload)
+    assert res.status_code == 422

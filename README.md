@@ -13,7 +13,7 @@ A clean, distraction-free AI brainstorming workspace built to capture raw hunche
   <a href="#%EF%B8%8F-tech-stack--architecture"><img src="https://img.shields.io/badge/Next.js-16_App_Router-151312?style=for-the-badge&logo=nextdotjs&logoColor=f4f4f6" alt="Next.js 16" /></a>
   <a href="#%EF%B8%8F-tech-stack--architecture"><img src="https://img.shields.io/badge/FastAPI-Python_3.12-0f766e?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" /></a>
   <a href="#-free-only-openrouter-guardrail"><img src="https://img.shields.io/badge/OpenRouter-Strict_%240_Free_Only-16a34a?style=for-the-badge" alt="Strict Free Only" /></a>
-  <a href="#-verification--quality-suite"><img src="https://img.shields.io/badge/Tests-83_Backend_%C2%B7_37_Frontend-a5b4fc?style=for-the-badge" alt="Tests Passing" /></a>
+  <a href="#-verification--quality-suite"><img src="https://img.shields.io/badge/Tests-89_Backend_%C2%B7_38_Frontend-a5b4fc?style=for-the-badge" alt="Tests Passing" /></a>
 </p>
 
 <p>
@@ -35,14 +35,14 @@ A clean, distraction-free AI brainstorming workspace built to capture raw hunche
 > **From raw hunch → Socratic deconstruction → prioritized Kanban board → interactive Mind Map** in one cohesive studio.
 
 <div align="center">
-  <img src="docs/assets/spur-tour.gif" alt="Spur Interactive Walkthrough — Landing, Auth, Chat Studio, Idea Board, Mind Map, and Quick Jump" width="900" />
+  <img src="docs/assets/spur-tour.gif" alt="Spur Interactive Walkthrough — Landing, Auth, Chat Home, Brainstorming Templates, Chat Studio, Idea Board, Mind Map, and Settings" width="900" />
 </div>
 
 ---
 
 ## 🎨 Matte Obsidian & Daylight Minimal Aesthetic
 
-Spur rejects noisy SaaS dashboards in favor of flagship editorial restraint: **Space Grotesk** geometric display headings paired with **Plus Jakarta Sans** UI prose, unboxed assistant responses, and instant switching between two curated monochrome palettes:
+Spur rejects noisy SaaS dashboards in favor of flagship editorial restraint: **Space Grotesk** geometric display headings paired with **Plus Jakarta Sans** UI prose, subtle moving ambient glow behind the chat canvas and composer, rich GFM Markdown formatting (styled tables & syntax-highlighted code blocks with one-click copy), and instant switching between two curated monochrome palettes:
 
 | ☀️ Daylight Minimal *(Light)* | 🌑 Matte Obsidian *(Dark)* |
 | :---: | :---: |
@@ -56,25 +56,40 @@ Spur rejects noisy SaaS dashboards in favor of flagship editorial restraint: **S
 Click any panel below to inspect live views of Spur's workspace:
 
 <details open>
-<summary><strong>💬 1. Streaming Brainstorm Studio & Active Framework Guides</strong></summary>
+<summary><strong>💬 1. Streaming Brainstorm Studio, Toggle Sidebar &amp; Ambient Canvas</strong></summary>
 <br />
 <ul>
-  <li><strong>Real-Time SSE Streaming:</strong> Smooth token streaming via FastAPI with pre-token automatic free-model fallback when upstream free providers rate-limit.</li>
-  <li><strong>Minimal Obsidian Workspace:</strong> Full-height session rail (<code>276px</code>) with <strong>Pin, Rename, Archive, and Delete</strong> controls, a dedicated bottom Profile + single Settings dock, unboxed AI prose across a generous <code>max-w-5xl</code> canvas, and a compact mode toggle menu tucked cleanly left of Send.</li>
-  <li><strong>Distraction-Free Navigation &amp; Settings:</strong> Unified top-right <strong>Quick Jump (<code>Ctrl+K</code>)</strong> command palette plus consolidated workspace preferences (Light/Dark theme, OpenRouter free model default, Auto-extract, and model badge visibility) inside <strong>Settings</strong>.</li>
+  <li><strong>Collapsible ChatGPT-Style Sidebar:</strong> Smoothly toggles between a <code>276px</code> navigation rail (bold centered <strong>Spur</strong> branding, <strong>New Conversation</strong>, <strong>Templates</strong>, sidebar search / <code>Ctrl+K</code>, and <strong>Recents</strong> with Pin, Rename, Archive, and Delete) and a <code>56px</code> icon mini-rail.</li>
+  <li><strong>Automatic Topic Titling:</strong> Conversations automatically generate concise titles from your opening prompt, paired with real-time SSE streaming and automatic free-model fallback.</li>
+  <li><strong>Minimal Canvas &amp; Subtle Ambient Glow:</strong> Slow-drifting GPU-composited glow behind the chat area and composer, paired with a compact <strong>Thinking Mode</strong> popover tucked left of Send and rich <strong>GFM Markdown</strong> rendering (comparison tables, headings, and syntax-highlighted code blocks with copy button).</li>
   <li><strong>Inline AI Extraction:</strong> Auto-extract after replies or click <strong>Extract Ideas</strong> beneath any assistant message to populate the session Idea Board.</li>
 </ul>
 <div align="center">
-  <img src="docs/assets/chat-studio.png" alt="Spur Chat Studio with SCAMPER Lens" width="860" />
+  <img src="docs/assets/chat-home.png" alt="Spur Chat Home with Collapsible Sidebar and Subtle Composer Glow" width="860" />
+  <br /><br />
+  <img src="docs/assets/chat-studio.png" alt="Spur Active Chat Studio with SCAMPER Lens and Rich Formatting" width="860" />
 </div>
 <br />
 </details>
 
 <details>
-<summary><strong>💡 2. Structured Idea Board & Non-Destructive Refinement Lineage</strong></summary>
+<summary><strong>📋 2. Guided Brainstorming Templates &amp; Custom Builder</strong></summary>
 <br />
 <ul>
-  <li><strong>Kanban & Grid Views:</strong> Track concepts across <code>Raw</code> → <code>Refined</code> → <code>Actionable</code> → <code>Archived</code> with instant status transitions, 1–5 priority stars, category filters, and search.</li>
+  <li><strong>Structured 2-Column Browser:</strong> Filter across categories (<code>Content</code>, <code>Writing</code>, <code>Product</code>, <code>Marketing</code>, <code>Problem-Solving</code>, <code>Startup</code>), set an optional session topic, or launch any of the 7 seeded multi-step frameworks in one click.</li>
+  <li><strong>Custom Templates:</strong> Author and persist reusable custom system prompts and step workflows for repeat ideation sessions.</li>
+</ul>
+<div align="center">
+  <img src="docs/assets/templates-modal.png" alt="Spur Brainstorming Templates Modal" width="860" />
+</div>
+<br />
+</details>
+
+<details>
+<summary><strong>💡 3. Structured Idea Board &amp; Non-Destructive Refinement Lineage</strong></summary>
+<br />
+<ul>
+  <li><strong>Kanban &amp; Grid Views:</strong> Track concepts across <code>Raw</code> → <code>Refined</code> → <code>Actionable</code> → <code>Archived</code> with instant status transitions, 1–5 priority stars, category filters, and search.</li>
   <li><strong>One-Click AI Refinement:</strong> Trigger <strong>Expand</strong>, <strong>Challenge</strong>, <strong>Combine</strong>, or <strong>Reframe</strong> directly from any card — creating linked child cards (<code>parent_idea_id</code>) while preserving parent history and appending structured analysis back to Chat.</li>
 </ul>
 <div align="center">
@@ -84,11 +99,11 @@ Click any panel below to inspect live views of Spur's workspace:
 </details>
 
 <details>
-<summary><strong>🕸️ 3. Interactive Spatial Mind Map (React Flow)</strong></summary>
+<summary><strong>🕸️ 4. Interactive Spatial Mind Map (React Flow)</strong></summary>
 <br />
 <ul>
   <li><strong>Dual Auto-Layouts:</strong> Switch seamlessly between horizontal <strong>Tree</strong> and 360° <strong>Radial</strong> views powered by <code>@xyflow/react</code>, complete with MiniMap, zoom controls, and an inspect/edit drawer.</li>
-  <li><strong>Animated Lineage & AI Clustering:</strong> Visualize parent-to-child refinement branches as animated dashed edges, or click <strong>AI Organize</strong> to group uncategorized concepts into thematic branches automatically.</li>
+  <li><strong>Animated Lineage &amp; AI Clustering:</strong> Visualize parent-to-child refinement branches as animated dashed edges, or click <strong>AI Organize</strong> to group uncategorized concepts into thematic branches automatically.</li>
 </ul>
 <div align="center">
   <img src="docs/assets/mindmap-canvas.png" alt="Spur Interactive Mind Map" width="860" />
@@ -97,10 +112,24 @@ Click any panel below to inspect live views of Spur's workspace:
 </details>
 
 <details>
-<summary><strong>🔐 4. Editorial Split-Showcase Auth & Multi-Format Export</strong></summary>
+<summary><strong>⚙️ 5. Sidebar-Controlled Settings, Profile Editing &amp; Archived Chats</strong></summary>
 <br />
 <ul>
-  <li><strong>Query-Param Flow Handoff:</strong> Drop a thought right on the landing composer (<code>/</code>) — signing up or logging in carries your prompt & thinking lens seamlessly into <code>/chat</code>.</li>
+  <li><strong>Dedicated Settings Navigation Sidebar:</strong> Opening <code>/settings</code> (or clicking any option in the unified profile popover) switches the left rail into Settings sections: <strong>Personalization</strong>, <strong>Model Selection</strong>, <strong>Profile</strong>, <strong>Archived Chats</strong>, <strong>Shortcuts &amp; System</strong>, <strong>Back to workspace</strong>, and <strong>Log out</strong>.</li>
+  <li><strong>Profile Picture &amp; Display Name Editing:</strong> Upload any PNG, JPEG, WebP, or GIF image (auto-cropped and resized to a crisp <code>256×256</code> square) or edit your display name via <code>PATCH /api/auth/me</code>, synced live across the sidebar and account menu.</li>
+  <li><strong>Archived Chats &amp; Preferences:</strong> Restore or permanently delete archived sessions, switch Light/Dark themes, pick your verified <code>$0</code> OpenRouter default model, and toggle auto-extraction or model badges.</li>
+</ul>
+<div align="center">
+  <img src="docs/assets/settings-workspace.png" alt="Spur Sidebar-Controlled Settings and Profile Editor" width="860" />
+</div>
+<br />
+</details>
+
+<details>
+<summary><strong>🔐 6. Editorial Split-Showcase Auth &amp; Multi-Format Export</strong></summary>
+<br />
+<ul>
+  <li><strong>Query-Param Flow Handoff:</strong> Drop a thought right on the landing composer (<code>/</code>) — signing up or logging in carries your prompt &amp; thinking lens seamlessly into <code>/chat</code>.</li>
   <li><strong>Export Anywhere:</strong> Preview and download full session artifacts as <strong>Markdown (<code>.md</code>)</strong>, <strong>JSON (<code>.json</code>)</strong>, or vector <strong>PDF (<code>.pdf</code> via <code>fpdf2</code>)</strong>.</li>
 </ul>
 <div align="center">
@@ -159,19 +188,19 @@ flowchart LR
 
 ```text
 chatbot/
-├── backend/                     # FastAPI API, SQLAlchemy models, Alembic migrations, pytest (83 tests)
+├── backend/                     # FastAPI API, SQLAlchemy models, Alembic migrations, pytest (89 tests)
 │   ├── app/
 │   │   ├── prompts/             # Layered prompts: base, scamper, sixhats, templates, extraction, refinement, mindmap
-│   │   ├── routers/             # auth, chat, sessions, ideas, templates, models, export, health
-│   │   ├── services/            # ai_service (free guardrail), brainstorm, export (MD/JSON/PDF), mindmap
-│   │   └── models/              # User, BrainstormSession, Message, Idea, Template
+│   │   ├── routers/             # auth (register/login/logout/me + profile PATCH), chat, sessions, ideas, templates, models, export, health
+│   │   ├── services/            # ai_service (free guardrail & auto-titling), brainstorm, export (MD/JSON/PDF), mindmap
+│   │   └── models/              # User (with avatar_url), BrainstormSession, Message, Idea, Template
 │   ├── seed.py                  # Idempotent built-in 7-template seeder
 │   └── pyproject.toml           # Python 3.11+ dependencies & Ruff / Pytest config
-├── frontend/                    # Next.js 16 (Turbopack), React 19, Tailwind v4, Vitest (37 tests)
+├── frontend/                    # Next.js 16 (Turbopack), React 19, Tailwind v4, Vitest (38 tests)
 │   ├── public/spur-logo.svg     # Standalone brand vector mark
 │   └── src/
 │       ├── app/                 # App Router pages (/, /login, /register, /chat, /ideas, /mindmap, /settings) + custom favicons
-│       └── components/          # brand/SpurMark, landing, auth, chat, frameworks, ideas, mindmap, settings, sidebar, templates, theme, layout
+│       └── components/          # brand/SpurMark, landing, auth, chat (MarkdownContent), frameworks, ideas, mindmap, settings (SettingsSidebarNav), sidebar, templates, theme, layout (UserMenu)
 ├── docs/assets/                 # Screenshots & animated tour GIF for documentation
 ├── .env.example                 # Root environment configuration template
 ├── PLAN.md                      # 12-phase engineering architecture blueprint
@@ -256,7 +285,7 @@ npm run dev
 | Domain | Endpoints | Description |
 | :--- | :--- | :--- |
 | **Health** | `GET /health`, `GET /api/health` | App identity (`Spur`), environment & SQLite connectivity check |
-| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | Bcrypt auth & `httpOnly` JWT cookie session management |
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/PATCH /api/auth/me` | Bcrypt auth, `httpOnly` JWT cookie sessions, and display name / avatar updates |
 | **Models** | `GET /api/models`, `GET /api/models/status` | Live verified `$0` OpenRouter free models catalog & API key readiness |
 | **Sessions** | `GET/POST /api/sessions`, `GET/PATCH/DELETE /api/sessions/{id}` | Create, pin, rename, archive, delete, search, and switch brainstorming workspaces |
 | **Chat & AI** | `GET /api/sessions/{id}/messages`, `POST /api/chat/stream`, `POST /api/chat/refine` | History retrieval, SSE streaming with auto-fallback, and idea refinement |
@@ -284,13 +313,13 @@ npm run dev
 Run the full quality gate across both workspaces:
 
 ```powershell
-# Backend (Ruff lint, Alembic schema sync check, 83 Pytest tests)
+# Backend (Ruff lint, Alembic schema sync check, 89 Pytest tests)
 cd backend
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\alembic.exe check
 .\.venv\Scripts\python.exe -m pytest -v
 
-# Frontend (TypeScript strict check, ESLint, 37 Vitest tests, Next.js build)
+# Frontend (TypeScript strict check, ESLint, 38 Vitest tests, Next.js build)
 cd frontend
 npm run typecheck
 npm run lint

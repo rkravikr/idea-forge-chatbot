@@ -29,13 +29,12 @@ export interface SessionContextValue {
   sessions: BrainstormSession[];
   isLoading: boolean;
   error: string | null;
-  statusFilter: SessionStatus;
-  setStatusFilter: (status: SessionStatus) => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   refreshSessions: () => Promise<void>;
   createSession: (payload?: SessionCreatePayload) => Promise<BrainstormSession>;
   renameSession: (sessionId: string, title: string) => Promise<BrainstormSession>;
+  setLocalSessionTitle: (sessionId: string, title: string) => void;
   updateSessionFramework: (
     sessionId: string,
     framework: FrameworkType,
@@ -59,7 +58,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [sessions, setSessions] = useState<BrainstormSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<SessionStatus>("active");
   const [searchQuery, setSearchQuery] = useState("");
 
   const refreshSessions = useCallback(async () => {
@@ -178,6 +176,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const setLocalSessionTitle = useCallback((sessionId: string, title: string) => {
+    setSessions((prev) =>
+      prev.map((item) => (item.id === sessionId ? { ...item, title } : item))
+    );
+  }, []);
+
   const deleteSession = useCallback(async (sessionId: string): Promise<void> => {
     await apiDeleteSession(sessionId);
     setSessions((prev) => prev.filter((item) => item.id !== sessionId));
@@ -188,13 +192,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       sessions,
       isLoading,
       error,
-      statusFilter,
-      setStatusFilter,
       searchQuery,
       setSearchQuery,
       refreshSessions,
       createSession,
       renameSession,
+      setLocalSessionTitle,
       updateSessionFramework,
       togglePinSession,
       toggleArchiveSession,
@@ -204,11 +207,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       sessions,
       isLoading,
       error,
-      statusFilter,
       searchQuery,
       refreshSessions,
       createSession,
       renameSession,
+      setLocalSessionTitle,
       updateSessionFramework,
       togglePinSession,
       toggleArchiveSession,

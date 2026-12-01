@@ -20,9 +20,9 @@ export function buildCommandItems(params: {
     {
       id: "new-freeform",
       group: "Actions",
-      label: "New Freeform Brainstorm",
-      subtitle: "Open a blank free-only AI brainstorm chat",
-      keywords: "chat create brainstorm",
+      label: "New Conversation",
+      subtitle: "Open a clean AI conversation",
+      keywords: "chat create conversation freeform",
       action: { type: "navigate", href: "/chat" },
     },
     {
@@ -45,7 +45,7 @@ export function buildCommandItems(params: {
       id: "new-shower",
       group: "Actions",
       label: "Start Idea Shower",
-      subtitle: "High-temperature rapid burst ideation (Temp 1.0)",
+      subtitle: "Rapid lateral burst ideation",
       keywords: "rapid shower burst creative",
       action: { type: "new-session", framework: "shower" },
     },

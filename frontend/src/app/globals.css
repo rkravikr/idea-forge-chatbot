@@ -91,6 +91,10 @@
   --grid-line: rgba(13, 13, 18, 0.035);
   --wash-glow: rgba(0, 0, 0, 0.02);
   --wash-glow-secondary: rgba(79, 70, 229, 0.025);
+  --chat-glow-primary: rgba(79, 70, 229, 0.055);
+  --chat-glow-secondary: rgba(14, 165, 233, 0.04);
+  --composer-glow-a: rgba(79, 70, 229, 0.08);
+  --composer-glow-b: rgba(14, 165, 233, 0.055);
   --composer-bg: #ffffff;
   --composer-border: rgba(13, 13, 18, 0.12);
   --composer-shadow: 0 12px 36px -16px rgba(13, 13, 18, 0.1), 0 1px 4px rgba(13, 13, 18, 0.04);
@@ -141,6 +145,10 @@
   --grid-line: rgba(255, 255, 255, 0.03);
   --wash-glow: rgba(255, 255, 255, 0.025);
   --wash-glow-secondary: rgba(165, 180, 252, 0.035);
+  --chat-glow-primary: rgba(129, 140, 248, 0.085);
+  --chat-glow-secondary: rgba(56, 189, 248, 0.055);
+  --composer-glow-a: rgba(129, 140, 248, 0.11);
+  --composer-glow-b: rgba(56, 189, 248, 0.075);
   --composer-bg: #17171c;
   --composer-border: rgba(255, 255, 255, 0.11);
   --composer-shadow: 0 18px 48px -18px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
@@ -224,6 +232,59 @@ html:not(.dark) .glass-composer:focus-within {
   border-color: rgba(161, 161, 170, 0.38);
 }
 
+/* Subtle slow-moving ambient glow behind chat and prompt areas */
+@keyframes spurGlowDriftA {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(5%, 3%, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-2%, 5%, 0) scale(0.98);
+  }
+}
+
+@keyframes spurGlowDriftB {
+  0% {
+    transform: translate3d(4%, 3%, 0) scale(1.02);
+  }
+  50% {
+    transform: translate3d(-5%, -2%, 0) scale(0.96);
+  }
+  100% {
+    transform: translate3d(3%, -4%, 0) scale(1.05);
+  }
+}
+
+.spur-ambient-orb-primary {
+  background: radial-gradient(circle, var(--chat-glow-primary) 0%, transparent 68%);
+  animation: spurGlowDriftA 22s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.spur-ambient-orb-secondary {
+  background: radial-gradient(circle, var(--chat-glow-secondary) 0%, transparent 70%);
+  animation: spurGlowDriftB 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.spur-composer-glow {
+  background:
+    radial-gradient(65% 110% at 24% 50%, var(--composer-glow-a) 0%, transparent 72%),
+    radial-gradient(60% 110% at 78% 50%, var(--composer-glow-b) 0%, transparent 72%);
+  animation: spurGlowDriftA 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spur-ambient-orb-primary,
+  .spur-ambient-orb-secondary,
+  .spur-composer-glow {
+    animation: none;
+  }
+}
+
 /* Subtle slim scrollbars adaptive across Light & Dark themes */
 * {
   scrollbar-width: thin;
@@ -242,4 +303,78 @@ html:not(.dark) .glass-composer:focus-within {
 *::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
   border-radius: 9999px;
+}
+
+/* Markdown & Syntax Highlighting (ChatGPT / Claude obsidian code styling) */
+.markdown-prose :not(pre) > code {
+  border-radius: 0.375rem;
+  border: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
+  background-color: color-mix(in oklab, var(--secondary) 92%, transparent);
+  padding: 0.125rem 0.4rem;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.84em;
+  color: var(--foreground);
+}
+
+.markdown-prose pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+.hljs {
+  color: #e4e4e7;
+  background: transparent;
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: #71717a;
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in,
+.hljs-name,
+.hljs-tag {
+  color: #c4b5fd;
+}
+
+.hljs-string,
+.hljs-title.class_,
+.hljs-section,
+.hljs-attribute,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-addition {
+  color: #86efac;
+}
+
+.hljs-title,
+.hljs-title.function_,
+.hljs-function .hljs-title {
+  color: #93c5fd;
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-variable,
+.hljs-link {
+  color: #fdba74;
+}
+
+.hljs-type,
+.hljs-class .hljs-title,
+.hljs-meta,
+.hljs-params {
+  color: #fde68a;
+}
+
+.hljs-deletion {
+  color: #fca5a5;
 }

@@ -1,5 +1,7 @@
 """Pydantic schemas for authentication requests and user responses."""
 
+import base64
+import binascii
 import re
 import uuid
 from datetime import datetime
@@ -8,6 +10,11 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+AVATAR_DATA_URL_PREFIX_REGEX = re.compile(
+    r"^data:image/(?:png|jpeg|jpg|webp|gif);base64,",
+    re.IGNORECASE,
+)
+MAX_AVATAR_DATA_URL_LENGTH = 450_000
 
 
 def _normalize_and_validate_email(value: str) -> str:
@@ -63,6 +70,45 @@ class LoginRequest(BaseModel):
         return _normalize_and_validate_email(value)
 
 
+class UpdateProfileRequest(BaseModel):
+    """Payload to update the signed-in user's display name and/or avatar."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    avatar_url: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def validate_optional_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Name cannot be empty")
+        return cleaned
+
+    @field_validator("avatar_url")
+    @classmethod
+    def validate_avatar_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if len(cleaned) > MAX_AVATAR_DATA_URL_LENGTH:
+            raise ValueError("Profile picture image is too large (max ~320 KB)")
+        match = AVATAR_DATA_URL_PREFIX_REGEX.match(cleaned)
+        if not match:
+            raise ValueError(
+                "Profile picture must be a PNG, JPEG, WebP, or GIF image"
+            )
+        encoded_part = cleaned[match.end() :]
+        if not encoded_part:
+            raise ValueError("Profile picture image data is empty")
+        try:
+            base64.b64decode(encoded_part, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("Profile picture contains invalid image encoding") from exc
+        return cleaned
+
+
 class UserPublic(BaseModel):
     """Publicly safe representation of a User (excludes password_hash)."""
 
@@ -71,6 +117,7 @@ class UserPublic(BaseModel):
     id: uuid.UUID
     name: str
     email: str
+    avatar_url: str | None = None
     settings: dict[str, Any]
     created_at: datetime
     updated_at: datetime

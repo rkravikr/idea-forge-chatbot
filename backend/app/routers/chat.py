@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated, Any
@@ -29,6 +30,7 @@ from app.services.ai_service import (
     PaidModelBlockedError,
     build_free_candidate_chain,
     fetch_free_models,
+    generate_session_title,
     stream_free_completion,
 )
 from app.services.brainstorm_service import build_brainstorm_plan
@@ -41,11 +43,120 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["chat"])
 
 
+_PLACEHOLDER_SESSION_TITLES = frozenset(
+    {
+        "new conversation",
+        "new brainstorm",
+        "untitled brainstorm",
+        "brainstorming session",
+        "freeform brainstorm",
+        "scamper brainstorm",
+        "six thinking hats",
+        "idea shower session",
+    }
+)
+
+_FILLER_PREFIX_PATTERNS = (
+    re.compile(
+        r"^(?:hey|hi|hello|yo|please|pls|can you|could you|would you|will you)\b[\s,:-]*",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"^(?:help me(?: with)?|i need(?: help with)?|i want(?: to)?|"
+        r"give me|suggest|generate|brainstorm(?: about| for)?|"
+        r"let's(?: talk about)?|lets)\b[\s,:-]*",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"^(?:an?|some|the)?\s*(?:ideas?|brainstorming|topics?|suggestions?)"
+        r"\s+(?:for|about|on)\b[\s,:-]*",
+        re.IGNORECASE,
+    ),
+    re.compile(r"^(?:my|an?|the)\s+", re.IGNORECASE),
+)
+
+_SMALL_TITLE_WORDS = frozenset(
+    {"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with"}
+)
+
+_ACRONYM_MAP = {
+    "ai": "AI",
+    "api": "API",
+    "apis": "APIs",
+    "b2b": "B2B",
+    "b2c": "B2C",
+    "cli": "CLI",
+    "css": "CSS",
+    "db": "DB",
+    "fastapi": "FastAPI",
+    "html": "HTML",
+    "ios": "iOS",
+    "js": "JS",
+    "json": "JSON",
+    "llm": "LLM",
+    "llms": "LLMs",
+    "ml": "ML",
+    "mvp": "MVP",
+    "nextjs": "Next.js",
+    "pdf": "PDF",
+    "saas": "SaaS",
+    "seo": "SEO",
+    "sql": "SQL",
+    "sqlite": "SQLite",
+    "sse": "SSE",
+    "ts": "TS",
+    "ui": "UI",
+    "ux": "UX",
+}
+
+
+def _format_title_word(word: str, *, is_first: bool) -> str:
+    lower = word.lower()
+    if lower in _ACRONYM_MAP:
+        return _ACRONYM_MAP[lower]
+    if "-" in word:
+        parts = [
+            _format_title_word(part, is_first=(is_first and idx == 0))
+            for idx, part in enumerate(word.split("-"))
+        ]
+        return "-".join(parts)
+    if not is_first and lower in _SMALL_TITLE_WORDS:
+        return lower
+    if any(ch.isupper() for ch in word[1:]):
+        return word
+    return word[:1].upper() + word[1:].lower()
+
+
 def _derive_session_title(message: str) -> str:
     single_line = " ".join(message.strip().split())
-    if len(single_line) <= 72:
-        return single_line
-    return f"{single_line[:69].rstrip()}..."
+    if not single_line:
+        return "New Conversation"
+
+    topic = single_line.strip(" \"'`")
+    for _ in range(4):
+        updated = topic
+        for pattern in _FILLER_PREFIX_PATTERNS:
+            updated = pattern.sub("", updated, count=1).strip(" ,:-")
+        if updated == topic:
+            break
+        topic = updated
+
+    candidate = topic or single_line
+    candidate = candidate.rstrip(".?!:; ")
+    words = candidate.split()[:6]
+    if not words:
+        words = single_line.split()[:6]
+
+    while len(words) > 2 and words[-1].lower() in _SMALL_TITLE_WORDS:
+        words.pop()
+
+    formatted = " ".join(
+        _format_title_word(word, is_first=(idx == 0))
+        for idx, word in enumerate(words)
+    )
+    if len(formatted) <= 56:
+        return formatted
+    return f"{formatted[:53].rstrip()}..."
 
 
 def _format_sse(event: str, data: dict[str, Any]) -> str:
@@ -113,12 +224,21 @@ async def stream_chat(
         ) from exc
 
     selected_template: Template | None = None
+    should_auto_title = False
     if payload.session_id is not None:
         session = get_owned_session(
             db,
             session_id=payload.session_id,
             user_id=current_user.id,
         )
+        prior_msg_count = db.scalar(
+            select(func.count(Message.id)).where(Message.session_id == session.id)
+        )
+        if (prior_msg_count or 0) == 0 and (
+            session.title.strip().lower() in _PLACEHOLDER_SESSION_TITLES
+        ):
+            session.title = _derive_session_title(payload.message)
+            should_auto_title = True
         updated_settings = dict(session.settings or {})
         if requested_model:
             session.model = requested_model
@@ -187,6 +307,7 @@ async def stream_chat(
             model=requested_model or settings.DEFAULT_MODEL,
             settings=session_settings,
         )
+        should_auto_title = True
         db.add(session)
         db.flush()
 
@@ -300,14 +421,26 @@ async def stream_chat(
                 order_index=user_order + 1,
             )
             db.add(assistant_msg)
+
+            if should_auto_title:
+                ai_title = await generate_session_title(
+                    user_message=payload.message,
+                    assistant_reply=assistant_text,
+                    requested_model=resolved_model,
+                )
+                if ai_title:
+                    session.title = ai_title
+
             session.updated_at = utc_now()
             db.commit()
             db.refresh(assistant_msg)
+            db.refresh(session)
 
             yield _format_sse(
                 "done",
                 {
                     "session_id": session_id_str,
+                    "session_title": session.title,
                     "user_message_id": user_msg_id_str,
                     "assistant_message_id": str(assistant_msg.id),
                     "model": resolved_model,

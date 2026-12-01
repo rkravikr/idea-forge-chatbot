@@ -7,15 +7,13 @@ import {
   Check,
   Download,
   Lightbulb,
-  Menu,
   MessageSquare,
   Network,
   Pencil,
   X,
 } from "lucide-react";
 import { ExportDialog } from "@/components/export/ExportDialog";
-import { useWorkspaceChrome } from "@/components/layout/DashboardShell";
-import { QuickJumpButton } from "@/components/layout/WorkspaceTopEdge";
+import { SidebarToggleButton } from "@/components/layout/WorkspaceTopEdge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSession } from "@/hooks/useSession";
@@ -41,7 +39,6 @@ export function SessionWorkspaceBar({
 }: SessionWorkspaceBarProps) {
   const pathname = usePathname();
   const { sessions, renameSession } = useSession();
-  const { openMobileSidebar } = useWorkspaceChrome();
 
   const liveSession = sessions.find((s) => s.id === sessionId);
   const displayTitle = liveSession?.title ?? title;
@@ -93,16 +90,7 @@ export function SessionWorkspaceBar({
   return (
     <div className="flex h-14 flex-wrap items-center justify-between gap-3 border-b border-border/75 bg-background/95 px-4 backdrop-blur-md sm:px-6">
       <div className="flex min-w-0 items-center gap-2.5">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={openMobileSidebar}
-          aria-label="Toggle navigation sidebar"
-          className="h-8 w-8 shrink-0 rounded-lg border border-border bg-card lg:hidden"
-        >
-          <Menu className="size-4" />
-        </Button>
+        <SidebarToggleButton />
 
         {isEditing ? (
           <div className="flex items-center gap-1">
@@ -221,8 +209,6 @@ export function SessionWorkspaceBar({
           <Download className="mr-1.5 size-3.5" />
           Export
         </Button>
-
-        <QuickJumpButton />
       </div>
 
       {canExport && (

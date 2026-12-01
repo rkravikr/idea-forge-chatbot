@@ -120,7 +120,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                   ? "SCAMPER Brainstorm"
                   : action.framework === "sixhats"
                     ? "Six Thinking Hats"
-                    : "Freeform Brainstorm",
+                    : "New Conversation",
               framework: action.framework,
               model: selectedModel,
               settings:

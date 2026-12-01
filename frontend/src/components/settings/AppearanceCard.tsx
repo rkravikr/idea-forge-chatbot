@@ -1,54 +1,44 @@
 "use client";
 
-import { Moon, Palette, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { useTheme } from "@/components/theme/ThemeProvider";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
+/**
+ * Clean Appearance & Theme selector for the Personalization settings section.
+ */
 export function AppearanceCard() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <Card className="rounded-2xl border-border studio-surface">
-      <CardHeader className="p-4 pb-2">
-        <CardTitle className="flex items-center gap-2 text-sm font-medium">
-          <Palette className="size-3.5 text-foreground" />
-          Appearance & Theme
-        </CardTitle>
-        <CardDescription className="text-xs">
-          Switch cleanly between Daylight Minimal (Light) and Matte Obsidian
-          (Dark).
-        </CardDescription>
-      </CardHeader>
+    <section className="space-y-3">
+      <div className="space-y-0.5">
+        <h2 className="text-sm font-semibold text-foreground">Appearance</h2>
+        <p className="text-xs text-muted-foreground">
+          Choose between Matte Obsidian (Dark) and Daylight Minimal (Light).
+        </p>
+      </div>
 
-      <CardContent className="grid gap-3 p-4 pt-2 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <button
           type="button"
           onClick={() => setTheme("light")}
           className={cn(
-            "flex items-center justify-between rounded-xl border p-3.5 text-left transition-all",
+            "flex items-center justify-between rounded-xl border p-3.5 text-left transition-colors",
             theme === "light"
-              ? "border-foreground/30 bg-secondary shadow-2xs"
-              : "border-border bg-secondary/45 hover:border-foreground/20"
+              ? "border-foreground/30 bg-secondary"
+              : "border-border bg-card/60 hover:border-foreground/20"
           )}
         >
           <div className="flex items-center gap-3">
             <span className="flex size-8 items-center justify-center rounded-lg border border-[#e5e5ea] bg-[#ffffff] text-[#0d0d12]">
-              <Sun className="size-4 text-[#0d0d12]" />
+              <Sun className="size-4" />
             </span>
             <div>
-              <div className="text-xs font-semibold text-foreground">
-                Daylight Minimal (Light)
+              <div className="text-[13px] font-medium text-foreground">
+                Daylight Minimal
               </div>
-              <div className="font-mono text-[10px] text-muted-foreground">
-                #ffffff · Monochrome Ink
-              </div>
+              <div className="text-[11px] text-muted-foreground">Light theme</div>
             </div>
           </div>
           {theme === "light" && (
@@ -62,23 +52,21 @@ export function AppearanceCard() {
           type="button"
           onClick={() => setTheme("dark")}
           className={cn(
-            "flex items-center justify-between rounded-xl border p-3.5 text-left transition-all",
+            "flex items-center justify-between rounded-xl border p-3.5 text-left transition-colors",
             theme === "dark"
-              ? "border-foreground/30 bg-secondary shadow-2xs"
-              : "border-border bg-secondary/45 hover:border-foreground/20"
+              ? "border-foreground/30 bg-secondary"
+              : "border-border bg-card/60 hover:border-foreground/20"
           )}
         >
           <div className="flex items-center gap-3">
             <span className="flex size-8 items-center justify-center rounded-lg border border-white/15 bg-[#0f0f12] text-[#f4f4f6]">
-              <Moon className="size-4 text-[#f4f4f6]" />
+              <Moon className="size-4" />
             </span>
             <div>
-              <div className="text-xs font-semibold text-foreground">
-                Matte Obsidian (Dark)
+              <div className="text-[13px] font-medium text-foreground">
+                Matte Obsidian
               </div>
-              <div className="font-mono text-[10px] text-muted-foreground">
-                #0f0f12 · Matte Obsidian
-              </div>
+              <div className="text-[11px] text-muted-foreground">Dark theme</div>
             </div>
           </div>
           {theme === "dark" && (
@@ -87,7 +75,7 @@ export function AppearanceCard() {
             </span>
           )}
         </button>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

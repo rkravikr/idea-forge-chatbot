@@ -29,6 +29,7 @@ import type {
   Template,
   TemplateCreatePayload,
   TemplateListResponse,
+  UpdateProfilePayload,
   User,
 } from "@/types";
 
@@ -128,6 +129,13 @@ export async function getCurrentUser(): Promise<User> {
   return apiFetch<User>("/api/auth/me", {
     method: "GET",
     cache: "no-store",
+  });
+}
+
+export async function updateProfile(payload: UpdateProfilePayload): Promise<User> {
+  return apiFetch<User>("/api/auth/me", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
   });
 }
 

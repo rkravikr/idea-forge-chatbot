@@ -1,12 +1,12 @@
 "use client";
 
-import { Fragment } from "react";
 import Link from "next/link";
 import { Lightbulb, Loader2, Sparkles } from "lucide-react";
 import { SpurMark } from "@/components/brand/SpurMark";
+import { MarkdownContent } from "@/components/chat/MarkdownContent";
+import { StreamingIndicator } from "@/components/chat/StreamingIndicator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { StreamingIndicator } from "@/components/chat/StreamingIndicator";
 import { useModels } from "@/hooks/useModels";
 import { APP_NAME } from "@/lib/constants";
 import type { Message } from "@/types";
@@ -19,48 +19,6 @@ interface MessageBubbleProps {
   extractedNotice?: string | null;
   sessionIdeasHref?: string | null;
   onExtractIdeas?: (messageId: string) => void;
-}
-
-function renderInlineFormatting(text: string): React.ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-      return (
-        <strong key={idx} className="font-semibold text-foreground">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
-      return (
-        <code
-          key={idx}
-          className="rounded-md border border-border/80 bg-secondary/90 px-1.5 py-0.5 font-mono text-[12.5px] text-foreground"
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    return <Fragment key={idx}>{part}</Fragment>;
-  });
-}
-
-function FormattedProse({ content }: { content: string }) {
-  const lines = content.split("\n");
-  return (
-    <div className="space-y-2 text-[15.5px] leading-[1.72] text-foreground/92">
-      {lines.map((line, idx) => {
-        if (!line.trim()) {
-          return <div key={idx} className="h-1.5" />;
-        }
-        return (
-          <p key={idx} className="whitespace-pre-wrap break-words">
-            {renderInlineFormatting(line)}
-          </p>
-        );
-      })}
-    </div>
-  );
 }
 
 export function MessageBubble({
@@ -86,7 +44,9 @@ export function MessageBubble({
     return (
       <div className="flex justify-end py-1">
         <div className="max-w-[78%] rounded-3xl border border-border/75 bg-secondary px-5 py-3 shadow-2xs">
-          <FormattedProse content={message.content} />
+          <p className="whitespace-pre-wrap break-words text-[15.5px] leading-[1.68] text-foreground">
+            {message.content}
+          </p>
         </div>
       </div>
     );
@@ -112,9 +72,7 @@ export function MessageBubble({
           )}
         </div>
 
-        {message.content ? (
-          <FormattedProse content={message.content} />
-        ) : null}
+        {message.content ? <MarkdownContent content={message.content} /> : null}
 
         {isStreamingHere && (
           <StreamingIndicator model={modelUsed} fallbackUsed={fallbackUsed} />

@@ -17,9 +17,15 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  avatar_url?: string | null;
   settings: Record<string, unknown>;
   created_at: string;
   updated_at: string;
+}
+
+export interface UpdateProfilePayload {
+  name?: string;
+  avatar_url?: string | null;
 }
 
 export interface RegisterPayload {

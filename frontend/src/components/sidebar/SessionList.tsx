@@ -1,37 +1,40 @@
 "use client";
 
-import { useMemo } from "react";
-import { Loader2, Pin, Search, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ChevronDown, ChevronRight, Loader2, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { SessionItem } from "@/components/sidebar/SessionItem";
 import { useSession } from "@/hooks/useSession";
 import { isSessionPinned } from "@/lib/sessions";
-import { cn } from "@/lib/utils";
-import type { SessionStatus } from "@/types";
 
 interface SessionListProps {
   onNavigate?: () => void;
+  searchOpen?: boolean;
+  onCloseSearch?: () => void;
 }
 
-export function SessionList({ onNavigate }: SessionListProps) {
+export function SessionList({
+  onNavigate,
+  searchOpen = false,
+  onCloseSearch,
+}: SessionListProps) {
   const {
     sessions,
     isLoading,
     error,
-    statusFilter,
-    setStatusFilter,
     searchQuery,
     setSearchQuery,
   } = useSession();
+  const [pinnedOpen, setPinnedOpen] = useState(true);
 
   const filteredSessions = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return sessions.filter((session) => {
-      if (session.status !== statusFilter) return false;
+      if (session.status !== "active") return false;
       if (!query) return true;
       return session.title.toLowerCase().includes(query);
     });
-  }, [sessions, statusFilter, searchQuery]);
+  }, [sessions, searchQuery]);
 
   const pinnedSessions = useMemo(
     () => filteredSessions.filter(isSessionPinned),
@@ -43,114 +46,91 @@ export function SessionList({ onNavigate }: SessionListProps) {
     [filteredSessions]
   );
 
-  const activeCount = useMemo(
-    () => sessions.filter((s) => s.status === "active").length,
-    [sessions]
-  );
-  const archivedCount = useMemo(
-    () => sessions.filter((s) => s.status === "archived").length,
-    [sessions]
-  );
-
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-          Chats
-        </span>
-        <div className="flex items-center gap-0.5 rounded-full border border-border bg-card p-0.5">
-          {(
-            [
-              { id: "active", label: "Active", count: activeCount },
-              { id: "archived", label: "Archived", count: archivedCount },
-            ] as Array<{ id: SessionStatus; label: string; count: number }>
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setStatusFilter(tab.id)}
-              className={cn(
-                "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors",
-                statusFilter === tab.id
-                  ? "bg-secondary font-semibold text-foreground"
-                  : "font-medium text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <span>{tab.label}</span>
-              <span className="font-mono text-[10px] text-muted-foreground">
-                {tab.count}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" />
-        <Input
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search chats..."
-          aria-label="Search chats"
-          className="h-9 rounded-xl border-border bg-card pl-9 pr-8 text-[13px] placeholder:text-muted-foreground/75"
-        />
-        {searchQuery && (
+      {(searchOpen || searchQuery.trim().length > 0) && (
+        <div className="relative px-0.5">
+          <Search className="pointer-events-none absolute left-3 top-2.5 size-3.5 text-muted-foreground" />
+          <Input
+            autoFocus
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setSearchQuery("");
+                onCloseSearch?.();
+              }
+            }}
+            placeholder="Filter conversations..."
+            aria-label="Search conversations"
+            className="h-8.5 rounded-lg border-border bg-card pl-8.5 pr-8 text-[13px] placeholder:text-muted-foreground/75"
+          />
           <button
             type="button"
-            onClick={() => setSearchQuery("")}
+            onClick={() => {
+              setSearchQuery("");
+              onCloseSearch?.();
+            }}
             aria-label="Clear search"
-            className="absolute right-2.5 top-2.5 rounded-md text-muted-foreground hover:text-foreground"
+            className="absolute right-2.5 top-2 rounded-md p-0.5 text-muted-foreground hover:text-foreground"
           >
-            <X className="size-4" />
+            <X className="size-3.5" />
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {isLoading ? (
-        <div className="flex items-center gap-2.5 px-2 py-4 text-xs text-muted-foreground">
-          <Loader2 className="size-4 animate-spin text-[var(--editorial-accent)]" />
-          <span>Loading chats...</span>
+        <div className="flex items-center gap-2 px-2.5 py-3 text-xs text-muted-foreground">
+          <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+          <span>Loading conversations...</span>
         </div>
       ) : error ? (
-        <p className="px-2 py-2 text-xs text-red-600 dark:text-red-400">
+        <p className="px-2.5 py-2 text-xs text-red-600 dark:text-red-400">
           {error}
         </p>
       ) : filteredSessions.length === 0 ? (
-        <p className="px-2 py-3 text-xs leading-relaxed text-muted-foreground">
+        <p className="px-2.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
           {searchQuery.trim()
-            ? "No matching chats."
-            : statusFilter === "archived"
-              ? "No archived chats."
-              : "No active chats yet. Start brainstorming to create one."}
+            ? "No matching conversations."
+            : "No conversations yet."}
         </p>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {pinnedSessions.length > 0 && (
             <div className="space-y-1">
-              <div className="flex items-center gap-1.5 px-2 pt-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--editorial-accent)]">
-                <Pin className="size-3" />
+              <button
+                type="button"
+                onClick={() => setPinnedOpen((prev) => !prev)}
+                className="flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-left text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
                 <span>Pinned</span>
-              </div>
-              <div className="space-y-1">
-                {pinnedSessions.map((session) => (
-                  <SessionItem
-                    key={session.id}
-                    session={session}
-                    onNavigate={onNavigate}
-                  />
-                ))}
-              </div>
+                {pinnedOpen ? (
+                  <ChevronDown className="size-3.5 opacity-75" />
+                ) : (
+                  <ChevronRight className="size-3.5 opacity-75" />
+                )}
+              </button>
+
+              {pinnedOpen && (
+                <div className="space-y-0.5">
+                  {pinnedSessions.map((session) => (
+                    <SessionItem
+                      key={session.id}
+                      session={session}
+                      onNavigate={onNavigate}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
           {regularSessions.length > 0 && (
             <div className="space-y-1">
-              {pinnedSessions.length > 0 && (
-                <div className="px-2 pt-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/85">
-                  Recent
-                </div>
-              )}
-              <div className="space-y-1">
+              <div className="px-2.5 py-1 text-[12.5px] font-medium text-muted-foreground">
+                Recents
+              </div>
+              <div className="space-y-0.5">
                 {regularSessions.map((session) => (
                   <SessionItem
                     key={session.id}

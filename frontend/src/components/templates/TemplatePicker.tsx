@@ -11,7 +11,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { TemplateCard } from "@/components/templates/TemplateCard";
 import { useTemplates } from "@/hooks/useTemplates";
@@ -119,11 +118,11 @@ export function TemplatePicker() {
 
   return (
     <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-      <DialogContent className="max-w-3xl rounded-2xl border-border bg-card p-0 text-foreground">
-        <DialogHeader className="border-b border-border px-5 py-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+      <DialogContent className="flex max-h-[86vh] flex-col gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 text-foreground shadow-2xl sm:max-w-4xl">
+        <DialogHeader className="shrink-0 border-b border-border/80 px-6 py-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pr-12">
             <div>
-              <DialogTitle className="flex items-center gap-2 font-display text-xl font-semibold">
+              <DialogTitle className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight">
                 <Layers className="size-4 text-[var(--editorial-accent)]" />
                 Brainstorming Templates
               </DialogTitle>
@@ -139,15 +138,15 @@ export function TemplatePicker() {
                 setFormError(null);
                 setShowCreateForm((prev) => !prev);
               }}
-              className="h-7 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] text-xs text-[var(--editorial-accent)] hover:opacity-85"
+              className="h-8 shrink-0 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-3.5 text-xs font-medium text-[var(--editorial-accent)] hover:opacity-85"
             >
-              <Plus className="mr-1 size-3.5" />
+              <Plus className="mr-1.5 size-3.5" />
               {showCreateForm ? "Browse Templates" : "Create Custom"}
             </Button>
           </div>
         </DialogHeader>
 
-        <div className="space-y-4 p-5">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 py-5">
           {formError && (
             <div
               role="alert"
@@ -236,18 +235,18 @@ export function TemplatePicker() {
             </form>
           ) : (
             <>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap gap-1">
+              <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {categories.map((cat) => (
                     <button
                       key={cat}
                       type="button"
                       onClick={() => setSelectedCategory(cat)}
                       className={cn(
-                        "rounded-full border px-2.5 py-1 text-[11px] capitalize transition-colors",
+                        "rounded-full border px-3 py-1 text-xs capitalize transition-colors",
                         selectedCategory === cat
-                          ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] font-medium text-foreground"
-                          : "border-border bg-secondary/60 text-muted-foreground hover:text-foreground"
+                          ? "border-foreground/25 bg-foreground font-medium text-background"
+                          : "border-border/80 bg-secondary/55 text-muted-foreground hover:bg-secondary hover:text-foreground"
                       )}
                     >
                       {cat}
@@ -260,22 +259,22 @@ export function TemplatePicker() {
                   onChange={(e) => setTopic(e.target.value)}
                   placeholder="Optional session topic..."
                   aria-label="Optional session topic"
-                  className="h-8 w-full rounded-full border-border bg-background px-3.5 text-xs sm:w-56"
+                  className="h-8.5 w-full shrink-0 rounded-full border-border bg-background px-3.5 text-xs sm:w-64"
                 />
               </div>
 
-              <ScrollArea className="max-h-[420px] pr-2">
+              <div className="min-h-0 flex-1 overflow-y-auto pr-1">
                 {isLoading ? (
-                  <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
+                  <div className="flex items-center justify-center gap-2 py-14 text-xs text-muted-foreground">
                     <Loader2 className="size-4 animate-spin text-[var(--editorial-accent)]" />
                     <span>Loading templates...</span>
                   </div>
                 ) : filteredTemplates.length === 0 ? (
-                  <p className="py-10 text-center text-xs text-muted-foreground">
+                  <p className="py-12 text-center text-xs text-muted-foreground">
                     No templates found in this category.
                   </p>
                 ) : (
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3.5 pb-1 sm:grid-cols-2">
                     {filteredTemplates.map((template) => (
                       <TemplateCard
                         key={template.id}
@@ -287,7 +286,7 @@ export function TemplatePicker() {
                     ))}
                   </div>
                 )}
-              </ScrollArea>
+              </div>
             </>
           )}
         </div>

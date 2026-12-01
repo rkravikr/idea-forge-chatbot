@@ -1,20 +1,31 @@
 "use client";
 
-import { Cpu, Eye, Sparkles } from "lucide-react";
-import { ModelSelector } from "@/components/layout/ModelSelector";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { useModels } from "@/hooks/useModels";
 import { cn } from "@/lib/utils";
 
+interface ToggleSwitchPillProps {
+  enabled: boolean;
+  onLabel: string;
+  offLabel: string;
+}
+
+function ToggleSwitchPill({ enabled, onLabel, offLabel }: ToggleSwitchPillProps) {
+  return (
+    <span
+      className={cn(
+        "shrink-0 rounded-full border px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors",
+        enabled
+          ? "border-foreground/25 bg-foreground text-background"
+          : "border-border bg-secondary text-muted-foreground"
+      )}
+    >
+      {enabled ? onLabel : offLabel}
+    </span>
+  );
+}
+
 /**
- * Workspace chat preferences stored in Settings so the primary chat screen
- * remains spacious and distraction-free.
+ * Clean toggle rows controlling automatic idea extraction and response model badges.
  */
 export function ChatPreferencesCard() {
   const {
@@ -25,89 +36,53 @@ export function ChatPreferencesCard() {
   } = useModels();
 
   return (
-    <Card className="rounded-2xl border-border studio-surface">
-      <CardHeader className="p-4 pb-2">
-        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-          <Cpu className="size-4 text-[var(--editorial-accent)]" />
-          AI Engine & Chat Behavior
-        </CardTitle>
-        <CardDescription className="text-xs">
-          Configure your default free-tier AI model, idea auto-extraction, and
-          message metadata visibility.
-        </CardDescription>
-      </CardHeader>
+    <section className="space-y-3">
+      <div className="space-y-0.5">
+        <h2 className="text-sm font-semibold text-foreground">Chat Behavior</h2>
+        <p className="text-xs text-muted-foreground">
+          Control how ideas are extracted and which reply metadata is displayed.
+        </p>
+      </div>
 
-      <CardContent className="space-y-3 p-4 pt-2">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/45 px-3.5 py-3">
-          <div className="space-y-0.5">
-            <div className="text-xs font-semibold text-foreground">
-              Default Brainstorming Model
-            </div>
-            <div className="text-[11px] text-muted-foreground">
-              Applies to new chats, refinements, and idea extraction ($0 verified).
-            </div>
-          </div>
-          <ModelSelector />
-        </div>
-
+      <div className="divide-y divide-border/70 rounded-xl border border-border bg-card/55">
         <button
           type="button"
           onClick={() => setAutoExtract(!autoExtract)}
           aria-pressed={autoExtract}
-          className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-secondary/45 px-3.5 py-3 text-left transition-colors hover:border-[var(--editorial-accent-border)]"
+          className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors first:rounded-t-xl hover:bg-secondary/40"
         >
-          <div className="flex items-start gap-2.5">
-            <Sparkles className="mt-0.5 size-4 shrink-0 text-[var(--editorial-accent)]" />
-            <div>
-              <div className="text-xs font-semibold text-foreground">
-                Auto-extract Ideas from Chat
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                Automatically capture discrete ideas onto your Idea Board after each reply.
-              </div>
-            </div>
+          <div className="space-y-0.5">
+            <h3 className="text-[13px] font-medium text-foreground">
+              Auto-extract Ideas from Chat
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Automatically extract discrete ideas onto the session Idea Board after each reply.
+            </p>
           </div>
-          <span
-            className={cn(
-              "shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider",
-              autoExtract
-                ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] text-[var(--editorial-accent)]"
-                : "border-border bg-card text-muted-foreground"
-            )}
-          >
-            {autoExtract ? "On" : "Off"}
-          </span>
+          <ToggleSwitchPill enabled={autoExtract} onLabel="On" offLabel="Off" />
         </button>
 
         <button
           type="button"
           onClick={() => setShowModelDetails(!showModelDetails)}
           aria-pressed={showModelDetails}
-          className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-secondary/45 px-3.5 py-3 text-left transition-colors hover:border-[var(--editorial-accent-border)]"
+          className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors last:rounded-b-xl hover:bg-secondary/40"
         >
-          <div className="flex items-start gap-2.5">
-            <Eye className="mt-0.5 size-4 shrink-0 text-[var(--editorial-accent)]" />
-            <div>
-              <div className="text-xs font-semibold text-foreground">
-                Show Model Badges on Chat Messages
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                Display raw OpenRouter model IDs inside AI response headers.
-              </div>
-            </div>
+          <div className="space-y-0.5">
+            <h3 className="text-[13px] font-medium text-foreground">
+              Show Model Badges on Messages
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Display the OpenRouter model identifier next to assistant replies.
+            </p>
           </div>
-          <span
-            className={cn(
-              "shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider",
-              showModelDetails
-                ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] text-[var(--editorial-accent)]"
-                : "border-border bg-card text-muted-foreground"
-            )}
-          >
-            {showModelDetails ? "Visible" : "Hidden"}
-          </span>
+          <ToggleSwitchPill
+            enabled={showModelDetails}
+            onLabel="Visible"
+            offLabel="Hidden"
+          />
         </button>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

@@ -30,7 +30,8 @@ export function ChatWorkspace({
 }: ChatWorkspaceProps) {
   const router = useRouter();
   const { selectedModel, autoExtract } = useModels();
-  const { refreshSessions, updateSessionFramework } = useSession();
+  const { refreshSessions, setLocalSessionTitle, updateSessionFramework } =
+    useSession();
   const { setPickerOpen } = useTemplates();
   const [extractingMessageId, setExtractingMessageId] = useState<string | null>(
     null
@@ -110,6 +111,7 @@ export function ChatWorkspace({
     initialMode,
     selectedModel,
     onSessionCreated: handleSessionCreated,
+    onSessionTitleChange: setLocalSessionTitle,
     onAssistantMessageComplete: handleAssistantMessageComplete,
   });
 
@@ -161,7 +163,15 @@ export function ChatWorkspace({
             : "Freeform";
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="relative isolate flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+      {/* Subtle moving ambient glow behind chat and composer canvas */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <div className="spur-ambient-orb-primary absolute -top-24 left-[14%] h-[420px] w-[520px] rounded-full blur-3xl" />
+        <div className="spur-ambient-orb-secondary absolute -bottom-28 right-[12%] h-[380px] w-[480px] rounded-full blur-3xl" />
+      </div>
       {activeSessionId && (
         <div className="shrink-0">
           <SessionWorkspaceBar
@@ -260,7 +270,7 @@ export function ChatWorkspace({
       </div>
 
       {(messages.length > 0 || isLoadingHistory) && (
-        <div className="shrink-0 bg-gradient-to-t from-background via-background/95 to-transparent px-4 pt-2 pb-5 sm:px-8">
+        <div className="shrink-0 bg-gradient-to-t from-background/85 via-background/60 to-transparent px-4 pt-2 pb-5 sm:px-8">
           <div className="mx-auto w-full max-w-5xl space-y-2.5">
             {error && (
               <div

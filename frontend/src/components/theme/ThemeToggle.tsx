@@ -27,7 +27,7 @@ export function ThemeToggle({ variant = "icon", className }: ThemeToggleProps) {
         onClick={() => setTheme("light")}
         aria-label="Light theme"
         aria-pressed={!isDark}
-        title="Warm Paper (Light)"
+        title="Daylight Minimal (Light)"
         className={cn(
           "inline-flex h-6.5 items-center gap-1 rounded-full text-[11px] font-medium transition-all",
           showLabels ? "px-2.5" : "w-6.5 justify-center",
@@ -50,7 +50,7 @@ export function ThemeToggle({ variant = "icon", className }: ThemeToggleProps) {
         onClick={() => setTheme("dark")}
         aria-label="Dark theme"
         aria-pressed={isDark}
-        title="Warm Obsidian (Dark)"
+        title="Matte Obsidian (Dark)"
         className={cn(
           "inline-flex h-6.5 items-center gap-1 rounded-full text-[11px] font-medium transition-all",
           showLabels ? "px-2.5" : "w-6.5 justify-center",

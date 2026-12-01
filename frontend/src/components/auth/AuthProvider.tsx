@@ -13,8 +13,14 @@ import {
   loginUser,
   logoutUser,
   registerUser,
+  updateProfile as updateProfileApi,
 } from "@/lib/api";
-import type { LoginPayload, RegisterPayload, User } from "@/types";
+import type {
+  LoginPayload,
+  RegisterPayload,
+  UpdateProfilePayload,
+  User,
+} from "@/types";
 
 export interface AuthContextValue {
   user: User | null;
@@ -24,6 +30,7 @@ export interface AuthContextValue {
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<User | null>;
+  updateProfile: (payload: UpdateProfilePayload) => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -86,6 +93,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const updateProfile = useCallback(
+    async (payload: UpdateProfilePayload): Promise<User> => {
+      const updatedUser = await updateProfileApi(payload);
+      setUser(updatedUser);
+      return updatedUser;
+    },
+    []
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -95,8 +111,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       logout,
       refreshUser,
+      updateProfile,
     }),
-    [user, isLoading, login, register, logout, refreshUser]
+    [user, isLoading, login, register, logout, refreshUser, updateProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

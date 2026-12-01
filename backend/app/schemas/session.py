@@ -19,7 +19,7 @@ def _clean_title(value: str) -> str:
 class SessionCreate(BaseModel):
     """Payload to create a new brainstorming session."""
 
-    title: str = Field(default="Untitled Brainstorm", min_length=1, max_length=255)
+    title: str = Field(default="New Conversation", min_length=1, max_length=255)
     framework: FrameworkType = FrameworkType.FREEFORM
     template_id: uuid.UUID | None = None
     model: str = Field(default="auto", min_length=1, max_length=255)

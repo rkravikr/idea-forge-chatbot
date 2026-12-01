@@ -118,3 +118,23 @@ def authenticate_user(db: Session, *, email: str, password: str) -> User:
         raise AuthenticationError("Invalid email or password")
 
     return user
+
+
+def update_user_profile(
+    db: Session,
+    *,
+    user: User,
+    name: str | None = None,
+    avatar_url: str | None = None,
+    update_avatar: bool = False,
+) -> User:
+    """Update a user's display name and/or profile image and persist changes."""
+    if name is not None:
+        user.name = name.strip()
+    if update_avatar:
+        user.avatar_url = avatar_url
+
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
