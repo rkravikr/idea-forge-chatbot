@@ -57,6 +57,7 @@ flowchart LR
   - **Desktop:** Stored in the OS Credential Manager (Windows Credential Locker / macOS Keychain / Linux Secret Service) via the `keyring` crate, never in SQLite user tables. Legacy plaintext `openrouter.key` files are automatically migrated and removed on startup.
   - **Web:** Stored only in the user's browser (`localStorage`) and transmitted per request over HTTPS via `X-OpenRouter-Api-Key`. Hosted databases never store user API keys.
   - **Upstream Tradeoff:** While Spur never stores your key on a server, third-party `:free` providers on OpenRouter may retain or review prompts under their own terms.
+- **Dual Cookie + Bearer JWT Sessions:** `/api/auth/register` and `/api/auth/login` set an `httpOnly` cookie **and** return `access_token` (`Authorization: Bearer`), ensuring reliable authentication across cross-site Tauri WebView2 (`http://tauri.localhost` → `127.0.0.1`) and cross-origin Web deployments (Vercel → Render/Railway) even when third-party cookies are withheld.
 - **Auth Rate Limiting & Secret Hygiene:**
   - `AuthRateLimiter` caps `/api/auth/login` and `/api/auth/register` per client/email sliding window (`15` requests / `60s`, returning HTTP `429`).
   - `validate_runtime_security()` refuses startup in `APP_ENV=production` if `SECRET_KEY` matches the dev placeholder or is shorter than 32 characters.

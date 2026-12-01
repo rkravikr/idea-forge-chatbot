@@ -12,7 +12,7 @@ All REST and SSE routes below are served identically by both `spur-core` (embedd
 | Domain | Endpoints | Description |
 | :--- | :--- | :--- |
 | **Health** | `GET /health`, `GET /api/health` | App identity (`Spur`), environment & SQLite connectivity check |
-| **Auth & Profile** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/PATCH /api/auth/me` | Bcrypt auth (rate-limited: `15` req/`60s`), `httpOnly` cookie / Bearer JWT sessions, display name & validated image avatar updates |
+| **Auth & Profile** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/PATCH /api/auth/me` | Bcrypt auth (rate-limited: `15` req/`60s`), `httpOnly` cookie + returned `access_token` (`Authorization: Bearer`) JWT sessions, display name & validated image avatar updates |
 | **Models & Key** | `GET /api/models`, `GET /api/models/status`, `GET/PUT /api/settings/openrouter-key` | Verified `$0/$0` OpenRouter free catalog, API readiness & OS Keychain key management on Desktop |
 | **Sessions** | `GET/POST /api/sessions`, `GET/PATCH/DELETE /api/sessions/{id}` | Create, pin, rename, archive, delete, search, and switch brainstorming workspaces |
 | **Chat & AI** | `GET /api/sessions/{id}/messages`, `POST /api/chat/stream`, `POST /api/chat/refine` | Message history, SSE streaming (`meta`, `token`, `done`, `error`) with pre-token fallback & 2–5 word auto-titling, and idea refinement |

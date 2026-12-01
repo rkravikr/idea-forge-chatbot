@@ -58,7 +58,7 @@ Linear chat threads bury your best ideas under scrollback. Spur turns raw brains
 ## Architecture at a Glance
 
 One **React 19 + Vite 8** SPA (`frontend/`) and one shared **Rust Axum** engine (`core-rust/`) power both:
-- **`src-tauri/`** — Native Windows desktop app with OS Keychain key storage, per-launch loopback token security, SQLite in AppData, and signed auto-updates.
+- **`src-tauri/`** — Native Windows desktop app with OS Keychain key storage, per-launch loopback token security, Bearer JWT + cookie auth across WebView2, SQLite in AppData, and signed auto-updates.
 - **`web-server/`** — Standalone `spur-web-server` binary serving `/api/*` + optional static SPA assets for self-hosting or cloud containers.
 
 *(The original Python FastAPI prototype is preserved on the `archive/python-backend` branch; see **[ARCHITECTURE.md](ARCHITECTURE.md)** for full design tradeoffs, security details, and SSE streaming flow.)*
@@ -77,6 +77,8 @@ npm --prefix frontend ci
 npm --prefix frontend run tauri dev     # Live dev window (Vite + embedded Rust loopback server)
 npm --prefix frontend run tauri build   # Release installers in target/release/bundle/
 ```
+
+> **Note:** Installed Desktop builds run standalone and do **not** read a repo `.env` file — enter your free OpenRouter API key during **Create your workspace** or in **Settings → Model Selection** (saved locally in Windows Credential Manager).
 
 ---
 
@@ -116,7 +118,7 @@ Open **`http://localhost:3001`** — the Rust server serves both `/api/*` and th
 2. **Backend on Render / Railway / Fly.io:** Deploy using the root [`Dockerfile`](Dockerfile), attach a persistent disk at `/data`, and set:
    - `APP_ENV=production`
    - `SECRET_KEY=<32+ random characters>`
-   - `AUTH_COOKIE_SAMESITE=none` *(required for cross-origin Vercel → API cookies)*
+   - `AUTH_COOKIE_SAMESITE=none` *(for cross-origin Vercel → API cookies; Bearer JWT headers are also sent automatically)*
    - `CORS_ORIGINS=["https://your-app.vercel.app"]`
 
 ---
