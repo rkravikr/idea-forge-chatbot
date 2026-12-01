@@ -2,22 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
-import { Check, KeyRound, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
+import { Check, KeyRound, Loader2, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { ModelSelector } from "@/components/layout/ModelSelector";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useModels } from "@/hooks/useModels";
 import {
+  getLocalOpenRouterKey,
   getOpenRouterKeyStatus,
+  maskOpenRouterKey,
   saveOpenRouterKey,
+  setLocalOpenRouterKey,
   type OpenRouterKeyStatus,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /**
- * Unified Model Selection section combining Default Model picker, desktop
- * local OpenRouter API key entry, and the verified $0 OpenRouter free pool list.
+ * Unified Model Selection section combining Default Model picker, local-only
+ * OpenRouter API key entry (browser storage on Web / AppData on Desktop),
+ * and the verified $0 OpenRouter free pool list.
  */
 export function OpenRouterModelsCard() {
   const desktopMode = isTauri();
@@ -31,7 +35,12 @@ export function OpenRouterModelsCard() {
   } = useModels();
 
   const [keyInput, setKeyInput] = useState("");
-  const [keyStatus, setKeyStatus] = useState<OpenRouterKeyStatus | null>(null);
+  const [keyStatus, setKeyStatus] = useState<OpenRouterKeyStatus | null>(() => {
+    const localKey = getLocalOpenRouterKey();
+    return localKey
+      ? { configured: true, masked_key: maskOpenRouterKey(localKey) }
+      : { configured: false, masked_key: null };
+  });
   const [savingKey, setSavingKey] = useState(false);
   const [keyFeedback, setKeyFeedback] = useState<string | null>(null);
 
@@ -44,22 +53,50 @@ export function OpenRouterModelsCard() {
 
   async function handleSaveKey(event: React.FormEvent) {
     event.preventDefault();
-    if (!desktopMode) return;
+    const cleaned = keyInput.trim();
+    if (!cleaned) return;
     setSavingKey(true);
     setKeyFeedback(null);
     try {
-      const updated = await saveOpenRouterKey(keyInput);
-      setKeyStatus(updated);
+      setLocalOpenRouterKey(cleaned);
+      if (desktopMode) {
+        const updated = await saveOpenRouterKey(cleaned);
+        setKeyStatus(updated);
+      } else {
+        setKeyStatus({
+          configured: true,
+          masked_key: maskOpenRouterKey(cleaned),
+        });
+      }
       setKeyInput("");
-      setKeyFeedback(
-        updated.configured
-          ? "OpenRouter API key saved locally."
-          : "OpenRouter API key cleared."
-      );
+      setKeyFeedback("OpenRouter API key saved locally on this computer.");
       void refreshModels();
     } catch (err) {
       setKeyFeedback(
         err instanceof Error ? err.message : "Could not save API key."
+      );
+    } finally {
+      setSavingKey(false);
+    }
+  }
+
+  async function handleClearKey() {
+    setSavingKey(true);
+    setKeyFeedback(null);
+    try {
+      setLocalOpenRouterKey("");
+      if (desktopMode) {
+        const updated = await saveOpenRouterKey("");
+        setKeyStatus(updated);
+      } else {
+        setKeyStatus({ configured: false, masked_key: null });
+      }
+      setKeyInput("");
+      setKeyFeedback("Local OpenRouter API key removed from this computer.");
+      void refreshModels();
+    } catch (err) {
+      setKeyFeedback(
+        err instanceof Error ? err.message : "Could not clear API key."
       );
     } finally {
       setSavingKey(false);
@@ -91,63 +128,83 @@ export function OpenRouterModelsCard() {
         </div>
       </section>
 
-      {desktopMode && (
-        <section className="space-y-3">
-          <div className="space-y-0.5">
-            <h2 className="text-sm font-semibold text-foreground">
-              OpenRouter API Key
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Stored locally in your AppData folder for free-tier inference.
-            </p>
-          </div>
+      <section className="space-y-3">
+        <div className="space-y-0.5">
+          <h2 className="text-sm font-semibold text-foreground">
+            OpenRouter API Key
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            {desktopMode
+              ? "Stored only on your computer in AppData — never sent anywhere except OpenRouter."
+              : "Stored only on your computer in browser storage — never saved to any account database."}
+          </p>
+        </div>
 
-          <form
-            onSubmit={(e) => void handleSaveKey(e)}
-            className="space-y-3 rounded-xl border border-border bg-card/55 px-4 py-3.5 text-xs"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <KeyRound className="size-3.5 text-muted-foreground" />
-                <span className="font-medium text-foreground">
-                  {keyStatus?.configured && keyStatus.masked_key
-                    ? `Active key: ${keyStatus.masked_key}`
-                    : "No OpenRouter API key saved yet"}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Input
-                  type="password"
-                  value={keyInput}
-                  disabled={savingKey}
-                  onChange={(e) => setKeyInput(e.target.value)}
-                  placeholder="sk-or-v1-..."
-                  aria-label="OpenRouter API Key"
-                  className="h-8 w-56 rounded-md border-border bg-background px-2.5 font-mono text-xs"
-                />
-                <Button
-                  type="submit"
-                  size="sm"
-                  disabled={savingKey || !keyInput.trim()}
-                  className="h-8 rounded-md px-3 text-xs"
-                >
-                  {savingKey ? (
-                    <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                  ) : null}
-                  Save Key
-                </Button>
-              </div>
+        <form
+          onSubmit={(e) => void handleSaveKey(e)}
+          className="space-y-3 rounded-xl border border-border bg-card/55 px-4 py-3.5 text-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <KeyRound className="size-3.5 text-muted-foreground" />
+              <span className="font-medium text-foreground">
+                {keyStatus?.configured && keyStatus.masked_key
+                  ? `Active local key: ${keyStatus.masked_key}`
+                  : "No local OpenRouter API key saved"}
+              </span>
             </div>
 
-            {keyFeedback && (
-              <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
-                {keyFeedback}
-              </p>
-            )}
-          </form>
-        </section>
-      )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                type="password"
+                value={keyInput}
+                disabled={savingKey}
+                onChange={(e) => setKeyInput(e.target.value)}
+                placeholder="sk-or-v1-..."
+                aria-label="OpenRouter API Key"
+                className="h-8 w-56 rounded-md border-border bg-background px-2.5 font-mono text-xs"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                disabled={savingKey || !keyInput.trim()}
+                className="h-8 rounded-md px-3 text-xs"
+              >
+                {savingKey ? (
+                  <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                ) : null}
+                Save Key
+              </Button>
+              {keyStatus?.configured && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={savingKey}
+                  onClick={() => void handleClearKey()}
+                  title="Remove local API key from this computer"
+                  className="h-8 rounded-md border-border px-2.5 text-xs text-muted-foreground hover:text-red-500"
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <p className="text-[11px] text-muted-foreground">
+            <strong className="font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              Privacy:
+            </strong>{" "}
+            Your key stays secret on your own machine and is never stored on any server.
+          </p>
+
+          {keyFeedback && (
+            <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+              {keyFeedback}
+            </p>
+          )}
+        </form>
+      </section>
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

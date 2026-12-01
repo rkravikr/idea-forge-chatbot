@@ -46,7 +46,28 @@ jobs:
           tauriScript: npm --prefix frontend run tauri
           tagName: v__VERSION__
           releaseName: "Spur Desktop v__VERSION__"
-          releaseBody: "Signed Spur Desktop release with embedded Rust backend & automatic in-app updater manifest."
+          releaseBody: "Signed Spur Desktop release (.exe NSIS installer, .msi Windows installer, portable .zip, and automatic in-app updater manifest)."
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+      - name: Package & upload portable ZIP archive
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $config = Get-Content -Raw "src-tauri/tauri.conf.json" | ConvertFrom-Json
+          $version = $config.version
+          $tag = "v$version"
+          $stageDir = (New-Item -ItemType Directory -Force -Path "target/release/portable_stage").FullName
+          Copy-Item "target/release/spur.exe" (Join-Path $stageDir "Spur.exe") -Force
+          @(
+            "Spur Desktop v$version (Portable Windows x64)"
+            ""
+            "1. Double-click Spur.exe to launch."
+            "2. Enter your free OpenRouter API key during account creation or in Settings -> Model Selection."
+            "3. Privacy: Your API key and workspace data remain strictly local on your computer under %APPDATA%\Spur."
+          ) | Set-Content (Join-Path $stageDir "README.txt") -Encoding UTF8
+          $zipPath = "target/release/Spur_${version}_x64_portable.zip"
+          Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -Force
+          gh release upload $tag $zipPath --clobber

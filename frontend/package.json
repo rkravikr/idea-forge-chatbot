@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "tauri": "tauri"
+    "tauri": "node ./scripts/run-tauri.cjs"
   },
   "dependencies": {
     "@fontsource/geist-mono": "^5.3.0",

@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isTauri } from "@tauri-apps/api/core";
 import { Link, useRouter, useSearchParams } from "@/lib/router";
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
   Cpu,
+  ExternalLink,
   Eye,
   EyeOff,
+  KeyRound,
   Layers,
   Loader2,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { SpurMark } from "@/components/brand/SpurMark";
@@ -18,7 +22,12 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
-import { ApiError } from "@/lib/api";
+import {
+  ApiError,
+  getLocalOpenRouterKey,
+  saveOpenRouterKey,
+  setLocalOpenRouterKey,
+} from "@/lib/api";
 import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -64,6 +73,8 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [openrouterKey, setOpenrouterKey] = useState(() => getLocalOpenRouterKey());
+  const [showApiKey, setShowApiKey] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -101,6 +112,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
     setError(null);
 
     const trimmedEmail = email.trim();
+    const trimmedApiKey = openrouterKey.trim();
     if (isRegister && !name.trim()) {
       setError("Please enter your name.");
       return;
@@ -113,6 +125,16 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
       setError("Password must be at least 8 characters long.");
       return;
     }
+    if (
+      isRegister &&
+      trimmedApiKey &&
+      (trimmedApiKey.length < 12 || !trimmedApiKey.startsWith("sk-"))
+    ) {
+      setError(
+        "OpenRouter API key should start with sk-or-... (or leave blank to add later in Settings)."
+      );
+      return;
+    }
     if (!isRegister && !password) {
       setError("Please enter your password.");
       return;
@@ -122,6 +144,16 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
     try {
       if (isRegister) {
         await register({ name: name.trim(), email: trimmedEmail, password });
+        if (trimmedApiKey) {
+          setLocalOpenRouterKey(trimmedApiKey);
+          if (isTauri()) {
+            try {
+              await saveOpenRouterKey(trimmedApiKey);
+            } catch {
+              // Local storage backup still sends key for current device
+            }
+          }
+        }
       } else {
         await login({ email: trimmedEmail, password });
       }
@@ -420,6 +452,69 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
                 </button>
               </div>
             </div>
+
+            {isRegister && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="openrouterKey"
+                    className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground font-mono"
+                  >
+                    <KeyRound className="size-3.5 text-[var(--editorial-accent)]" />
+                    <span>OpenRouter API Key</span>
+                  </label>
+                  <a
+                    href="https://openrouter.ai/keys"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
+                  >
+                    <span>Get free key</span>
+                    <ExternalLink className="size-3" />
+                  </a>
+                </div>
+
+                <div className="relative">
+                  <Input
+                    id="openrouterKey"
+                    name="openrouterKey"
+                    type={showApiKey ? "text" : "password"}
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={openrouterKey}
+                    onChange={(e) => setOpenrouterKey(e.target.value)}
+                    placeholder="sk-or-v1-... (free OpenRouter key)"
+                    disabled={isSubmitting}
+                    className="h-11 rounded-xl border-border bg-secondary/45 pr-10 pl-3.5 font-mono text-xs focus-visible:border-foreground/30 focus-visible:bg-background"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowApiKey((prev) => !prev)}
+                    aria-label={showApiKey ? "Hide API key" : "Show API key"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {showApiKey ? (
+                      <EyeOff className="size-4" />
+                    ) : (
+                      <Eye className="size-4" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/8 px-3 py-2 text-[11px] leading-relaxed text-emerald-700 dark:text-emerald-300">
+                  <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <p>
+                    <strong className="font-mono uppercase tracking-wider">
+                      Privacy:
+                    </strong>{" "}
+                    Your API key stays secret and is stored{" "}
+                    <strong>only on your computer</strong> — never saved in any
+                    account database or sent anywhere except OpenRouter when you
+                    chat.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <Button
               type="submit"

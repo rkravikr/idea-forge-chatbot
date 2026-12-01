@@ -226,6 +226,14 @@ pub async fn fetch_live_free_models(
     Ok(list)
 }
 
+fn resolve_api_key(config: &AppConfig, api_key_override: Option<&str>) -> String {
+    api_key_override
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| config.openrouter_key())
+}
+
 pub enum StreamEvent {
     Meta { model: String, fallback_used: bool },
     Token(String),
@@ -239,12 +247,13 @@ pub fn spawn_free_stream(
     requested_model: Option<String>,
     task_type: &'static str,
     temperature: f32,
+    api_key_override: Option<&str>,
 ) -> Result<mpsc::Receiver<StreamEvent>, AppError> {
     let validated = validate_free_model_id(requested_model.as_deref(), &config)?;
-    let api_key = config.openrouter_key();
+    let api_key = resolve_api_key(&config, api_key_override);
     if api_key.is_empty() {
         return Err(AppError::ServiceUnavailable(
-            "OPENROUTER_API_KEY is not configured. Add your free OpenRouter key in .env or Settings.".into(),
+            "OPENROUTER_API_KEY is not configured. Add your free OpenRouter key in Account Creation, Settings, or .env.".into(),
         ));
     }
 
@@ -354,9 +363,11 @@ pub async fn complete_free(
     requested_model: Option<&str>,
     task_type: &str,
     temperature: f32,
+    api_key_override: Option<&str>,
+    max_tokens: Option<u32>,
 ) -> Result<(String, String, bool), AppError> {
     let validated = validate_free_model_id(requested_model, config)?;
-    let api_key = config.openrouter_key();
+    let api_key = resolve_api_key(config, api_key_override);
     if api_key.is_empty() {
         return Err(AppError::ServiceUnavailable(
             "OPENROUTER_API_KEY is not configured.".into(),
@@ -372,12 +383,15 @@ pub async fn complete_free(
 
     let mut last_error = String::from("No free models succeeded");
     for (idx, model) in candidates.iter().enumerate() {
-        let body = json!({
+        let mut body = json!({
             "model": model,
             "messages": json_msgs,
             "temperature": temperature,
             "stream": false,
         });
+        if let Some(limit) = max_tokens {
+            body["max_tokens"] = json!(limit);
+        }
         let resp = match client
             .post(&url)
             .bearer_auth(&api_key)
@@ -419,37 +433,236 @@ pub async fn complete_free(
     Err(AppError::BadGateway(last_error))
 }
 
+const MAX_CHAT_TITLE_WORDS: usize = 5;
+
+fn is_small_title_word(word: &str) -> bool {
+    matches!(
+        word,
+        "a" | "an"
+            | "and"
+            | "as"
+            | "at"
+            | "by"
+            | "for"
+            | "from"
+            | "in"
+            | "into"
+            | "of"
+            | "on"
+            | "or"
+            | "the"
+            | "to"
+            | "with"
+            | "about"
+    )
+}
+
+fn format_title_word(word: &str, is_first: bool) -> String {
+    let lower = word.to_lowercase();
+    let acronym = match lower.as_str() {
+        "ai" => Some("AI"),
+        "api" => Some("API"),
+        "apis" => Some("APIs"),
+        "b2b" => Some("B2B"),
+        "b2c" => Some("B2C"),
+        "cli" => Some("CLI"),
+        "css" => Some("CSS"),
+        "db" => Some("DB"),
+        "fastapi" => Some("FastAPI"),
+        "html" => Some("HTML"),
+        "ios" => Some("iOS"),
+        "js" => Some("JS"),
+        "json" => Some("JSON"),
+        "llm" => Some("LLM"),
+        "llms" => Some("LLMs"),
+        "ml" => Some("ML"),
+        "mvp" => Some("MVP"),
+        "nextjs" => Some("Next.js"),
+        "pdf" => Some("PDF"),
+        "saas" => Some("SaaS"),
+        "seo" => Some("SEO"),
+        "sql" => Some("SQL"),
+        "sqlite" => Some("SQLite"),
+        "sse" => Some("SSE"),
+        "ts" => Some("TS"),
+        "ui" => Some("UI"),
+        "ux" => Some("UX"),
+        _ => None,
+    };
+    if let Some(hit) = acronym {
+        return hit.to_string();
+    }
+    if word.contains('-') {
+        return word
+            .split('-')
+            .enumerate()
+            .map(|(idx, part)| format_title_word(part, is_first && idx == 0))
+            .collect::<Vec<_>>()
+            .join("-");
+    }
+    if !is_first && is_small_title_word(&lower) {
+        return lower;
+    }
+    if word.chars().skip(1).any(|c| c.is_uppercase()) {
+        return word.to_string();
+    }
+    let mut chars = word.chars();
+    match chars.next() {
+        Some(first) => format!("{}{}", first.to_uppercase(), chars.as_str().to_lowercase()),
+        None => String::new(),
+    }
+}
+
+fn format_concise_title(raw: &str) -> String {
+    let cleaned = raw
+        .trim_matches(|c: char| matches!(c, '"' | '\'' | '`' | '#' | '*' | '-' | ':' | '•'))
+        .trim_end_matches(|c: char| matches!(c, '.' | '!' | '?' | ':' | ';'))
+        .trim();
+    if cleaned.is_empty() {
+        return String::new();
+    }
+    let mut words: Vec<String> = cleaned
+        .split_whitespace()
+        .map(|w| w.trim_matches(|c: char| matches!(c, '"' | '\'' | '`' | '*')).to_string())
+        .filter(|w| !w.is_empty())
+        .take(MAX_CHAT_TITLE_WORDS)
+        .collect();
+    while words.len() > 2
+        && words
+            .last()
+            .is_some_and(|w| is_small_title_word(&w.to_lowercase()))
+    {
+        words.pop();
+    }
+    let formatted = words
+        .iter()
+        .enumerate()
+        .map(|(idx, w)| format_title_word(w, idx == 0))
+        .collect::<Vec<_>>()
+        .join(" ");
+    if formatted.chars().count() <= 56 {
+        formatted
+    } else {
+        format!("{}...", formatted.chars().take(53).collect::<String>().trim_end())
+    }
+}
+
+fn strip_think_blocks(raw: &str) -> String {
+    let mut out = raw.to_string();
+    while let Some(start) = out.find("<think>") {
+        if let Some(end_rel) = out[start..].find("</think>") {
+            out.replace_range(start..start + end_rel + 8, "");
+        } else {
+            out.truncate(start);
+            break;
+        }
+    }
+    out
+}
+
+pub fn sanitize_ai_chat_title(raw: &str) -> Option<String> {
+    let stripped = strip_think_blocks(raw);
+    let first_line = stripped
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())?;
+    let mut candidate = first_line
+        .trim_matches(|c: char| matches!(c, '"' | '\'' | '`' | '#' | '*' | '-' | '•'))
+        .trim();
+    for prefix in ["title:", "topic:", "chat title:", "summary:"] {
+        if candidate.to_lowercase().starts_with(prefix) {
+            candidate = candidate[prefix.len()..].trim();
+        }
+    }
+    let formatted = format_concise_title(candidate);
+    if formatted.is_empty() {
+        None
+    } else {
+        Some(formatted)
+    }
+}
+
+/// Immediately derive a ChatGPT/Claude-style 2-5 word topic title before or if AI titling finishes.
+pub fn derive_concise_session_title(message: &str) -> String {
+    let single_line: String = message.split_whitespace().collect::<Vec<_>>().join(" ");
+    if single_line.is_empty() {
+        return "New Conversation".into();
+    }
+    let mut topic = single_line
+        .trim_matches(|c: char| matches!(c, ' ' | '"' | '\'' | '`'))
+        .to_string();
+
+    let filler_prefixes = [
+        "hey ", "hi ", "hello ", "yo ", "please ", "pls ", "can you ", "could you ",
+        "would you ", "will you ", "help me with ", "help me ", "i need help with ",
+        "i need ", "i want to ", "i want ", "give me ", "suggest ", "generate ",
+        "brainstorm ideas for ", "brainstorm about ", "brainstorm for ", "brainstorm ",
+        "let's talk about ", "lets talk about ", "let's ", "lets ",
+        "tell me about ", "how do i ", "how can i ", "what are ",
+        "some ideas for ", "ideas for ", "ideas about ", "ideas on ",
+        "topics for ", "suggestions for ", "my ", "an ", "a ", "the ",
+    ];
+
+    for _ in 0..5 {
+        let lower = topic.to_lowercase();
+        let mut changed = false;
+        for prefix in filler_prefixes {
+            if lower.starts_with(prefix) {
+                topic = topic[prefix.len()..].trim_start_matches([' ', ',', ':', '-']).to_string();
+                changed = true;
+                break;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+
+    let chosen = if topic.trim().is_empty() {
+        single_line.as_str()
+    } else {
+        topic.as_str()
+    };
+    let formatted = format_concise_title(chosen);
+    if formatted.is_empty() {
+        "New Conversation".into()
+    } else {
+        formatted
+    }
+}
+
 pub async fn generate_session_title(
     client: &Client,
     config: &AppConfig,
     user_message: &str,
     assistant_reply: &str,
     requested_model: Option<&str>,
+    api_key_override: Option<&str>,
 ) -> Option<String> {
     let prompt_user = format!(
-        "User prompt: {}\n\nAssistant summary: {}",
-        user_message.chars().take(400).collect::<String>(),
-        assistant_reply.chars().take(400).collect::<String>()
+        "User message: {}\n\nAssistant opening: {}",
+        user_message.chars().take(500).collect::<String>(),
+        assistant_reply.chars().take(350).collect::<String>()
     );
     let msgs = vec![
         (
             "system".to_string(),
-            "Generate a concise 2-6 word title capturing the core topic of this conversation. Output ONLY the plain title with no quotes, markdown, or trailing punctuation.".to_string(),
+            "Name this chat like ChatGPT or Claude sidebar titles. Summarize the core topic discussed in 2 to 5 words MAXIMUM (never exceed 5 words). Use clean Title Case noun phrases (e.g. 'SaaS Pricing Tier Strategy', 'Eco Coffee Packaging Concepts', 'Rust Desktop Auto Updater'). Output ONLY the plain title — no quotes, no markdown, no prefixes like 'Title:', and no trailing punctuation.".to_string(),
         ),
         ("user".to_string(), prompt_user),
     ];
 
-    let (raw, _, _) = complete_free(client, config, msgs, requested_model, "general", 0.3)
-        .await
-        .ok()?;
-    let cleaned = raw
-        .trim()
-        .trim_matches(|c| c == '"' || c == '\'' || c == '`')
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    if cleaned.is_empty() {
-        return None;
-    }
-    Some(cleaned.chars().take(72).collect())
+    let (raw, _, _) = complete_free(
+        client,
+        config,
+        msgs,
+        requested_model,
+        "general",
+        0.2,
+        api_key_override,
+        Some(80),
+    )
+    .await
+    .ok()?;
+    sanitize_ai_chat_title(&raw)
 }

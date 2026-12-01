@@ -66,6 +66,40 @@ function extractErrorMessage(detail: unknown, status: number): string {
   return `Request failed with status ${status}`;
 }
 
+const LOCAL_OPENROUTER_KEY_STORAGE = "spur.openrouter_api_key";
+
+export function getLocalOpenRouterKey(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return (window.localStorage.getItem(LOCAL_OPENROUTER_KEY_STORAGE) ?? "").trim();
+  } catch {
+    return "";
+  }
+}
+
+export function setLocalOpenRouterKey(apiKey: string): void {
+  if (typeof window === "undefined") return;
+  const cleaned = apiKey.trim();
+  try {
+    if (!cleaned) {
+      window.localStorage.removeItem(LOCAL_OPENROUTER_KEY_STORAGE);
+    } else {
+      window.localStorage.setItem(LOCAL_OPENROUTER_KEY_STORAGE, cleaned);
+    }
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
+
+export function maskOpenRouterKey(apiKey: string): string | null {
+  const cleaned = apiKey.trim();
+  if (!cleaned) return null;
+  if (cleaned.length > 10) {
+    return `${cleaned.slice(0, 6)}••••${cleaned.slice(-4)}`;
+  }
+  return "••••••••";
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {}
@@ -73,6 +107,10 @@ export async function apiFetch<T>(
   const headers = new Headers(options.headers);
   if (!headers.has("Content-Type") && options.body && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
+  }
+  const localKey = getLocalOpenRouterKey();
+  if (localKey && !headers.has("X-OpenRouter-Api-Key")) {
+    headers.set("X-OpenRouter-Api-Key", localKey);
   }
 
   const response = await fetch(buildApiUrl(path), {
@@ -550,9 +588,17 @@ export interface StreamChatOptions {
 }
 
 export async function streamChatMessage(options: StreamChatOptions): Promise<void> {
+  const localKey = getLocalOpenRouterKey();
+  const requestHeaders: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (localKey) {
+    requestHeaders["X-OpenRouter-Api-Key"] = localKey;
+  }
+
   const response = await fetch(buildApiUrl("/api/chat/stream"), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: requestHeaders,
     credentials: "include",
     signal: options.signal,
     body: JSON.stringify({

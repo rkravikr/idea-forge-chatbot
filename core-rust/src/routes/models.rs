@@ -1,4 +1,4 @@
-use axum::{extract::State, Json};
+use axum::{extract::State, http::HeaderMap, Json};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -6,6 +6,14 @@ use crate::{
     models::{ModelsListResponse, OpenRouterStatusResponse},
     AppState,
 };
+
+pub fn extract_request_openrouter_key(headers: &HeaderMap) -> Option<String> {
+    headers
+        .get("x-openrouter-api-key")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
 
 #[derive(Debug, Deserialize)]
 pub struct UpdateOpenRouterKeyRequest {
@@ -53,8 +61,12 @@ pub async fn list_models(State(state): State<AppState>) -> Json<ModelsListRespon
     })
 }
 
-pub async fn openrouter_status(State(state): State<AppState>) -> Json<OpenRouterStatusResponse> {
-    let configured = !state.config.openrouter_key().is_empty();
+pub async fn openrouter_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Json<OpenRouterStatusResponse> {
+    let configured = extract_request_openrouter_key(&headers).is_some()
+        || !state.config.openrouter_key().is_empty();
     match fetch_live_free_models(&state.http, &state.config).await {
         Ok(models) => Json(OpenRouterStatusResponse {
             configured,

@@ -1,7 +1,9 @@
 """Strict free-only OpenRouter AI client, model catalog, and streaming orchestration."""
 
+import re
 import time
 from collections.abc import AsyncIterator
+from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -11,6 +13,29 @@ from openai import APIStatusError, AsyncOpenAI, OpenAIError
 
 from app.config import settings
 from app.schemas.model import FreeModelInfo, OpenRouterStatusResponse
+
+_request_openrouter_api_key: ContextVar[str | None] = ContextVar(
+    "request_openrouter_api_key", default=None
+)
+
+
+def set_request_openrouter_api_key(api_key: str | None) -> Token[str | None]:
+    """Bind an optional per-request OpenRouter API key header for the active task."""
+    cleaned = api_key.strip() if api_key else None
+    return _request_openrouter_api_key.set(cleaned or None)
+
+
+def reset_request_openrouter_api_key(token: Token[str | None]) -> None:
+    """Restore the previous request OpenRouter API key context."""
+    _request_openrouter_api_key.reset(token)
+
+
+def resolve_openrouter_api_key() -> str:
+    """Return the client-supplied key header if present, else the configured server key."""
+    override = _request_openrouter_api_key.get()
+    if override and override.strip():
+        return override.strip()
+    return settings.OPENROUTER_API_KEY.strip()
 
 FREE_ROUTER_MODEL = "openrouter/free"
 
@@ -321,10 +346,11 @@ def build_free_candidate_chain(
 
 def get_openrouter_client() -> AsyncOpenAI:
     """Construct an AsyncOpenAI client configured for OpenRouter."""
-    api_key = settings.OPENROUTER_API_KEY.strip()
+    api_key = resolve_openrouter_api_key()
     if not api_key:
         raise AIConfigurationError(
-            "OPENROUTER_API_KEY is not configured. Add a free OpenRouter API key to .env."
+            "OPENROUTER_API_KEY is not configured. "
+            "Add a free key in Account Creation, Settings, or .env."
         )
 
     return AsyncOpenAI(
@@ -336,7 +362,7 @@ def get_openrouter_client() -> AsyncOpenAI:
 
 async def get_openrouter_status() -> OpenRouterStatusResponse:
     """Report OpenRouter configuration and live free-catalog reachability."""
-    configured = bool(settings.OPENROUTER_API_KEY.strip())
+    configured = bool(resolve_openrouter_api_key())
     models, reachable = await fetch_free_models(force_refresh=True)
     if not configured:
         detail = "OPENROUTER_API_KEY is not set; add a free key from openrouter.ai/keys."
@@ -416,14 +442,108 @@ async def complete_free_prompt(
     )
 
 
+_THINK_BLOCK_RE = re.compile(r"<think>[\s\S]*?(?:</think>|$)", re.IGNORECASE)
+_TITLE_PREFIX_RE = re.compile(r"^(?:title|topic|chat title|summary)\s*:\s*", re.IGNORECASE)
+_TITLE_SMALL_WORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "as",
+        "at",
+        "by",
+        "for",
+        "from",
+        "in",
+        "into",
+        "of",
+        "on",
+        "or",
+        "the",
+        "to",
+        "with",
+        "about",
+    }
+)
+_TITLE_ACRONYMS = {
+    "ai": "AI",
+    "api": "API",
+    "apis": "APIs",
+    "b2b": "B2B",
+    "b2c": "B2C",
+    "cli": "CLI",
+    "css": "CSS",
+    "db": "DB",
+    "fastapi": "FastAPI",
+    "html": "HTML",
+    "ios": "iOS",
+    "js": "JS",
+    "json": "JSON",
+    "llm": "LLM",
+    "llms": "LLMs",
+    "ml": "ML",
+    "mvp": "MVP",
+    "nextjs": "Next.js",
+    "pdf": "PDF",
+    "saas": "SaaS",
+    "seo": "SEO",
+    "sql": "SQL",
+    "sqlite": "SQLite",
+    "sse": "SSE",
+    "ts": "TS",
+    "ui": "UI",
+    "ux": "UX",
+}
+
+
+def _format_chat_title_word(word: str, *, is_first: bool) -> str:
+    lower = word.lower()
+    if lower in _TITLE_ACRONYMS:
+        return _TITLE_ACRONYMS[lower]
+    if "-" in word:
+        parts = [
+            _format_chat_title_word(part, is_first=(is_first and idx == 0))
+            for idx, part in enumerate(word.split("-"))
+        ]
+        return "-".join(parts)
+    if not is_first and lower in _TITLE_SMALL_WORDS:
+        return lower
+    if any(ch.isupper() for ch in word[1:]):
+        return word
+    return word[:1].upper() + word[1:].lower()
+
+
+def format_concise_chat_title(raw_title: str, *, max_words: int = 5) -> str:
+    """Normalize any title candidate into a clean 2-5 word Title Case phrase."""
+    no_think = _THINK_BLOCK_RE.sub("", raw_title).strip()
+    first_line = next((line.strip() for line in no_think.splitlines() if line.strip()), "")
+    if not first_line:
+        return ""
+    cleaned = first_line.strip(" \"'`#*:-•")
+    cleaned = _TITLE_PREFIX_RE.sub("", cleaned).strip(" \"'`#*:-•").rstrip(".!?:;")
+    words = [w.strip(" \"'`*") for w in cleaned.split() if w.strip(" \"'`*")]
+    words = words[:max_words]
+    while len(words) > 2 and words[-1].lower() in _TITLE_SMALL_WORDS:
+        words.pop()
+    if not words:
+        return ""
+    formatted = " ".join(
+        _format_chat_title_word(word, is_first=(idx == 0))
+        for idx, word in enumerate(words)
+    )
+    if len(formatted) <= 56:
+        return formatted
+    return f"{formatted[:53].rstrip()}..."
+
+
 async def generate_session_title(
     *,
     user_message: str,
     assistant_reply: str = "",
     requested_model: str | None = None,
 ) -> str | None:
-    """Summarize the first turn into a concise 2-5 word title using verified free models."""
-    api_key = settings.OPENROUTER_API_KEY.strip()
+    """Summarize the first turn into a ChatGPT/Claude-style 2-5 word topic title."""
+    api_key = resolve_openrouter_api_key()
     if not api_key or api_key.startswith("sk-or-test"):
         return None
     try:
@@ -432,32 +552,32 @@ async def generate_session_title(
                 {
                     "role": "system",
                     "content": (
-                        "Generate a concise, clear 2 to 5 word conversation title "
-                        "summarizing the topic. Return ONLY the title in Title Case "
-                        "with no quotes, markdown, or trailing punctuation."
+                        "Name this chat like ChatGPT or Claude sidebar titles. "
+                        "Summarize the core topic discussed in 2 to 5 words MAXIMUM "
+                        "(never exceed 5 words). Use clean Title Case noun phrases "
+                        "(e.g. 'SaaS Pricing Tier Strategy', 'Eco Coffee Packaging Concepts', "
+                        "'Rust Desktop Auto Updater'). Return ONLY the plain title with no "
+                        "quotes, markdown, prefixes, or trailing punctuation."
                     ),
                 },
                 {
                     "role": "user",
                     "content": (
                         f"User prompt: {user_message.strip()[:500]}\n"
-                        f"Assistant opening: {assistant_reply.strip()[:300]}"
+                        f"Assistant opening: {assistant_reply.strip()[:350]}"
                     ),
                 },
             ],
             requested_model=requested_model,
             task_type="general",
             temperature=0.2,
-            max_tokens=24,
+            max_tokens=80,
         )
     except Exception:
         return None
 
-    first_line = content.strip().splitlines()[0] if content.strip() else ""
-    cleaned = " ".join(first_line.strip(" \"'`#*:-").split()).rstrip(".!?:;")
-    if not cleaned or len(cleaned) > 72:
-        return None
-    return cleaned
+    formatted = format_concise_chat_title(content, max_words=5)
+    return formatted or None
 
 
 async def stream_free_completion(

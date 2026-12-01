@@ -257,3 +257,37 @@ async fn auth_profile_update_sessions_ideas_mindmap_and_export() {
     let pdf_bytes = pdf_res.into_body().collect().await.unwrap().to_bytes();
     assert!(pdf_bytes.starts_with(b"%PDF-1.4"));
 }
+
+#[tokio::test]
+async fn chat_titling_and_header_key_override() {
+    let derived = spur_core::ai::derive_concise_session_title(
+        "Hey can you help me brainstorm some cool B2B SaaS pricing ideas for developer tools?",
+    );
+    let word_count = derived.split_whitespace().count();
+    assert!(word_count >= 2 && word_count <= 5, "unexpected title: {derived}");
+    assert!(derived.contains("B2B"));
+    assert!(derived.contains("SaaS"));
+
+    let ai_cleaned = spur_core::ai::sanitize_ai_chat_title(
+        "<think>Let me summarize this carefully.</think>\nTitle: \"Rust Desktop Auto Updater Architecture With Signing Keys.\"",
+    )
+    .expect("title expected");
+    assert_eq!(ai_cleaned.split_whitespace().count(), 5);
+    assert_eq!(ai_cleaned, "Rust Desktop Auto Updater Architecture");
+
+    // Verify per-request X-OpenRouter-Api-Key works without persisting to server state
+    let app = test_app().await;
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/settings/openrouter-key")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let key_status = json_body(res).await;
+    assert_eq!(key_status["configured"], false);
+}

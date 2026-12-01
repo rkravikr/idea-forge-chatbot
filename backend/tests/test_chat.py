@@ -265,3 +265,53 @@ def test_chat_auto_renames_new_conversation_and_preserves_custom_title(
         json={"session_id": custom_id, "message": "What should we launch first?"},
     )
     assert _parse_sse(custom_res.text)[-1][1]["session_title"] == "Q4 Roadmap Spec"
+
+
+def test_chat_title_max_five_words_and_header_key_override(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.routers.chat import _derive_session_title
+    from app.services.ai_service import format_concise_chat_title
+
+    derived = _derive_session_title(
+        "Hey can you help me brainstorm cool B2B SaaS pricing ideas for developer tools?"
+    )
+    assert 2 <= len(derived.split()) <= 5
+    assert "B2B" in derived and "SaaS" in derived
+
+    formatted = format_concise_chat_title(
+        '<think>Thinking...</think>\n'
+        'Title: "Smart Urban Micro-Mobility Rental Business Strategy For Cities."'
+    )
+    assert len(formatted.split()) <= 5
+    assert formatted == "Smart Urban Micro-Mobility Rental Business"
+
+    # Server key stays empty, but X-OpenRouter-Api-Key header lets /api/chat/stream proceed
+    _register_and_login(client, "headerkey@example.com")
+    monkeypatch.setattr(settings, "OPENROUTER_API_KEY", "")
+
+    async def fake_fetch(*, force_refresh: bool = False):
+        return [
+            FreeModelInfo(
+                id="google/gemma-4-31b-it:free",
+                name="Gemma 4 31B",
+                tier="S",
+                summary="Test",
+            )
+        ], True
+
+    async def fake_stream_completion(*, messages, requested_model=None, **_kwargs):
+        yield {"type": "meta", "model": "google/gemma-4-31b-it:free", "fallback_used": False}
+        yield {"type": "token", "content": "1. Micro-hub charging dock."}
+
+    monkeypatch.setattr("app.routers.chat.fetch_free_models", fake_fetch)
+    monkeypatch.setattr("app.routers.chat.stream_free_completion", fake_stream_completion)
+
+    res = client.post(
+        "/api/chat/stream",
+        headers={"X-OpenRouter-Api-Key": "sk-or-v1-client-only-123456"},
+        json={"message": "Build a micro-mobility startup concept"},
+    )
+    assert res.status_code == 200
+    assert settings.OPENROUTER_API_KEY == ""

@@ -1,5 +1,6 @@
 use axum::{
     extract::{Path, State},
+    http::HeaderMap,
     response::sse::{Event, KeepAlive, Sse},
     Json,
 };
@@ -10,7 +11,10 @@ use std::convert::Infallible;
 use uuid::Uuid;
 
 use crate::{
-    ai::{complete_free, generate_session_title, spawn_free_stream, validate_free_model_id, StreamEvent},
+    ai::{
+        complete_free, derive_concise_session_title, generate_session_title, spawn_free_stream,
+        validate_free_model_id, StreamEvent,
+    },
     auth::AuthUser,
     db::{db_uuid, parse_uuid},
     error::AppError,
@@ -23,6 +27,7 @@ use crate::{
         resolve_thinking_hat,
     },
     routes::ideas::{clean_tags, load_owned_idea},
+    routes::models::extract_request_openrouter_key,
     routes::sessions::load_owned_session,
     routes::templates::row_to_template,
     AppState,
@@ -121,21 +126,32 @@ pub async fn get_session_messages(
     }))
 }
 
-fn derive_session_title(message: &str) -> String {
-    let compact: String = message.split_whitespace().collect::<Vec<_>>().join(" ");
-    let clipped: String = compact.chars().take(60).collect();
-    if clipped.is_empty() {
-        "New Conversation".into()
-    } else {
-        clipped
+fn is_placeholder_title(title: &str, template_id: Option<Uuid>) -> bool {
+    let lower = title.trim().to_lowercase();
+    if matches!(
+        lower.as_str(),
+        "new conversation"
+            | "new brainstorm"
+            | "untitled brainstorm"
+            | "brainstorming session"
+            | "freeform brainstorm"
+            | "scamper brainstorm"
+            | "six thinking hats"
+            | "idea shower session"
+    ) {
+        return true;
     }
+    // If started from a template without an explicit custom `: topic`, let first prompt name it.
+    template_id.is_some() && !title.contains(':')
 }
 
 pub async fn stream_chat(
     AuthUser(user): AuthUser,
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<ChatStreamRequest>,
 ) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, AppError> {
+    let api_key_override = extract_request_openrouter_key(&headers);
     let clean_message = payload.message.trim().to_string();
     if clean_message.is_empty() || clean_message.len() > 16_000 {
         return Err(AppError::Unprocessable("Message cannot be empty".into()));
@@ -152,7 +168,19 @@ pub async fn stream_chat(
     let session = if let Some(ref sid_raw) = payload.session_id {
         let sid = parse_uuid(sid_raw)?;
         let existing = load_owned_session(&state, sid, user.id).await?;
-        should_auto_title = existing.title.eq_ignore_ascii_case("New Conversation");
+        let prior_msg_count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM messages WHERE session_id = ?",
+        )
+        .bind(db_uuid(sid))
+        .fetch_one(&state.pool)
+        .await?;
+        should_auto_title = prior_msg_count == 0
+            && is_placeholder_title(&existing.title, existing.template_id);
+        let next_title = if should_auto_title {
+            derive_concise_session_title(&clean_message)
+        } else {
+            existing.title.clone()
+        };
         let mut settings_map = match existing.settings.clone() {
             Value::Object(m) => m,
             _ => serde_json::Map::new(),
@@ -190,7 +218,8 @@ pub async fn stream_chat(
 
         let settings_val = Value::Object(settings_map);
         let settings_json = serde_json::to_string(&settings_val).unwrap_or_else(|_| "{}".into());
-        sqlx::query("UPDATE sessions SET framework = ?, model = ?, settings = ?, updated_at = ? WHERE id = ?")
+        sqlx::query("UPDATE sessions SET title = ?, framework = ?, model = ?, settings = ?, updated_at = ? WHERE id = ?")
+            .bind(&next_title)
             .bind(next_framework.as_str())
             .bind(&requested_model)
             .bind(&settings_json)
@@ -240,7 +269,7 @@ pub async fn stream_chat(
 
         let sid = Uuid::new_v4();
         let ts = now_iso();
-        let title = derive_session_title(&clean_message);
+        let title = derive_concise_session_title(&clean_message);
         let settings_json = serde_json::to_string(&Value::Object(settings_map))
             .unwrap_or_else(|_| "{}".into());
 
@@ -334,6 +363,7 @@ pub async fn stream_chat(
         Some(requested_model.clone()),
         plan.task_type,
         plan.temperature,
+        api_key_override.as_deref(),
     )?;
 
     let session_id = session.id;
@@ -414,6 +444,7 @@ pub async fn stream_chat(
                 &clean_message,
                 &assistant_text,
                 Some(&resolved_model),
+                api_key_override.as_deref(),
             ).await {
                 final_title = ai_title;
                 let _ = sqlx::query("UPDATE sessions SET title = ?, updated_at = ? WHERE id = ?")
@@ -442,8 +473,10 @@ pub async fn stream_chat(
 pub async fn refine_ideas(
     AuthUser(user): AuthUser,
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<ChatRefineRequest>,
 ) -> Result<Json<ChatRefineResponse>, AppError> {
+    let api_key_override = extract_request_openrouter_key(&headers);
     let Some((label, temp, task_type, instruction)) = refinement_spec(&payload.action) else {
         return Err(AppError::Unprocessable("Invalid refinement action".into()));
     };
@@ -481,6 +514,8 @@ pub async fn refine_ideas(
         Some(&model_req),
         task_type,
         temp,
+        api_key_override.as_deref(),
+        None,
     )
     .await?;
 

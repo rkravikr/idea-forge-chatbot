@@ -4,7 +4,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
@@ -16,6 +16,10 @@ from app.routers.ideas import router as ideas_router
 from app.routers.models import router as models_router
 from app.routers.sessions import router as sessions_router
 from app.routers.templates import router as templates_router
+from app.services.ai_service import (
+    reset_request_openrouter_api_key,
+    set_request_openrouter_api_key,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +36,7 @@ def create_app() -> FastAPI:
     """Construct and configure the FastAPI application instance."""
     application = FastAPI(
         title=f"{settings.APP_NAME} API",
-        version="0.1.0",
+        version="0.1.1",
         description="Backend API for the brainstorming and idea generator chatbot.",
         lifespan=lifespan,
     )
@@ -45,6 +49,16 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["Content-Disposition"],
     )
+
+    @application.middleware("http")
+    async def bind_client_openrouter_key(request: Request, call_next):
+        token = set_request_openrouter_api_key(
+            request.headers.get("X-OpenRouter-Api-Key")
+        )
+        try:
+            return await call_next(request)
+        finally:
+            reset_request_openrouter_api_key(token)
 
     application.include_router(health_router)
     application.include_router(auth_router)

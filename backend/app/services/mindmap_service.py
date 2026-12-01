@@ -9,7 +9,6 @@ from collections import defaultdict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models.idea import Idea, IdeaStatus
 from app.models.mixins import utc_now
 from app.models.session import BrainstormSession
@@ -22,7 +21,11 @@ from app.schemas.mindmap import (
     MindMapNodeData,
     MindMapResponse,
 )
-from app.services.ai_service import AIConfigurationError, complete_free_prompt
+from app.services.ai_service import (
+    AIConfigurationError,
+    complete_free_prompt,
+    resolve_openrouter_api_key,
+)
 from app.services.session_service import get_owned_session, validate_session_model_choice
 
 logger = logging.getLogger(__name__)
@@ -365,9 +368,10 @@ async def generate_ai_mindmap(
     if requested_model:
         validate_session_model_choice(requested_model)
 
-    if not settings.OPENROUTER_API_KEY.strip():
+    if not resolve_openrouter_api_key():
         raise AIConfigurationError(
-            "OPENROUTER_API_KEY is not configured. Add a free OpenRouter key to .env."
+            "OPENROUTER_API_KEY is not configured. "
+            "Add a free key in Account Creation, Settings, or .env."
         )
 
     ideas = _load_session_ideas(

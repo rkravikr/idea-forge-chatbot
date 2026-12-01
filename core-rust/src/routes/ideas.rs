@@ -1,6 +1,6 @@
 use axum::{
     extract::{Path, Query, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     Json,
 };
 use serde::Deserialize;
@@ -18,6 +18,7 @@ use crate::{
         MessageResponse, MindMapBranch, MindMapEdge, MindMapNode, MindMapNodeData, MindMapResponse,
     },
     prompts::{build_idea_extraction_messages, build_mindmap_clustering_messages},
+    routes::models::extract_request_openrouter_key,
     routes::sessions::load_owned_session,
     AppState,
 };
@@ -450,8 +451,10 @@ pub async fn extract_ideas(
     AuthUser(user): AuthUser,
     State(state): State<AppState>,
     Path(session_id): Path<String>,
+    headers: HeaderMap,
     Json(payload): Json<IdeaExtractRequest>,
 ) -> Result<Json<IdeaExtractResponse>, AppError> {
+    let api_key_override = extract_request_openrouter_key(&headers);
     let sid = parse_uuid(&session_id)?;
     let session = load_owned_session(&state, sid, user.id).await?;
     let max_ideas = payload.max_ideas.unwrap_or(8).clamp(1, 20);
@@ -495,10 +498,19 @@ pub async fn extract_ideas(
     let mut used_model: Option<String> = None;
     let mut candidates = Vec::new();
 
-    if !state.config.openrouter_key().is_empty() {
+    if api_key_override.is_some() || !state.config.openrouter_key().is_empty() {
         let msgs = build_idea_extraction_messages(&source_text, Some(&session.title), max_ideas);
-        if let Ok((raw, model_name, _)) =
-            complete_free(&state.http, &state.config, msgs, Some(&model_req), "general", 0.2).await
+        if let Ok((raw, model_name, _)) = complete_free(
+            &state.http,
+            &state.config,
+            msgs,
+            Some(&model_req),
+            "general",
+            0.2,
+            api_key_override.as_deref(),
+            None,
+        )
+        .await
         {
             if let Ok(parsed) = serde_json::from_str::<Value>(strip_markdown_json(&raw)) {
                 if let Some(arr) = parsed.get("ideas").and_then(|v| v.as_array()) {
@@ -749,8 +761,10 @@ pub async fn organize_mindmap_ai(
     AuthUser(user): AuthUser,
     State(state): State<AppState>,
     Path(session_id): Path<String>,
+    headers: HeaderMap,
     Json(payload): Json<MindMapGenerateRequest>,
 ) -> Result<Json<MindMapResponse>, AppError> {
+    let api_key_override = extract_request_openrouter_key(&headers);
     let sid = parse_uuid(&session_id)?;
     let session = load_owned_session(&state, sid, user.id).await?;
     let mut ideas: Vec<IdeaPublic> = load_session_ideas(&state, sid)
@@ -759,7 +773,7 @@ pub async fn organize_mindmap_ai(
         .filter(|i| payload.include_archived || i.status != IdeaStatus::Archived)
         .collect();
 
-    if ideas.is_empty() || state.config.openrouter_key().is_empty() {
+    if ideas.is_empty() || (api_key_override.is_none() && state.config.openrouter_key().is_empty()) {
         return Ok(Json(build_mindmap_payload(
             sid,
             &session.title,
@@ -779,8 +793,17 @@ pub async fn organize_mindmap_ai(
     let mut method = "structured";
     let mut used_model = None;
 
-    if let Ok((raw, m_name, _)) =
-        complete_free(&state.http, &state.config, msgs, Some(&model_req), "general", 0.3).await
+    if let Ok((raw, m_name, _)) = complete_free(
+        &state.http,
+        &state.config,
+        msgs,
+        Some(&model_req),
+        "general",
+        0.3,
+        api_key_override.as_deref(),
+        None,
+    )
+    .await
     {
         if let Ok(parsed) = serde_json::from_str::<Value>(strip_markdown_json(&raw)) {
             if let Some(t) = parsed.get("topic").and_then(|v| v.as_str()) {

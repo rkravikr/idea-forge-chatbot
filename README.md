@@ -13,7 +13,7 @@ A unified **Web & Native Desktop (Tauri 2.0 + Rust)** AI brainstorming workspace
   <a href="#%EF%B8%8F-unified-architecture"><img src="https://img.shields.io/badge/Frontend-Vite_8_%C2%B7_React_19-646cff?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 8 + React 19" /></a>
   <a href="#%EF%B8%8F-unified-architecture"><img src="https://img.shields.io/badge/Desktop_%26_Core-Tauri_2.0_%C2%B7_Rust_Axum-ea580c?style=for-the-badge&logo=rust&logoColor=white" alt="Tauri 2.0 + Rust" /></a>
   <a href="#-free-only-openrouter-guardrail"><img src="https://img.shields.io/badge/OpenRouter-Strict_%240_Free_Only-16a34a?style=for-the-badge" alt="Strict Free Only" /></a>
-  <a href="#-verification--quality-suite"><img src="https://img.shields.io/badge/Tests-89_Python_%C2%B7_38_UI_%C2%B7_2_Rust-a5b4fc?style=for-the-badge" alt="Tests Passing" /></a>
+  <a href="#-verification--quality-suite"><img src="https://img.shields.io/badge/Tests-90_Python_%C2%B7_39_UI_%C2%B7_3_Rust-a5b4fc?style=for-the-badge" alt="Tests Passing" /></a>
 </p>
 
 <p>
@@ -57,17 +57,17 @@ Spur pairs **Space Grotesk** geometric display headings, **Plus Jakarta Sans** U
 ### 1. First Launch & Setup (Desktop App or Web)
 
 - **Windows Desktop App (`Spur`):**
-  1. Run the installer (`Spur_0.1.0_x64-setup.exe` or `.msi`) — no Python or Node.js installation required.
-  2. Create a local account on first launch (stored locally in `%APPDATA%\Spur\spur.db`).
-  3. Open your bottom-left **Profile menu → Settings → Model Selection → OpenRouter API Key**, paste your free key from [openrouter.ai/keys](https://openrouter.ai/keys) (`sk-or-v1-...`), and click **Save Key**. Your key is stored locally in AppData and never baked into public installers.
+  1. Run the installer (`Spur_0.1.1_x64-setup.exe`, `.msi`) or extract the portable archive (`Spur_0.1.1_x64_portable.zip`) — no Python or Node.js installation required.
+  2. Create a local account on first launch (stored locally in `%APPDATA%\Spur\spur.db`) and optionally enter your free OpenRouter API key from [openrouter.ai/keys](https://openrouter.ai/keys) right inside the **Create your workspace** form.
+  3. **Privacy Guarantee:** Your API key stays strictly secret **only on your computer** (`%APPDATA%\Spur\openrouter.key` on Desktop or browser storage on Web) and is never saved to any account database. You can view, rotate, or remove it anytime in **Settings → Model Selection → OpenRouter API Key**.
 - **Web Platform:**
   1. Drop an initial thought directly into the Landing composer (`/`) and pick a reasoning mode, or open `/register` / `/login`.
-  2. Signing in carries your draft prompt and chosen lens seamlessly into `/chat`.
+  2. Enter your free OpenRouter API key during account creation (stored strictly in your local browser and passed privately per request via `X-OpenRouter-Api-Key`), and signing in carries your draft prompt straight into `/chat`.
 
 ### 2. Brainstorming Studio (`/chat` & `/chat/:sessionId`)
 
 - **Collapsible Sidebar:** Toggle between the full `276px` ChatGPT-style navigation rail (**New Conversation**, **Templates**, inline search / `Ctrl+K`, and **Recents**) and the `56px` compact icon mini-rail using the top sidebar toggle icon.
-- **Manage Conversations:** Hover any session in **Recents** and click `...` to **Pin**, **Rename**, **Archive**, or **Delete**. New conversations automatically generate a concise topic title after your opening exchange.
+- **Manage Conversations:** Hover any session in **Recents** and click `...` to **Pin**, **Rename**, **Archive**, or **Delete**. New conversations automatically generate a concise **2–5 word** topic title (ChatGPT/Claude style) after your opening exchange.
 - **Switch Thinking Modes:** Click the **Thinking Mode** pill (`Freeform` by default) immediately left of the Send button to switch between **Freeform**, **SCAMPER**, **Six Thinking Hats**, and **Idea Shower** without leaving the composer.
 - **Guided Lens Bars:** When using **SCAMPER** (`S` Substitute → `R` Reverse) or **Six Thinking Hats** (`White` → `Blue`), use the interactive strip above the chat stream to jump perspectives or trigger guided step prompts with one click.
 - **Rich Output & Idea Extraction:** Assistant replies render full GFM Markdown (comparison tables, headings, nested lists, and syntax-highlighted fenced code blocks with one-click copy). Click **Extract Ideas** below any reply (or enable automatic extraction in Settings) to capture cards straight onto the Idea Board.
@@ -236,10 +236,10 @@ chatbot/
 │   ├── capabilities/default.json  # Core, updater & process permissions
 │   └── tauri.conf.json            # Bundle config, NSIS/MSI updater artifacts & Ed25519 public key
 ├── web-server/                    # Standalone Rust Axum binary (`spur-web-server`) with optional static SPA serving
-├── frontend/                      # Shared Vite 8 + React 19 + React Router + Tailwind v4 SPA (`npm test`: 38 tests)
+├── frontend/                      # Shared Vite 8 + React 19 + React Router + Tailwind v4 SPA (`npm test`: 39 tests)
 │   ├── public/                    # Logo SVG & PWA/app icons
 │   └── src/                       # App.tsx, main.tsx, globals.css, lib/router.tsx, components/*
-├── backend/                       # Optional Python FastAPI + SQLAlchemy + Alembic backend (89 pytest tests)
+├── backend/                       # Optional Python FastAPI + SQLAlchemy + Alembic backend (90 pytest tests)
 ├── .github/workflows/
 │   ├── ci.yml                     # Frontend lint/typecheck/tests/build + Cargo workspace tests
 │   └── release.yml                # Tag-triggered signed Windows installer & latest.json publisher
@@ -342,7 +342,7 @@ Spur Desktop includes signed in-app auto-updates powered by `tauri-plugin-update
    git push origin main
    git push origin v0.1.1
    ```
-4. GitHub Actions ([release.yml](.github/workflows/release.yml)) automatically builds, signs, and publishes the `.msi` / NSIS `.exe` packages plus `latest.json` to GitHub Releases. Users click **Settings → Shortcuts & System → Check for Updates → Download & Install** inside Spur to upgrade and relaunch seamlessly.
+4. GitHub Actions ([release.yml](.github/workflows/release.yml)) automatically builds, signs, and publishes the `.msi`, NSIS `.exe` installer, portable `.zip`, and `latest.json` manifest to GitHub Releases. Users click **Settings → Shortcuts & System → Check for Updates → Download & Install** inside Spur to upgrade and relaunch seamlessly.
 
 ---
 
@@ -382,7 +382,7 @@ Spur Desktop includes signed in-app auto-updates powered by `tauri-plugin-update
 Run the full quality gate across Frontend, Rust Workspace, and optional Python Backend:
 
 ```powershell
-# Frontend (TypeScript strict check, ESLint, 38 Vitest tests, Vite production bundle)
+# Frontend (TypeScript strict check, ESLint, 39 Vitest tests, Vite production bundle)
 cd frontend
 npm run typecheck
 npm run lint
@@ -394,7 +394,7 @@ cd ..
 cargo test --workspace
 cargo check --workspace
 
-# Optional Python Backend (Ruff lint, Alembic schema check, 89 Pytest tests)
+# Optional Python Backend (Ruff lint, Alembic schema check, 90 Pytest tests)
 cd backend
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\alembic.exe check

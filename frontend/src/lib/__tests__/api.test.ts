@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiFetch, buildApiUrl, getHealth } from "@/lib/api";
+import {
+  ApiError,
+  apiFetch,
+  buildApiUrl,
+  getHealth,
+  getLocalOpenRouterKey,
+  maskOpenRouterKey,
+  setLocalOpenRouterKey,
+} from "@/lib/api";
 import {
   API_BASE_URL,
   APP_NAME,
@@ -22,6 +30,7 @@ describe("constants", () => {
 describe("api client", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("normalizes path leading slashes in buildApiUrl", () => {
@@ -82,5 +91,40 @@ describe("api client", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(ApiError);
     }
+  });
+
+  it("stores OpenRouter key locally on device and sends X-OpenRouter-Api-Key header", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, v);
+        },
+        removeItem: (k: string) => {
+          store.delete(k);
+        },
+      },
+    });
+
+    setLocalOpenRouterKey("sk-or-v1-localtest987654");
+    expect(getLocalOpenRouterKey()).toBe("sk-or-v1-localtest987654");
+    expect(maskOpenRouterKey("sk-or-v1-localtest987654")).toBe("sk-or-••••7654");
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ configured: true, reachable: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await apiFetch("/api/models/status");
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const headers = init.headers as Headers;
+    expect(headers.get("X-OpenRouter-Api-Key")).toBe("sk-or-v1-localtest987654");
+
+    setLocalOpenRouterKey("");
+    expect(getLocalOpenRouterKey()).toBe("");
   });
 });

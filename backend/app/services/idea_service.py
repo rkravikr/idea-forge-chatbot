@@ -10,7 +10,6 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models.idea import Idea, IdeaStatus
 from app.models.message import Message, MessageRole
 from app.models.mixins import utc_now
@@ -26,6 +25,7 @@ from app.services.ai_service import (
     AIConfigurationError,
     AIUpstreamError,
     complete_free_prompt,
+    resolve_openrouter_api_key,
 )
 from app.services.session_service import get_owned_session, validate_session_model_choice
 
@@ -438,7 +438,7 @@ async def extract_ideas_for_session(
     method = "heuristic"
     resolved_model: str | None = None
 
-    if not candidates and settings.OPENROUTER_API_KEY.strip():
+    if not candidates and resolve_openrouter_api_key():
         try:
             prompt_messages = build_idea_extraction_messages(
                 source_text=source_text,
@@ -582,9 +582,10 @@ async def refine_ideas(
     if requested_model:
         validate_session_model_choice(requested_model)
 
-    if not settings.OPENROUTER_API_KEY.strip():
+    if not resolve_openrouter_api_key():
         raise AIConfigurationError(
-            "OPENROUTER_API_KEY is not configured. Add a free OpenRouter key to .env."
+            "OPENROUTER_API_KEY is not configured. "
+            "Add a free key in Account Creation, Settings, or .env."
         )
 
     spec = get_refinement_spec(action)

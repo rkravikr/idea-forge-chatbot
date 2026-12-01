@@ -7,7 +7,7 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -30,7 +30,11 @@ from app.services.ai_service import (
     PaidModelBlockedError,
     build_free_candidate_chain,
     fetch_free_models,
+    format_concise_chat_title,
     generate_session_title,
+    reset_request_openrouter_api_key,
+    resolve_openrouter_api_key,
+    set_request_openrouter_api_key,
     stream_free_completion,
 )
 from app.services.brainstorm_service import build_brainstorm_plan
@@ -64,6 +68,7 @@ _FILLER_PREFIX_PATTERNS = (
     re.compile(
         r"^(?:help me(?: with)?|i need(?: help with)?|i want(?: to)?|"
         r"give me|suggest|generate|brainstorm(?: about| for)?|"
+        r"tell me(?: about)?|how (?:do|can) i|what are|"
         r"let's(?: talk about)?|lets)\b[\s,:-]*",
         re.IGNORECASE,
     ),
@@ -75,56 +80,11 @@ _FILLER_PREFIX_PATTERNS = (
     re.compile(r"^(?:my|an?|the)\s+", re.IGNORECASE),
 )
 
-_SMALL_TITLE_WORDS = frozenset(
-    {"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with"}
-)
 
-_ACRONYM_MAP = {
-    "ai": "AI",
-    "api": "API",
-    "apis": "APIs",
-    "b2b": "B2B",
-    "b2c": "B2C",
-    "cli": "CLI",
-    "css": "CSS",
-    "db": "DB",
-    "fastapi": "FastAPI",
-    "html": "HTML",
-    "ios": "iOS",
-    "js": "JS",
-    "json": "JSON",
-    "llm": "LLM",
-    "llms": "LLMs",
-    "ml": "ML",
-    "mvp": "MVP",
-    "nextjs": "Next.js",
-    "pdf": "PDF",
-    "saas": "SaaS",
-    "seo": "SEO",
-    "sql": "SQL",
-    "sqlite": "SQLite",
-    "sse": "SSE",
-    "ts": "TS",
-    "ui": "UI",
-    "ux": "UX",
-}
-
-
-def _format_title_word(word: str, *, is_first: bool) -> str:
-    lower = word.lower()
-    if lower in _ACRONYM_MAP:
-        return _ACRONYM_MAP[lower]
-    if "-" in word:
-        parts = [
-            _format_title_word(part, is_first=(is_first and idx == 0))
-            for idx, part in enumerate(word.split("-"))
-        ]
-        return "-".join(parts)
-    if not is_first and lower in _SMALL_TITLE_WORDS:
-        return lower
-    if any(ch.isupper() for ch in word[1:]):
-        return word
-    return word[:1].upper() + word[1:].lower()
+def _is_auto_title_candidate(title: str, template_id: uuid.UUID | None) -> bool:
+    if title.strip().lower() in _PLACEHOLDER_SESSION_TITLES:
+        return True
+    return template_id is not None and ":" not in title
 
 
 def _derive_session_title(message: str) -> str:
@@ -133,7 +93,7 @@ def _derive_session_title(message: str) -> str:
         return "New Conversation"
 
     topic = single_line.strip(" \"'`")
-    for _ in range(4):
+    for _ in range(5):
         updated = topic
         for pattern in _FILLER_PREFIX_PATTERNS:
             updated = pattern.sub("", updated, count=1).strip(" ,:-")
@@ -141,22 +101,8 @@ def _derive_session_title(message: str) -> str:
             break
         topic = updated
 
-    candidate = topic or single_line
-    candidate = candidate.rstrip(".?!:; ")
-    words = candidate.split()[:6]
-    if not words:
-        words = single_line.split()[:6]
-
-    while len(words) > 2 and words[-1].lower() in _SMALL_TITLE_WORDS:
-        words.pop()
-
-    formatted = " ".join(
-        _format_title_word(word, is_first=(idx == 0))
-        for idx, word in enumerate(words)
-    )
-    if len(formatted) <= 56:
-        return formatted
-    return f"{formatted[:53].rstrip()}..."
+    formatted = format_concise_chat_title(topic or single_line, max_words=5)
+    return formatted or "New Conversation"
 
 
 def _format_sse(event: str, data: dict[str, Any]) -> str:
@@ -205,12 +151,21 @@ async def stream_chat(
     payload: ChatStreamRequest,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
+    x_openrouter_api_key: Annotated[str | None, Header(alias="X-OpenRouter-Api-Key")] = None,
 ) -> StreamingResponse:
     """Persist user prompt, stream OpenRouter free-model response via SSE, and save reply."""
-    if not settings.OPENROUTER_API_KEY.strip():
+    request_api_key = (
+        x_openrouter_api_key.strip()
+        if x_openrouter_api_key and x_openrouter_api_key.strip()
+        else None
+    )
+    if not (request_api_key or resolve_openrouter_api_key()):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="OPENROUTER_API_KEY is not configured. Add a free OpenRouter key to .env.",
+            detail=(
+                "OPENROUTER_API_KEY is not configured. "
+                "Add your free key in Account Creation, Settings, or .env."
+            ),
         )
 
     requested_model = payload.model.strip() if payload.model else None
@@ -234,8 +189,8 @@ async def stream_chat(
         prior_msg_count = db.scalar(
             select(func.count(Message.id)).where(Message.session_id == session.id)
         )
-        if (prior_msg_count or 0) == 0 and (
-            session.title.strip().lower() in _PLACEHOLDER_SESSION_TITLES
+        if (prior_msg_count or 0) == 0 and _is_auto_title_candidate(
+            session.title, session.template_id
         ):
             session.title = _derive_session_title(payload.message)
             should_auto_title = True
@@ -361,22 +316,23 @@ async def stream_chat(
     model_to_use = requested_model or session.model
 
     async def event_generator() -> AsyncIterator[str]:
-        yield _format_sse(
-            "meta",
-            {
-                "session_id": session_id_str,
-                "session_title": session.title,
-                "user_message_id": user_msg_id_str,
-                "model": model_to_use,
-                "fallback_used": False,
-            },
-        )
-
-        chunks: list[str] = []
-        resolved_model = model_to_use
-        fallback_used = False
-
+        key_token = set_request_openrouter_api_key(request_api_key)
         try:
+            yield _format_sse(
+                "meta",
+                {
+                    "session_id": session_id_str,
+                    "session_title": session.title,
+                    "user_message_id": user_msg_id_str,
+                    "model": model_to_use,
+                    "fallback_used": False,
+                },
+            )
+
+            chunks: list[str] = []
+            resolved_model = model_to_use
+            fallback_used = False
+
             async for event in stream_free_completion(
                 messages=ai_messages,
                 requested_model=model_to_use,
@@ -456,6 +412,8 @@ async def stream_chat(
                 "error",
                 {"detail": f"Unexpected streaming error: {exc}"},
             )
+        finally:
+            reset_request_openrouter_api_key(key_token)
 
     return StreamingResponse(
         event_generator(),

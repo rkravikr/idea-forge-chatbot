@@ -8,7 +8,7 @@ pub mod prompts;
 pub mod routes;
 
 use axum::{
-    http::{header, HeaderValue, Method},
+    http::{header, HeaderName, HeaderValue, Method},
     routing::{delete, get, patch, post},
     Router,
 };
@@ -77,6 +77,7 @@ pub fn build_router(state: AppState) -> Router {
             header::CONTENT_TYPE,
             header::AUTHORIZATION,
             header::ACCEPT,
+            HeaderName::from_static("x-openrouter-api-key"),
         ])
         .allow_credentials(true);
 
