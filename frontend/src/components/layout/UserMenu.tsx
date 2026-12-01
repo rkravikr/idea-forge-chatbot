@@ -5,6 +5,7 @@ import { useRouter } from "@/lib/router";
 import {
   Archive,
   ChevronRight,
+  Download,
   Home,
   Keyboard,
   LifeBuoy,
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useAuth } from "@/hooks/useAuth";
+import { useLatestDesktopRelease } from "@/lib/releases";
 
 interface UserMenuProps {
   onNavigate?: () => void;
@@ -41,6 +43,7 @@ interface UserMenuProps {
 export function UserMenu({ onNavigate, compact = false }: UserMenuProps) {
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { isDesktopApp, release } = useLatestDesktopRelease();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   async function handleSignOut() {
@@ -208,6 +211,23 @@ export function UserMenu({ onNavigate, compact = false }: UserMenuProps) {
             </DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+
+        {!isDesktopApp && (
+          <DropdownMenuItem
+            asChild
+            className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium"
+          >
+            <a
+              href={release.exe.url}
+              download={release.exe.filename}
+              rel="noreferrer"
+              onClick={() => onNavigate?.()}
+            >
+              <Download className="size-4 text-muted-foreground" />
+              <span>Download Desktop ({release.version})</span>
+            </a>
+          </DropdownMenuItem>
+        )}
 
         <DropdownMenuItem
           disabled={isSigningOut}

@@ -13,6 +13,7 @@ import {
   RefreshCw,
   RotateCw,
 } from "lucide-react";
+import { DesktopDownloadButton } from "@/components/layout/DesktopDownloadButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -148,7 +149,7 @@ export function AppUpdatesSection() {
             </p>
           </div>
 
-          {desktopMode && (
+          {desktopMode ? (
             <div className="flex items-center gap-2">
               {state.kind === "available" ? (
                 <Button
@@ -194,6 +195,8 @@ export function AppUpdatesSection() {
                 </Button>
               )}
             </div>
+          ) : (
+            <DesktopDownloadButton variant="card" />
           )}
         </div>
 

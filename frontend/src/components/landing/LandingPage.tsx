@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { SpurMark } from "@/components/brand/SpurMark";
 import { WorkspacePreviewWindow } from "@/components/landing/WorkspacePreviewWindow";
+import { DesktopDownloadButton } from "@/components/layout/DesktopDownloadButton";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -143,6 +144,7 @@ export function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
+            <DesktopDownloadButton variant="header" />
             <ThemeToggle variant="pill" />
 
             {!isLoading && user ? (
@@ -213,6 +215,8 @@ export function LandingPage() {
                 <span>{user ? "Launch Studio" : "Explore Live Canvas"}</span>
                 <ArrowRight className="ml-2 size-4" />
               </Button>
+
+              <DesktopDownloadButton variant="hero" />
 
               <Button
                 asChild
