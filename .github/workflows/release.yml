@@ -43,7 +43,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: .
-          tauriScript: npm --prefix frontend run tauri
+          tauriScript: npm --prefix frontend tauri
           tagName: v__VERSION__
           releaseName: "Spur Desktop v__VERSION__"
           releaseBody: "Signed Spur Desktop release (.exe NSIS installer, .msi Windows installer, portable .zip, and automatic in-app updater manifest)."
