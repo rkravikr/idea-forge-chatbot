@@ -3,93 +3,76 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Compass,
+  Download,
+  GitBranch,
+  Layers,
+  Network,
+  Sparkles,
+  Zap,
+} from "lucide-react";
 import { SpurMark } from "@/components/brand/SpurMark";
+import { WorkspacePreviewWindow } from "@/components/landing/WorkspacePreviewWindow";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
-import { APP_NAME, FRAMEWORK_ITEMS } from "@/lib/constants";
+import { APP_NAME, FRAMEWORK_ITEMS, TEMPLATE_PREVIEW_NAMES } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import type { BrainstormMode } from "@/types";
 
-const HERO_SAMPLE_TOPICS = [
+const PLATFORM_SPECS = [
   {
-    label: "SCAMPER a hardware tool",
-    prompt:
-      "Apply SCAMPER to reinvent an analog notebook for focused hardware engineers.",
-    mode: "scamper" as BrainstormMode,
+    stat: "$0 / $0",
+    label: "Strict Verified OpenRouter Free-Only Models",
+    accentClass: "text-emerald-600 dark:text-emerald-400",
   },
   {
-    label: "14 days on mindset shifts",
-    prompt:
-      "Design a 14-day interactive essay series exploring deliberate creative habits.",
-    mode: "freeform" as BrainstormMode,
+    stat: "4 Lenses",
+    label: "Freeform, SCAMPER, Six Hats & Idea Shower",
+    accentClass: "spur-gradient-text",
   },
   {
-    label: "Positioning matrix for developer tooling",
-    prompt:
-      "Evaluate our local-first CLI tool positioning using Six Thinking Hats.",
-    mode: "sixhats" as BrainstormMode,
+    stat: "7 Presets",
+    label: "Guided Built-in Templates + Custom Builder",
+    accentClass: "text-sky-600 dark:text-sky-400",
   },
-];
+  {
+    stat: "3 Formats",
+    label: "Sanitized Markdown, JSON & Vector PDF Export",
+    accentClass: "spur-gradient-text",
+  },
+] as const;
 
-const FRAMEWORK_PILLARS = [
+const BENTO_LENS_TAGS = [
   {
-    num: "01",
-    title: "Rigorous Socratic Pressure",
-    body: `${APP_NAME} doesn’t just agree; it probes your logical leaps, flags unvalidated assumptions, and exposes blind spots before you commit time or capital.`,
+    name: "SCAMPER (7 Steps)",
+    detail: "Systematic S→R prompts (Substitute, Combine, Adapt, Modify, Eliminate, Reverse).",
   },
   {
-    num: "02",
-    title: "Timeless Mental Lenses",
-    body: "Switch structured reasoning modes on demand: Freeform exploration, 7-step SCAMPER, Six Thinking Hats, rapid Idea Shower, or custom templates.",
+    name: "Six Thinking Hats",
+    detail: "Switch White (Facts), Red (Gut), Black (Risks), Yellow (Upside), Green (Lateral), Blue (Next).",
   },
   {
-    num: "03",
-    title: "Non-Linear Memory Canvas",
-    body: "Insights never get buried inside endless chat history. Extract concepts onto an interactive Idea Board and explore relationships in a spatial Mind Map.",
-  },
-];
-
-const PRACTITIONER_ROLES = [
-  {
-    title: "Technical Founders",
-    description:
-      "Stress-test wedge features, uncover hidden moat risks, and formulate pricing hypotheses before writing production code.",
+    name: "Idea Shower (Temp 1.0)",
+    detail: "High-temperature lateral bursts tuned to break creative deadlocks quickly.",
   },
   {
-    title: "Product Architects",
-    description:
-      "Untangle tangled UX trade-offs with clean problem-decomposition and instant structured option trees.",
+    name: "7 Domain Templates",
+    detail: "Product Ideas, Startup Wedges, Content Angles, Problem Solving, Marketing & Feature Brainstorms.",
   },
-  {
-    title: "Essayists & Researchers",
-    description:
-      "Connect disparate notes, challenge counterarguments, and distill loose observations into cohesive arguments.",
-  },
-  {
-    title: "Strategy Operators",
-    description:
-      "Map competitive second-order effects, evaluate distribution bets, and synthesize crisp executive briefs.",
-  },
-];
+] as const;
 
 export function LandingPage() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const [heroPrompt, setHeroPrompt] = useState("");
   const [heroMode, setHeroMode] = useState<BrainstormMode>("scamper");
+  const [selectedLensIdx, setSelectedLensIdx] = useState(0);
   const [inviteEmail, setInviteEmail] = useState("");
-
-  const activeFramework =
-    FRAMEWORK_ITEMS.find((item) => item.id === heroMode) ?? FRAMEWORK_ITEMS[0];
-
-  function cycleMode() {
-    const idx = FRAMEWORK_ITEMS.findIndex((item) => item.id === heroMode);
-    const next = FRAMEWORK_ITEMS[(idx + 1) % FRAMEWORK_ITEMS.length];
-    setHeroMode(next.id);
-  }
 
   function handleLaunchConcept() {
     const trimmed = heroPrompt.trim();
@@ -125,8 +108,8 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground studio-header-wash">
-      {/* Sticky Minimal Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-border/75 bg-background/85 backdrop-blur-xl">
+      {/* Top Sticky Glass Header */}
+      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="group flex items-center gap-2.5">
             <SpurMark
@@ -134,8 +117,11 @@ export function LandingPage() {
               size="md"
               className="transition-transform duration-200 group-hover:scale-105"
             />
-            <span className="font-serif text-xl font-medium tracking-tight text-foreground sm:text-2xl">
+            <span className="font-display text-xl font-bold tracking-tight text-foreground sm:text-[1.35rem]">
               {APP_NAME}
+            </span>
+            <span className="hidden rounded-md border border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--editorial-accent)] sm:inline-block">
+              Studio
             </span>
           </Link>
 
@@ -143,29 +129,17 @@ export function LandingPage() {
             aria-label="Landing sections"
             className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex"
           >
-            <a
-              href="#philosophy"
-              className="transition-colors hover:text-foreground"
-            >
-              Philosophy
+            <a href="#preview" className="transition-colors hover:text-foreground">
+              Interactive Preview
             </a>
-            <a
-              href="#frameworks"
-              className="transition-colors hover:text-foreground"
-            >
+            <a href="#architecture" className="transition-colors hover:text-foreground">
               Frameworks
             </a>
-            <a
-              href="#deconstruction"
-              className="transition-colors hover:text-foreground"
-            >
-              Deconstruction
+            <a href="#pipeline" className="transition-colors hover:text-foreground">
+              Mind Map
             </a>
-            <a
-              href="#practitioners"
-              className="transition-colors hover:text-foreground"
-            >
-              Practitioners
+            <a href="#access" className="transition-colors hover:text-foreground">
+              Launch
             </a>
           </nav>
 
@@ -176,7 +150,7 @@ export function LandingPage() {
               <Button
                 asChild
                 size="sm"
-                className="h-9 rounded-full bg-primary px-5 text-xs font-medium text-primary-foreground hover:opacity-90"
+                className="h-9 rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90"
               >
                 <Link href="/chat">
                   Open Studio
@@ -187,17 +161,17 @@ export function LandingPage() {
               <>
                 <Link
                   href="/login"
-                  className="px-2.5 py-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
+                  className="px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
                 >
                   Sign In
                 </Link>
                 <Button
                   asChild
                   size="sm"
-                  className="h-9 rounded-full bg-primary px-4 font-mono text-[11px] uppercase tracking-wider text-primary-foreground hover:opacity-90"
+                  className="h-9 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90 sm:px-5"
                 >
                   <Link href="/register">
-                    Open Canvas
+                    Start Free
                     <ArrowRight className="ml-1.5 size-3.5" />
                   </Link>
                 </Button>
@@ -208,410 +182,369 @@ export function LandingPage() {
       </header>
 
       <main>
-        {/* Hero Section */}
-        <section className="relative overflow-hidden px-4 pt-16 pb-20 sm:px-6 sm:pt-24 sm:pb-28">
-          <div className="futuristic-grid pointer-events-none absolute inset-0 opacity-75" />
-
-          <div className="relative z-10 mx-auto max-w-4xl text-center">
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-secondary/80 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--editorial-accent)]">
+        {/* Hero Section + Embedded Live Workspace Preview */}
+        <section className="relative overflow-hidden px-4 pt-14 pb-20 sm:px-6 sm:pt-20 sm:pb-24">
+          <div className="relative z-10 mx-auto max-w-5xl text-center">
+            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-4 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--editorial-accent)]">
               <Sparkles className="size-3.5" />
-              <span>A calm sanctuary for non-linear thinkers</span>
+              <span>{APP_NAME} · Parallel Cognitive Workspace</span>
             </div>
 
-            <h1 className="mt-7 font-serif text-5xl font-medium leading-[1.06] tracking-[-0.02em] text-foreground sm:text-6xl md:text-[4.5rem]">
-              A calm canvas for your
+            <h1 className="mt-7 font-display text-5xl font-bold leading-[1.04] tracking-[-0.035em] text-foreground sm:text-6xl md:text-[4.5rem]">
+              Think in Parallel.
               <br />
-              <span className="italic font-normal text-[var(--editorial-accent)]">
-                loudest breakthroughs.
-              </span>
+              <span className="spur-gradient-text">Spark in Seconds.</span>
             </h1>
 
             <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Raw ideas begin as unstructured sparks. {APP_NAME} listens to messy
-              thoughts, breaks down hidden assumptions, and weaves them into
-              clear, operational knowledge trees.
+              Stop burying strong concepts in endless linear chat logs.{" "}
+              {APP_NAME} pairs structured lenses like <strong>SCAMPER</strong>,{" "}
+              <strong>Six Thinking Hats</strong>, and live{" "}
+              <strong>Idea Extraction</strong> with interactive{" "}
+              <strong>Spatial Mind Maps</strong>.
             </p>
 
-            {/* Interactive Preview Composer */}
-            <div className="mx-auto mt-10 w-full max-w-2xl rounded-2xl glass-composer p-5 text-left sm:p-6">
-              <div className="flex items-center justify-between border-b border-border/75 pb-3">
-                <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                  <span className="size-2 rounded-full bg-[var(--editorial-accent)]" />
-                  Prompt / Raw Thoughts
-                </span>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Button
+                type="button"
+                size="lg"
+                onClick={handleLaunchConcept}
+                className="h-11 rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90"
+              >
+                <span>{user ? "Launch Studio" : "Explore Live Canvas"}</span>
+                <ArrowRight className="ml-2 size-4" />
+              </Button>
 
-                <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  <span className="hidden items-center gap-1 sm:inline-flex">
-                    <span className="size-1.5 rounded-full bg-border" />
-                    <span className="size-1.5 rounded-full bg-border" />
-                    <span className="size-1.5 rounded-full bg-border" />
-                  </span>
-                  <span className="rounded-full border border-border bg-secondary/70 px-3 py-0.5 text-[10px]">
-                    Free-Only OpenRouter
-                  </span>
-                </div>
-              </div>
-
-              <Textarea
-                rows={3}
-                value={heroPrompt}
-                onChange={(e) => setHeroPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                    e.preventDefault();
-                    handleLaunchConcept();
-                  }
-                }}
-                aria-label="Describe a raw thought or concept"
-                placeholder="Dump a half-formed hunch, a product bottleneck, or a novel distribution thesis..."
-                className="mt-3.5 min-h-[90px] resize-none border-0 bg-transparent p-0 text-base leading-relaxed text-foreground shadow-none placeholder:text-muted-foreground/75 focus-visible:ring-0 sm:text-[17px]"
-              />
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/75 pt-4">
-                <button
-                  type="button"
-                  onClick={cycleMode}
-                  title="Click to switch reasoning mode"
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/70 px-3.5 py-1.5 text-xs transition-colors hover:border-[var(--editorial-accent-border)] hover:bg-secondary"
-                >
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                    Mode:
-                  </span>
-                  <span className="font-medium text-foreground">
-                    {activeFramework.label}
-                  </span>
-                </button>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleLaunchConcept}
-                  className="h-9 rounded-full bg-primary px-5 text-xs font-medium text-primary-foreground shadow-sm transition-all hover:opacity-90 sm:text-sm"
-                >
-                  <span>Dissect Concept</span>
-                  <ArrowRight className="ml-1.5 size-4" />
-                </Button>
-              </div>
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="h-11 rounded-full border-border bg-card/85 px-6 text-sm font-semibold text-foreground hover:border-[var(--editorial-accent-border)] hover:bg-secondary"
+              >
+                <a href="#architecture">Browse {FRAMEWORK_ITEMS.length} Lenses</a>
+              </Button>
             </div>
 
-            {/* Sample Topic Chips */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-              <span className="font-mono text-xs text-muted-foreground">
-                Topics:
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-emerald-500" />
+                Verified $0 OpenRouter Models
               </span>
-              {HERO_SAMPLE_TOPICS.map((topic) => (
-                <button
-                  key={topic.label}
-                  type="button"
-                  onClick={() => {
-                    setHeroPrompt(topic.prompt);
-                    setHeroMode(topic.mode);
-                  }}
-                  className="rounded-full border border-border bg-card/85 px-3.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-[var(--editorial-accent-border)] hover:text-foreground sm:text-[13px]"
-                >
-                  “{topic.label}”
-                </button>
-              ))}
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-emerald-500" />
+                Zero-Paywall Enforcement
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="size-3.5 text-emerald-500" />
+                Local SQLite + Export Anywhere
+              </span>
             </div>
+
+            {/* Interactive Embedded Preview Window */}
+            <WorkspacePreviewWindow
+              prompt={heroPrompt}
+              onPromptChange={setHeroPrompt}
+              selectedMode={heroMode}
+              onSelectMode={setHeroMode}
+              onLaunch={handleLaunchConcept}
+            />
           </div>
         </section>
 
-        {/* Section 2: Anatomy of Clarity / Deconstruction */}
-        <section
-          id="deconstruction"
-          className="border-t border-border/75 px-4 py-20 sm:px-6"
-        >
+        {/* Clean 4-Column Spec Metrics Strip */}
+        <section className="border-y border-border/80 bg-[var(--surface-inset)]/70 px-4 py-12 sm:px-6">
+          <div className="mx-auto grid max-w-5xl grid-cols-2 gap-8 md:grid-cols-4">
+            {PLATFORM_SPECS.map((item) => (
+              <div key={item.stat} className="text-center">
+                <div
+                  className={cn(
+                    "font-display text-3xl font-bold tracking-tight sm:text-4xl",
+                    item.accentClass
+                  )}
+                >
+                  {item.stat}
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
+                  {item.label}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Bento Cognitive Architecture Section */}
+        <section id="architecture" className="px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-5xl">
-            <div className="max-w-xl">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--editorial-accent)]">
-                The Anatomy of Clarity
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--editorial-accent)]">
+                Cognitive Architecture
               </p>
-              <h2 className="mt-2 font-serif text-3xl font-medium leading-tight tracking-[-0.015em] text-foreground sm:text-4xl lg:text-[2.65rem]">
-                From raw brain dump to crystalline architecture.
+              <h2 className="mt-2.5 font-display text-3xl font-bold leading-tight tracking-[-0.025em] text-foreground sm:text-4xl lg:text-[2.65rem]">
+                Structured thought beats endless open chat
               </h2>
+              <p className="mt-3.5 text-base leading-relaxed text-muted-foreground">
+                Linear chat windows mix signal with noise. {APP_NAME} enforces
+                deliberate thinking modes that turn raw sparks into structured,
+                traceable artifacts.
+              </p>
             </div>
 
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
-              {/* Stage 01 */}
-              <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs">
-                <div>
-                  <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
-                    <span className="text-muted-foreground">Stage 01</span>
-                    <span className="text-[var(--editorial-accent)]">Raw Spark</span>
-                  </div>
-
-                  <div className="mt-5 -rotate-1 rounded-xl border border-border bg-[var(--surface-inset)] p-4 shadow-xs">
-                    <p className="font-serif text-base leading-relaxed italic text-foreground/90 sm:text-[17px]">
-                      “Trying to keep technical brainstorms coherent feels
-                      impossible before specs exist. What if I could think out
-                      loud like a calm private notebook?”
-                    </p>
-                    <p className="mt-3 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                      Voice Synthesis · Initial Hunch
-                    </p>
-                  </div>
+            <div className="mt-12 grid gap-6 lg:grid-cols-12">
+              {/* Top-Left Bento Card: Frameworks */}
+              <div className="rounded-2xl border border-border bg-card p-6 shadow-xs transition-colors hover:border-[var(--editorial-accent-border)] lg:col-span-7 sm:p-7">
+                <div className="flex size-10 items-center justify-center rounded-xl border border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)]">
+                  <Compass className="size-5 text-[var(--editorial-accent)]" />
                 </div>
 
-                <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-                  No rigid taxonomy upfront; let raw intuition speak without
-                  premature self-censorship.
+                <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                  Preset Battle-Tested Frameworks
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  Skip blank-page prompt engineering. Switch structured prompt
+                  layers mid-conversation across {TEMPLATE_PREVIEW_NAMES.length}{" "}
+                  built-in presets or create your own custom templates.
+                </p>
+
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {BENTO_LENS_TAGS.map((lens, idx) => {
+                    const active = idx === selectedLensIdx;
+                    return (
+                      <button
+                        key={lens.name}
+                        type="button"
+                        onClick={() => setSelectedLensIdx(idx)}
+                        className={cn(
+                          "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
+                          active
+                            ? "border-[var(--editorial-accent-border)] bg-primary text-primary-foreground shadow-xs"
+                            : "border-border bg-secondary/75 text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {lens.name}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="mt-4 rounded-xl border border-border bg-[var(--surface-inset)] px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                  {BENTO_LENS_TAGS[selectedLensIdx].detail}
                 </p>
               </div>
 
-              {/* Stage 02 */}
-              <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs">
+              {/* Top-Right Bento Card: Multi-Surface Pipeline */}
+              <div
+                id="pipeline"
+                className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs transition-colors hover:border-[var(--editorial-accent-border)] lg:col-span-5 sm:p-7"
+              >
                 <div>
-                  <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
-                    <span className="text-muted-foreground">Stage 02</span>
-                    <span className="text-[var(--editorial-accent)]">
-                      Deconstruction
+                  <div className="flex size-10 items-center justify-center rounded-xl border border-sky-500/35 bg-sky-500/12">
+                    <Network className="size-5 text-sky-500 dark:text-sky-400" />
+                  </div>
+                  <h3 className="mt-5 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                    Multi-Surface Output
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    Transform conversations seamlessly into React Flow node
+                    trees, Kanban priority boards, or vector PDF reports.
+                  </p>
+                </div>
+
+                <div className="mt-6 space-y-3">
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-[var(--surface-inset)] px-3.5 py-3 font-mono text-[11px]">
+                    <span className="text-[var(--editorial-accent)]">LIVE CHAT</span>
+                    <span className="text-muted-foreground">→</span>
+                    <span className="text-sky-500 dark:text-sky-400">MIND MAP</span>
+                    <span className="text-muted-foreground">→</span>
+                    <span className="text-emerald-600 dark:text-emerald-400">
+                      ACTION PLAN
                     </span>
                   </div>
 
-                  <div className="mt-5 space-y-3.5 rounded-xl border border-border bg-[var(--surface-inset)] p-4">
-                    <div>
-                      <div className="text-sm font-medium text-foreground">
-                        • Tension
-                      </div>
-                      <div className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
-                        Creative speed vs. premature structural friction.
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-sm font-medium text-foreground">
-                        • Domain Transfer
-                      </div>
-                      <div className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
-                        Editorial commonplace books meet guided Socratic chat.
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-sm font-medium text-foreground">
-                        • First-Principles Seed
-                      </div>
-                      <div className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
-                        Instant extraction turns prose into structured nodes.
-                      </div>
-                    </div>
+                  <div className="flex items-center justify-between rounded-xl border border-border bg-[var(--surface-inset)] px-3.5 py-2.5 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-2 font-medium text-foreground">
+                      <Download className="size-3.5 text-[var(--editorial-accent)]" />
+                      Export Artifacts
+                    </span>
+                    <span className="font-mono text-[11px]">
+                      .md · .json · .pdf
+                    </span>
                   </div>
                 </div>
-
-                <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-                  The studio exposes tacit assumptions, blind spots, and applies
-                  time-tested heuristic lenses.
-                </p>
               </div>
 
-              {/* Stage 03 */}
-              <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs">
-                <div>
-                  <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em]">
-                    <span className="text-muted-foreground">Stage 03</span>
-                    <span className="text-[var(--editorial-accent)]">Artifacts</span>
+              {/* Bottom Full-Width Bento Card: Real-Time Extraction & Lineage */}
+              <div className="rounded-2xl border border-border bg-card p-6 shadow-xs transition-colors hover:border-[var(--editorial-accent-border)] lg:col-span-12 sm:p-8">
+                <div className="grid items-center gap-8 lg:grid-cols-12">
+                  <div className="space-y-4 lg:col-span-6">
+                    <div className="flex size-10 items-center justify-center rounded-xl border border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)]">
+                      <Layers className="size-5 text-[var(--editorial-accent)]" />
+                    </div>
+                    <h3 className="font-display text-2xl font-bold tracking-tight text-foreground">
+                      Real-Time Extraction & Refinement Lineage
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+                      Extract discrete ideas automatically or on demand without
+                      losing conversation context. Run <strong>Expand</strong>,{" "}
+                      <strong>Challenge</strong>, <strong>Combine</strong>, or{" "}
+                      <strong>Reframe</strong> to branch non-destructive child
+                      cards tied directly to their parent ideas.
+                    </p>
+                    <ul className="space-y-2 text-xs text-muted-foreground sm:text-sm">
+                      <li className="flex items-center gap-2">
+                        <Check className="size-4 text-emerald-500" />
+                        Automatic duplicate detection & priority scoring (1–5)
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="size-4 text-emerald-500" />
+                        Parent-child lineage rendered live inside Mind Map
+                      </li>
+                    </ul>
                   </div>
 
-                  <div className="mt-5 rounded-xl border border-border bg-[#161614] p-4 font-mono text-xs text-[#f4f1ea] shadow-sm">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-2 text-[11px]">
-                      <span className="text-[var(--editorial-accent)]">
-                        IDEA SPEC MATRIX
+                  <div className="rounded-xl border border-border bg-[var(--surface-inset)] p-4 lg:col-span-6 sm:p-5">
+                    <div className="flex items-center justify-between border-b border-border/80 pb-2.5 font-mono text-[11px]">
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <span className="size-2 rounded-full bg-emerald-500" />
+                        Live Synthesis Feed
                       </span>
-                      <span className="text-zinc-400">Ready to Export</span>
+                      <span className="text-muted-foreground">2 Cards Synced</span>
                     </div>
-                    <div className="mt-3 space-y-2 text-xs leading-relaxed text-zinc-200">
-                      <p>01: North-star hypothesis tree</p>
-                      <p>02: Priority-scored Idea Board</p>
-                      <p>03: Interactive Mind Map synced</p>
+
+                    <div className="mt-3.5 space-y-3">
+                      <div className="rounded-xl border border-[var(--editorial-accent-border)] bg-card p-3.5">
+                        <div className="flex items-center justify-between font-mono text-[10px]">
+                          <span className="font-semibold text-[var(--editorial-accent)]">
+                            ACTIONABLE · P5
+                          </span>
+                          <span className="text-muted-foreground">#architecture</span>
+                        </div>
+                        <p className="mt-1.5 text-xs font-medium text-foreground sm:text-sm">
+                          Glare-free drafting surface with hardware lens switch for SCAMPER.
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl border border-emerald-500/35 bg-card p-3.5">
+                        <div className="flex items-center justify-between font-mono text-[10px]">
+                          <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                            <GitBranch className="size-3" />
+                            REFINED CHILD
+                          </span>
+                          <span className="text-muted-foreground">Expand · Linked</span>
+                        </div>
+                        <p className="mt-1.5 text-xs font-medium text-foreground sm:text-sm">
+                          Swappable preset profiles paired with encrypted local SQLite vault.
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
-
-                <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-                  Outputs clean specifications, prioritized boards, and visual
-                  mind maps ready for action.
-                </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Section 3: Philosophy & Frameworks */}
-        <section
-          id="philosophy"
-          className="border-t border-border/75 px-4 py-20 sm:px-6"
-        >
-          <div id="frameworks" className="mx-auto max-w-5xl">
-            <div className="mx-auto max-w-2xl text-center">
-              <h2 className="font-serif text-3xl font-medium leading-tight tracking-[-0.015em] text-foreground sm:text-4xl lg:text-[2.65rem]">
-                Built against algorithmic noise.
+        {/* Final Centered CTA Banner */}
+        <section id="access" className="px-4 py-16 sm:px-6 sm:py-24">
+          <div className="relative mx-auto max-w-3xl overflow-hidden rounded-3xl border border-border bg-card px-6 py-12 text-center shadow-[var(--composer-shadow)] sm:px-12 sm:py-16">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(75% 55% at 50% 0%, rgba(165, 180, 252, 0.08) 0%, transparent 72%)",
+              }}
+            />
+
+            <div className="relative z-10">
+              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl border border-border bg-secondary">
+                <Zap className="size-5 text-foreground" />
+              </div>
+
+              <h2 className="mt-6 font-display text-3xl font-bold tracking-[-0.025em] text-foreground sm:text-4xl">
+                Ready to {APP_NAME} Your Next Big Breakthrough?
               </h2>
-              <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-                Most AI chat interfaces rush to generate shallow answers.{" "}
-                {APP_NAME} acts as a quiet thinking partner that surfaces sharper
-                questions first.
+
+              <p className="mx-auto mt-3.5 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Create your free local workspace in seconds and turn raw prompts
+                into structured boards and interactive mind maps.
               </p>
-            </div>
 
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {FRAMEWORK_PILLARS.map((pillar) => (
-                <div
-                  key={pillar.num}
-                  className="rounded-2xl border border-border bg-card p-6 shadow-xs transition-colors hover:border-[var(--editorial-accent-border)]"
-                >
-                  <span className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-secondary font-mono text-xs text-muted-foreground">
-                    {pillar.num}
-                  </span>
-                  <h3 className="mt-5 font-serif text-xl font-medium tracking-tight text-foreground sm:text-2xl">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
-                    {pillar.body}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Section 4: Practitioners */}
-        <section
-          id="practitioners"
-          className="border-t border-border/75 px-4 py-20 sm:px-6"
-        >
-          <div className="mx-auto grid max-w-5xl items-start gap-10 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-5">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--editorial-accent)]">
-                For Practitioners
-              </p>
-              <h2 className="font-serif text-3xl font-medium leading-tight tracking-[-0.015em] text-foreground sm:text-4xl">
-                Refined for deliberate crafts.
-              </h2>
-              <p className="text-base leading-relaxed text-muted-foreground">
-                Whether stress-testing product mechanics, structuring essays, or
-                mapping competitive strategy, {APP_NAME} adapts to your cadence
-                without visual fatigue.
-              </p>
-              <div className="inline-flex items-center gap-2 pt-1 font-mono text-xs text-muted-foreground">
-                <span className="size-2 rounded-full bg-[var(--editorial-accent)]" />
-                <span>Free-only OpenRouter models · Local SQLite privacy</span>
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-              {PRACTITIONER_ROLES.map((role) => (
-                <div
-                  key={role.title}
-                  className="rounded-2xl border border-border bg-card p-6 shadow-xs"
-                >
-                  <h3 className="font-serif text-xl font-medium tracking-tight text-foreground">
-                    {role.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {role.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Section 5: Clean Slate Invitation / Register & Login Entry */}
-        <section id="access" className="px-4 py-20 sm:px-6">
-          <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-card px-6 py-12 text-center shadow-[var(--composer-shadow)] sm:px-12 sm:py-14">
-            <div className="mx-auto flex size-10 items-center justify-center rounded-full border border-border bg-[var(--editorial-accent-soft)] font-serif text-base italic text-[var(--editorial-accent)]">
-              1
-            </div>
-
-            <h2 className="mt-5 font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-4xl">
-              Begin with clean slate clarity.
-            </h2>
-
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Step into an AI ideation studio built for depth over dopamine.
-              Create your free local workspace or sign in to resume your sessions.
-            </p>
-
-            {user ? (
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <Button
-                  asChild
-                  size="sm"
-                  className="h-11 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground hover:opacity-90"
-                >
-                  <Link href="/chat">
-                    Continue as {user.name}
-                    <ArrowRight className="ml-1.5 size-4" />
-                  </Link>
-                </Button>
-              </div>
-            ) : (
-              <>
-                <form
-                  onSubmit={handleInviteSubmit}
-                  className="mx-auto mt-8 flex max-w-md flex-col gap-2.5 sm:flex-row sm:items-center"
-                >
-                  <Input
-                    type="email"
-                    value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                    placeholder="Enter your email address"
-                    aria-label="Email address to register"
-                    className="h-11 flex-1 rounded-full border-border bg-background px-4 text-sm"
-                  />
+              {user ? (
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                   <Button
-                    type="submit"
-                    className="h-11 shrink-0 rounded-full bg-primary px-6 font-mono text-xs uppercase tracking-wider text-primary-foreground hover:opacity-90"
+                    asChild
+                    size="lg"
+                    className="h-11 rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90"
                   >
-                    Create Account
-                    <ArrowRight className="ml-1.5 size-4" />
+                    <Link href="/chat">
+                      Continue as {user.name}
+                      <ArrowRight className="ml-2 size-4" />
+                    </Link>
                   </Button>
-                </form>
+                </div>
+              ) : (
+                <>
+                  <form
+                    onSubmit={handleInviteSubmit}
+                    className="mx-auto mt-8 flex max-w-md flex-col gap-2.5 sm:flex-row sm:items-center"
+                  >
+                    <Input
+                      type="email"
+                      value={inviteEmail}
+                      onChange={(e) => setInviteEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      aria-label="Email address to register"
+                      className="h-11 flex-1 rounded-full border-border bg-background px-4 text-sm"
+                    />
+                    <Button
+                      type="submit"
+                      className="h-11 shrink-0 rounded-full bg-primary px-6 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90 sm:text-sm"
+                    >
+                      Launch Canvas (Free)
+                      <ArrowRight className="ml-1.5 size-4" />
+                    </Button>
+                  </form>
 
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground sm:text-[13px]">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider">
-                    <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                    Free OpenRouter tier · Instant setup
-                  </span>
-                  <span>·</span>
-                  <span>
-                    Already registered?{" "}
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    Already have a workspace?{" "}
                     <Link
                       href={`/login${emailQuery}`}
-                      className="font-medium text-[var(--editorial-accent)] underline-offset-4 hover:underline"
+                      className="font-semibold text-foreground underline underline-offset-4 hover:opacity-80"
                     >
                       Sign in here
                     </Link>
-                  </span>
-                </div>
-              </>
-            )}
+                  </p>
+                </>
+              )}
+            </div>
           </div>
         </section>
       </main>
 
-      {/* Editorial Footer */}
-      <footer className="border-t border-border/75 px-4 py-8 sm:px-6">
+      {/* Crisp Footer */}
+      <footer className="border-t border-border/80 px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-xs text-muted-foreground sm:flex-row">
           <div className="flex items-center gap-2.5">
             <SpurMark variant="inline" size="xs" className="text-foreground" />
-            <span className="font-serif text-base font-medium text-foreground">
+            <span className="font-display text-sm font-bold text-foreground">
               {APP_NAME}
             </span>
             <span>·</span>
-            <span>Quiet thinking studio. OpenRouter Free verified.</span>
+            <span>Cognitive Ideation Workspace · OpenRouter Free Verified</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 font-mono text-[11px] uppercase tracking-wider">
-            <a href="#philosophy" className="hover:text-foreground">
-              Philosophy
+          <div className="flex flex-wrap items-center gap-6 text-xs font-medium">
+            <a href="#preview" className="hover:text-foreground">
+              Preview
             </a>
-            <a href="#frameworks" className="hover:text-foreground">
+            <a href="#architecture" className="hover:text-foreground">
               Frameworks
             </a>
             <Link href="/login" className="hover:text-foreground">
               Sign In
             </Link>
             <Link href="/register" className="hover:text-foreground">
-              Create Account
+              Register
             </Link>
           </div>
         </div>

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUp, LayoutTemplate, Sparkles, Square } from "lucide-react";
+import { ArrowUp, LayoutTemplate, Square } from "lucide-react";
+import { FrameworkSelector } from "@/components/frameworks/FrameworkSelector";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { FRAMEWORK_ITEMS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { BrainstormMode } from "@/types";
 
@@ -12,7 +12,7 @@ interface ChatInputProps {
   onSend: (message: string) => void | Promise<void>;
   onStop?: () => void;
   isStreaming?: boolean;
-  selectedModel: string;
+  selectedModel?: string;
   placeholder?: string;
   initialDraft?: string;
   variant?: "hero" | "docked";
@@ -25,7 +25,6 @@ export function ChatInput({
   onSend,
   onStop,
   isStreaming = false,
-  selectedModel,
   placeholder,
   initialDraft = "",
   variant = "docked",
@@ -59,87 +58,54 @@ export function ChatInput({
   return (
     <div
       className={cn(
-        "glass-composer transition-all duration-300",
+        "rounded-[16px] border border-border bg-[var(--composer-bg)] shadow-[var(--composer-shadow)] transition-colors focus-within:border-foreground/25",
         isHero
-          ? "rounded-2xl p-4 sm:p-5"
-          : "rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3"
+          ? "px-5 pt-4 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4"
+          : "px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 sm:pb-3.5"
       )}
     >
       <Textarea
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={handleKeyDown}
-        rows={isHero ? 3 : 2}
+        rows={isHero ? 2 : 1}
         disabled={isStreaming}
         placeholder={resolvedPlaceholder}
         aria-label="Brainstorm prompt input"
         className={cn(
-          "resize-none border-0 bg-transparent p-0 text-foreground shadow-none placeholder:text-muted-foreground/75 focus-visible:ring-0",
+          "resize-none rounded-none border-0 bg-transparent px-1.5 py-1 text-foreground shadow-none placeholder:text-muted-foreground/70 focus-visible:ring-0 dark:bg-transparent",
           isHero
-            ? "min-h-[86px] max-h-48 text-base leading-relaxed"
-            : "min-h-[44px] max-h-36 text-[15px] leading-relaxed"
+            ? "min-h-[72px] max-h-44 text-[15.5px] leading-relaxed"
+            : "min-h-[40px] max-h-36 text-[15px] leading-relaxed"
         )}
       />
 
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-2.5 border-t border-border/75",
-          isHero ? "mt-3 pt-3" : "mt-2 pt-2"
+          "flex flex-wrap items-center justify-between gap-3 border-t border-border/55",
+          isHero ? "mt-3 pt-3.5" : "mt-2.5 pt-3"
         )}
       >
-        {isHero ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {onSelectMode &&
-              FRAMEWORK_ITEMS.map((item) => {
-                const isSelected = activeMode === item.id;
-                const shortLabel =
-                  item.id === "sixhats" ? "Six Hats" : item.label;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onSelectMode(item.id)}
-                    title={item.description}
-                    className={cn(
-                      "rounded-full px-3 py-1 text-xs font-medium transition-all",
-                      isSelected
-                        ? "bg-[var(--editorial-accent-soft)] text-[var(--editorial-accent)] ring-1 ring-[var(--editorial-accent-border)]"
-                        : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                    )}
-                  >
-                    {shortLabel}
-                  </button>
-                );
-              })}
-
-            {onOpenTemplates && (
-              <button
-                type="button"
-                onClick={onOpenTemplates}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-3 py-1 text-xs font-medium text-foreground/85 transition-colors hover:border-[var(--editorial-accent-border)] hover:bg-secondary"
-              >
-                <LayoutTemplate className="size-3 text-[var(--editorial-accent)]" />
-                Templates
-              </button>
-            )}
-          </div>
+        {isHero && onOpenTemplates ? (
+          <button
+            type="button"
+            onClick={onOpenTemplates}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/80 bg-secondary/55 px-3.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:bg-secondary hover:text-foreground"
+          >
+            <LayoutTemplate className="size-3.5" />
+            <span>Templates</span>
+          </button>
         ) : (
-          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span>Enter to send</span>
-            <span className="hidden sm:inline">·</span>
-            <span className="hidden items-center gap-1.5 font-mono text-[10px] text-emerald-700 dark:text-emerald-300 sm:inline-flex">
-              <span className="size-1.5 rounded-full bg-emerald-500" />
-              Free: {selectedModel}
-            </span>
-          </div>
+          <div />
         )}
 
-        <div className="ml-auto flex items-center gap-2.5">
-          {isHero && (
-            <span className="hidden items-center gap-1.5 font-mono text-[10px] text-muted-foreground md:inline-flex">
-              <span className="size-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.6)]" />
-              {selectedModel}
-            </span>
+        <div className="ml-auto flex items-center gap-2">
+          {onSelectMode && (
+            <FrameworkSelector
+              value={activeMode}
+              disabled={isStreaming}
+              onChange={onSelectMode}
+            />
           )}
 
           {isStreaming ? (
@@ -153,17 +119,6 @@ export function ChatInput({
               <Square className="mr-1.5 size-3 fill-current" />
               Stop
             </Button>
-          ) : isHero ? (
-            <Button
-              type="button"
-              size="sm"
-              disabled={!draft.trim()}
-              onClick={submitDraft}
-              className="h-8 rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground shadow-xs transition-all hover:opacity-90 disabled:opacity-40"
-            >
-              <Sparkles className="mr-1.5 size-3.5" />
-              Spark
-            </Button>
           ) : (
             <Button
               type="button"
@@ -171,7 +126,10 @@ export function ChatInput({
               disabled={!draft.trim()}
               onClick={submitDraft}
               aria-label="Send message"
-              className="size-8 rounded-full bg-primary text-primary-foreground shadow-xs transition-all hover:opacity-90 disabled:opacity-35"
+              className={cn(
+                "rounded-full bg-primary text-primary-foreground shadow-xs transition-all hover:opacity-90 disabled:opacity-25",
+                isHero ? "size-9" : "size-8"
+              )}
             >
               <ArrowUp className="size-4" />
             </Button>

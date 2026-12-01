@@ -14,7 +14,7 @@ export default function NotFoundPage() {
             <span className="font-mono text-xs text-[var(--editorial-accent)]">
               404
             </span>
-            <h1 className="font-serif text-xl text-foreground">Page Not Found</h1>
+            <h1 className="font-display text-xl font-semibold text-foreground">Page Not Found</h1>
             <p className="text-xs leading-relaxed text-muted-foreground">
               That workspace route or brainstorming session doesn&apos;t exist or
               has been removed.

@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
+import { useModels } from "@/hooks/useModels";
 
 interface StreamingIndicatorProps {
   model?: string | null;
@@ -12,6 +13,8 @@ export function StreamingIndicator({
   model,
   fallbackUsed = false,
 }: StreamingIndicatorProps) {
+  const { showModelDetails } = useModels();
+
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <div className="flex items-center gap-1" aria-label="AI is generating">
@@ -29,8 +32,8 @@ export function StreamingIndicator({
           />
         ))}
       </div>
-      <span>Streaming</span>
-      {model && (
+      <span>Thinking</span>
+      {showModelDetails && model && (
         <Badge
           variant="outline"
           className="h-4 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-2 font-mono text-[10px] text-[var(--editorial-accent)]"
@@ -38,7 +41,7 @@ export function StreamingIndicator({
           {model}
         </Badge>
       )}
-      {fallbackUsed && (
+      {showModelDetails && fallbackUsed && (
         <Badge
           variant="outline"
           className="h-4 rounded-full border-amber-500/35 bg-amber-500/10 px-2 text-[10px] text-amber-700 dark:text-amber-300"

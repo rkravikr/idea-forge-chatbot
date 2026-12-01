@@ -6,6 +6,8 @@ import {
   listSessions,
   updateSession,
 } from "@/lib/api";
+import { isSessionPinned, sortSessionsWithPinned } from "@/lib/sessions";
+import type { BrainstormSession } from "@/types";
 
 describe("session CRUD API helpers", () => {
   afterEach(() => {
@@ -89,5 +91,40 @@ describe("session CRUD API helpers", () => {
     expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("GET");
     expect(fetchMock.mock.calls[2]?.[1]?.method).toBe("PATCH");
     expect(fetchMock.mock.calls[3]?.[1]?.method).toBe("DELETE");
+  });
+
+  it("identifies and sorts pinned sessions ahead of unpinned sessions", () => {
+    const olderPinned = {
+      ...sampleSession,
+      id: "older-pinned",
+      settings: { pinned: true },
+      updated_at: "2026-11-29T00:00:00Z",
+    } as BrainstormSession;
+    const newerRegular = {
+      ...sampleSession,
+      id: "newer-regular",
+      settings: {},
+      updated_at: "2026-11-30T12:00:00Z",
+    } as BrainstormSession;
+    const newerPinned = {
+      ...sampleSession,
+      id: "newer-pinned",
+      settings: { pinned: true },
+      updated_at: "2026-11-30T08:00:00Z",
+    } as BrainstormSession;
+
+    expect(isSessionPinned(olderPinned)).toBe(true);
+    expect(isSessionPinned(newerRegular)).toBe(false);
+
+    const sorted = sortSessionsWithPinned([
+      newerRegular,
+      olderPinned,
+      newerPinned,
+    ]);
+    expect(sorted.map((s) => s.id)).toEqual([
+      "newer-pinned",
+      "older-pinned",
+      "newer-regular",
+    ]);
   });
 });

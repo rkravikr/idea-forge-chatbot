@@ -124,6 +124,8 @@ def list_user_sessions(
         BrainstormSession.created_at.desc(),
     )
     sessions = list(db.scalars(stmt).all())
+    # Stable sort keeps newest-first order while prioritizing pinned sessions on top.
+    sessions.sort(key=lambda s: not bool((s.settings or {}).get("pinned")))
     session_ids = [s.id for s in sessions]
     msg_counts, idea_counts = _get_session_counts(db, session_ids)
 

@@ -1,25 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { SpurMark } from "@/components/brand/SpurMark";
+import { CommandPalette } from "@/components/layout/CommandPalette";
+import { ModelProvider } from "@/components/layout/ModelProvider";
+import { SessionProvider } from "@/components/sidebar/SessionProvider";
+import { Sidebar, SidebarContent } from "@/components/sidebar/Sidebar";
+import { TemplatePicker } from "@/components/templates/TemplatePicker";
+import { TemplateProvider } from "@/components/templates/TemplateProvider";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { CommandPalette } from "@/components/layout/CommandPalette";
-import { Header } from "@/components/layout/Header";
-import { ModelProvider } from "@/components/layout/ModelProvider";
-import { SessionProvider } from "@/components/sidebar/SessionProvider";
-import { Sidebar, SidebarContent } from "@/components/sidebar/Sidebar";
-import { TemplatePicker } from "@/components/templates/TemplatePicker";
-import { TemplateProvider } from "@/components/templates/TemplateProvider";
 import { useAuth } from "@/hooks/useAuth";
 import { APP_NAME } from "@/lib/constants";
+
+interface WorkspaceChromeContextValue {
+  openMobileSidebar: () => void;
+  openCommandPalette: () => void;
+}
+
+const WorkspaceChromeContext = createContext<WorkspaceChromeContextValue>({
+  openMobileSidebar: () => {},
+  openCommandPalette: () => {},
+});
+
+export function useWorkspaceChrome(): WorkspaceChromeContextValue {
+  return useContext(WorkspaceChromeContext);
+}
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -48,12 +61,20 @@ export function DashboardShell({ children }: DashboardShellProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  const chromeValue = useMemo<WorkspaceChromeContextValue>(
+    () => ({
+      openMobileSidebar: () => setMobileOpen(true),
+      openCommandPalette: () => setCommandOpen(true),
+    }),
+    []
+  );
+
   if (isLoading || !user) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-foreground studio-header-wash">
-        <SpurMark variant="badge" size="lg" className="shadow-sm" />
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-foreground">
+        <SpurMark variant="badge" size="lg" />
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin text-[var(--editorial-accent)]" />
+          <Loader2 className="size-3.5 animate-spin text-foreground" />
           <span>{isLoading ? `Loading ${APP_NAME}...` : "Redirecting to sign in..."}</span>
         </div>
       </div>
@@ -61,22 +82,17 @@ export function DashboardShell({ children }: DashboardShellProps) {
   }
 
   return (
-    <ModelProvider>
-      <SessionProvider>
-        <TemplateProvider>
-          <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-            <Header
-              onOpenMobileSidebar={() => setMobileOpen(true)}
-              onOpenCommandPalette={() => setCommandOpen(true)}
-            />
-
-            <div className="flex min-h-0 flex-1 overflow-hidden">
+    <WorkspaceChromeContext.Provider value={chromeValue}>
+      <ModelProvider>
+        <SessionProvider>
+          <TemplateProvider>
+            <div className="flex h-dvh overflow-hidden bg-background text-foreground">
               <Sidebar />
 
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetContent
                   side="left"
-                  className="w-[260px] border-r border-sidebar-border bg-sidebar p-0"
+                  className="w-[284px] border-r border-sidebar-border bg-sidebar p-0"
                 >
                   <SheetHeader className="sr-only">
                     <SheetTitle>{APP_NAME} Navigation</SheetTitle>
@@ -86,19 +102,19 @@ export function DashboardShell({ children }: DashboardShellProps) {
               </Sheet>
 
               <motion.main
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto studio-header-wash"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.16, ease: "easeOut" }}
+                className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-background"
               >
                 {children}
               </motion.main>
             </div>
-          </div>
-          <TemplatePicker />
-          <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
-        </TemplateProvider>
-      </SessionProvider>
-    </ModelProvider>
+            <TemplatePicker />
+            <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+          </TemplateProvider>
+        </SessionProvider>
+      </ModelProvider>
+    </WorkspaceChromeContext.Provider>
   );
 }

@@ -18,7 +18,7 @@ export function ModelSelector() {
     <Select value={selectedModel} onValueChange={setSelectedModel}>
       <SelectTrigger
         aria-label="Select AI model"
-        className="h-8 w-[170px] rounded-full border-border bg-card/85 px-3 text-xs text-foreground transition-colors hover:border-[var(--editorial-accent-border)] hover:bg-secondary/70 sm:w-[210px]"
+        className="h-9 w-full rounded-full border-border bg-card/85 px-3.5 text-xs text-foreground transition-colors hover:border-[var(--editorial-accent-border)] hover:bg-secondary/70 sm:w-[260px]"
       >
         <div className="flex items-center gap-2 truncate">
           <span className="size-1.5 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]" />

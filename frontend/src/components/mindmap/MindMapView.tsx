@@ -407,7 +407,7 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
               >
                 <Background
                   variant={BackgroundVariant.Dots}
-                  color={isDark ? "#2d2a26" : "#d8d1c6"}
+                  color={isDark ? "#232336" : "#d6dced"}
                   gap={22}
                   size={1.2}
                 />
@@ -420,17 +420,17 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
                       | MindMapFlowNode["data"]
                       | undefined;
                     if (data?.kind === "topic")
-                      return isDark ? "#d98a63" : "#b86843";
+                      return isDark ? "#a78bfa" : "#6d28d9";
                     if (data?.kind === "branch") return "#0ea5e9";
                     if (data?.status === "actionable") return "#10b981";
                     if (data?.status === "refined")
-                      return isDark ? "#d98a63" : "#b86843";
-                    return isDark ? "#78716c" : "#a8a29e";
+                      return isDark ? "#a78bfa" : "#6d28d9";
+                    return isDark ? "#64748b" : "#94a3b8";
                   }}
                   maskColor={
                     isDark
-                      ? "rgba(12, 12, 11, 0.72)"
-                      : "rgba(248, 246, 242, 0.72)"
+                      ? "rgba(7, 7, 12, 0.72)"
+                      : "rgba(247, 248, 252, 0.72)"
                   }
                   className="!rounded-xl !border !border-border !bg-card"
                 />
@@ -466,7 +466,7 @@ function MindMapCanvasInner({ sessionId }: { sessionId: string }) {
                       >
                         {selectedNode.data.kind}
                       </Badge>
-                      <h3 className="font-serif text-base text-foreground">
+                      <h3 className="font-display text-base font-semibold text-foreground">
                         {selectedNode.data.label}
                       </h3>
                     </div>

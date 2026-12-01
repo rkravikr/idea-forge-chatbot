@@ -96,7 +96,7 @@ export function CreateIdeaDialog({
     >
       <DialogContent className="rounded-2xl border-border bg-card text-foreground sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-serif text-xl font-normal">
+          <DialogTitle className="flex items-center gap-2 font-display text-xl font-semibold">
             <Plus className="size-4 text-[var(--editorial-accent)]" />
             <span>Add Idea Card</span>
           </DialogTitle>

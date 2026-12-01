@@ -66,7 +66,7 @@ const TopicNodeComponent = memo(function TopicNode({
         )}
       </div>
 
-      <p className="line-clamp-2 font-serif text-base leading-snug text-foreground">
+      <p className="line-clamp-2 font-display text-base font-semibold leading-snug text-foreground">
         {data.label}
       </p>
 

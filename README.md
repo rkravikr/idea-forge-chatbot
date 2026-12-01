@@ -9,16 +9,16 @@
 An editorial, distraction-free AI brainstorming studio built to capture unstructured sparks, challenge blind spots with structured cognitive lenses, and crystallize thoughts into **Kanban Idea Boards** and **Spatial Mind Maps** — powered exclusively by **verified `$0` OpenRouter free models**.
 
 <p>
-  <a href="#-live-visual-tour"><img src="https://img.shields.io/badge/UI-Calm_Canvas_Dual_Theme-b86843?style=for-the-badge" alt="Calm Canvas Theme" /></a>
-  <a href="#%EF%B8%8F-tech-stack--architecture"><img src="https://img.shields.io/badge/Next.js-16_App_Router-151312?style=for-the-badge&logo=nextdotjs&logoColor=f4f1ea" alt="Next.js 16" /></a>
+  <a href="#-live-visual-tour"><img src="https://img.shields.io/badge/UI-Matte_Obsidian_%26_Daylight-0f0f12?style=for-the-badge" alt="Matte Obsidian & Daylight Dual Theme" /></a>
+  <a href="#%EF%B8%8F-tech-stack--architecture"><img src="https://img.shields.io/badge/Next.js-16_App_Router-151312?style=for-the-badge&logo=nextdotjs&logoColor=f4f4f6" alt="Next.js 16" /></a>
   <a href="#%EF%B8%8F-tech-stack--architecture"><img src="https://img.shields.io/badge/FastAPI-Python_3.12-0f766e?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" /></a>
   <a href="#-free-only-openrouter-guardrail"><img src="https://img.shields.io/badge/OpenRouter-Strict_%240_Free_Only-16a34a?style=for-the-badge" alt="Strict Free Only" /></a>
-  <a href="#-verification--quality-suite"><img src="https://img.shields.io/badge/Tests-82_Backend_%C2%B7_36_Frontend-d98a63?style=for-the-badge" alt="Tests Passing" /></a>
+  <a href="#-verification--quality-suite"><img src="https://img.shields.io/badge/Tests-83_Backend_%C2%B7_37_Frontend-a5b4fc?style=for-the-badge" alt="Tests Passing" /></a>
 </p>
 
 <p>
   <a href="#-live-visual-tour">Live Tour</a> •
-  <a href="#-the-calm-canvas-aesthetic">Themes</a> •
+  <a href="#-matte-obsidian--daylight-minimal-aesthetic">Themes</a> •
   <a href="#-cognitive-lenses--features">Features</a> •
   <a href="#%EF%B8%8F-tech-stack--architecture">Architecture</a> •
   <a href="#-quick-start">Quick Start</a> •
@@ -40,14 +40,14 @@ An editorial, distraction-free AI brainstorming studio built to capture unstruct
 
 ---
 
-## 🎨 The Calm Canvas Aesthetic
+## 🎨 Matte Obsidian & Daylight Minimal Aesthetic
 
-Spur rejects noisy SaaS dashboards in favor of editorial calm: **Newsreader** serif display headings paired with **Plus Jakarta Sans** UI prose, subtle `.futuristic-grid` backdrops, and instant switching between two curated palettes:
+Spur rejects noisy SaaS dashboards in favor of flagship editorial restraint: **Space Grotesk** geometric display headings paired with **Plus Jakarta Sans** UI prose, unboxed assistant responses, and instant switching between two curated monochrome palettes:
 
-| ☀️ Warm Alabaster Paper *(Light)* | 🌑 Warm Charcoal Obsidian *(Dark)* |
+| ☀️ Daylight Minimal *(Light)* | 🌑 Matte Obsidian *(Dark)* |
 | :---: | :---: |
-| <img src="docs/assets/landing-light.png" alt="Spur Light Mode — Warm Alabaster Paper" width="440" /> | <img src="docs/assets/landing-dark.png" alt="Spur Dark Mode — Warm Charcoal Obsidian" width="440" /> |
-| `#f8f6f2` Paper · `#171615` Ink · `#b86843` Terracotta | `#0c0c0b` Obsidian · `#f4f1ea` Ivory · `#d98a63` Copper |
+| <img src="docs/assets/landing-light.png" alt="Spur Light Mode — Daylight Minimal" width="440" /> | <img src="docs/assets/landing-dark.png" alt="Spur Dark Mode — Matte Obsidian" width="440" /> |
+| `#ffffff` Daylight · `#0d0d12` Ink · `#f7f7f9` Rail | `#0f0f12` Obsidian · `#f4f4f6` Snow · `#09090b` Rail |
 
 ---
 
@@ -60,8 +60,8 @@ Click any panel below to inspect live views of Spur's workspace:
 <br />
 <ul>
   <li><strong>Real-Time SSE Streaming:</strong> Smooth token streaming via FastAPI with pre-token automatic free-model fallback when upstream free providers rate-limit.</li>
-  <li><strong>Locked Viewport Chrome:</strong> Fixed top header, independently scrolling left session rail (<code>252px</code>), and permanently docked bottom composer that stays grounded during long sessions.</li>
-  <li><strong>Inline AI Extraction:</strong> Toggle <em>Auto-extract</em> or click <strong>Extract Ideas</strong> on any assistant message to turn brainstorm prose into structured cards.</li>
+  <li><strong>Quiet Focus Layout:</strong> Full-height session rail (<code>276px</code>) with Pin/Rename/Archive/Delete controls, single bottom Profile + Settings dock, unboxed AI prose across a generous <code>max-w-5xl</code> canvas, and a floating bottom composer with compact mode toggle beside Send.</li>
+  <li><strong>Inline AI Extraction:</strong> Configure <em>Auto-extract</em> or model defaults inside Settings, or click <strong>Extract Ideas</strong> directly beneath any assistant message.</li>
 </ul>
 <div align="center">
   <img src="docs/assets/chat-studio.png" alt="Spur Chat Studio with SCAMPER Lens" width="860" />
@@ -158,7 +158,7 @@ flowchart LR
 
 ```text
 chatbot/
-├── backend/                     # FastAPI API, SQLAlchemy models, Alembic migrations, pytest (82 tests)
+├── backend/                     # FastAPI API, SQLAlchemy models, Alembic migrations, pytest (83 tests)
 │   ├── app/
 │   │   ├── prompts/             # Layered prompts: base, scamper, sixhats, templates, extraction, refinement, mindmap
 │   │   ├── routers/             # auth, chat, sessions, ideas, templates, models, export, health
@@ -166,7 +166,7 @@ chatbot/
 │   │   └── models/              # User, BrainstormSession, Message, Idea, Template
 │   ├── seed.py                  # Idempotent built-in 7-template seeder
 │   └── pyproject.toml           # Python 3.11+ dependencies & Ruff / Pytest config
-├── frontend/                    # Next.js 16 (Turbopack), React 19, Tailwind v4, Vitest (36 tests)
+├── frontend/                    # Next.js 16 (Turbopack), React 19, Tailwind v4, Vitest (37 tests)
 │   ├── public/spur-logo.svg     # Standalone brand vector mark
 │   └── src/
 │       ├── app/                 # App Router pages (/, /login, /register, /chat, /ideas, /mindmap, /settings) + custom favicons
@@ -283,13 +283,13 @@ npm run dev
 Run the full quality gate across both workspaces:
 
 ```powershell
-# Backend (Ruff lint, Alembic schema sync check, 82 Pytest tests)
+# Backend (Ruff lint, Alembic schema sync check, 83 Pytest tests)
 cd backend
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\alembic.exe check
 .\.venv\Scripts\python.exe -m pytest -v
 
-# Frontend (TypeScript strict check, ESLint, 36 Vitest tests, Next.js build)
+# Frontend (TypeScript strict check, ESLint, 37 Vitest tests, Next.js build)
 cd frontend
 npm run typecheck
 npm run lint
@@ -301,6 +301,6 @@ npm run build
 
 <div align="center">
 
-Built with **Calm Canvas** editorial clarity · Verified **Free-Only OpenRouter**
+Built with **Matte Obsidian** editorial clarity · Verified **Free-Only OpenRouter**
 
 </div>

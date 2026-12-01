@@ -123,7 +123,7 @@ export function TemplatePicker() {
         <DialogHeader className="border-b border-border px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <div>
-              <DialogTitle className="flex items-center gap-2 font-serif text-xl font-normal">
+              <DialogTitle className="flex items-center gap-2 font-display text-xl font-semibold">
                 <Layers className="size-4 text-[var(--editorial-accent)]" />
                 Brainstorming Templates
               </DialogTitle>

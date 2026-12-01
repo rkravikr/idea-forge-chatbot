@@ -30,26 +30,26 @@ function applyThemeToDocument(next: ThemeMode) {
 }
 
 function getThemeSnapshot(): ThemeMode {
-  if (typeof document !== "undefined" && document.documentElement.classList.contains("dark")) {
-    return "dark";
+  if (typeof document !== "undefined") {
+    return document.documentElement.classList.contains("dark") ? "dark" : "light";
   }
   if (typeof window !== "undefined") {
     try {
       const saved =
         window.localStorage.getItem(THEME_STORAGE_KEY) ||
         window.localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
-      if (saved === "dark" || saved === "light") {
+      if (saved === "light" || saved === "dark") {
         return saved;
       }
     } catch {
       // Ignore storage restrictions
     }
   }
-  return "light";
+  return "dark";
 }
 
 function getServerThemeSnapshot(): ThemeMode {
-  return "light";
+  return "dark";
 }
 
 function subscribeTheme(onStoreChange: () => void): () => void {
@@ -58,8 +58,11 @@ function subscribeTheme(onStoreChange: () => void): () => void {
   }
 
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === THEME_STORAGE_KEY) {
-      const next: ThemeMode = event.newValue === "dark" ? "dark" : "light";
+    if (
+      event.key === THEME_STORAGE_KEY ||
+      event.key === LEGACY_THEME_STORAGE_KEY
+    ) {
+      const next: ThemeMode = event.newValue === "light" ? "light" : "dark";
       applyThemeToDocument(next);
       onStoreChange();
     }

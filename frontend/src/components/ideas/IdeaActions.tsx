@@ -160,7 +160,7 @@ export function RefineIdeaDialog({
     >
       <DialogContent className="rounded-2xl border-border bg-card text-foreground sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-serif text-xl font-normal">
+          <DialogTitle className="flex items-center gap-2 font-display text-xl font-semibold">
             <span
               className={cn(
                 "flex size-7 items-center justify-center rounded-lg border",

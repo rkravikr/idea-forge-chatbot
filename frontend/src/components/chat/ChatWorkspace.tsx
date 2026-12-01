@@ -3,21 +3,18 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Flame, Sparkles } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { ChatArea } from "@/components/chat/ChatArea";
 import { ChatInput } from "@/components/chat/ChatInput";
-import { FrameworkSelector } from "@/components/frameworks/FrameworkSelector";
 import { ScamperGuide } from "@/components/frameworks/ScamperGuide";
 import { SixHatsGuide } from "@/components/frameworks/SixHatsGuide";
 import { SessionWorkspaceBar } from "@/components/layout/SessionWorkspaceBar";
 import { TemplateStepsGuide } from "@/components/templates/TemplateStepsGuide";
-import { Badge } from "@/components/ui/badge";
 import { useChat } from "@/hooks/useChat";
 import { useModels } from "@/hooks/useModels";
 import { useSession } from "@/hooks/useSession";
 import { useTemplates } from "@/hooks/useTemplates";
 import { extractSessionIdeas } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import type { BrainstormMode } from "@/types";
 
 interface ChatWorkspaceProps {
@@ -32,10 +29,9 @@ export function ChatWorkspace({
   initialMode = null,
 }: ChatWorkspaceProps) {
   const router = useRouter();
-  const { selectedModel } = useModels();
+  const { selectedModel, autoExtract } = useModels();
   const { refreshSessions, updateSessionFramework } = useSession();
   const { setPickerOpen } = useTemplates();
-  const [autoExtract, setAutoExtract] = useState(true);
   const [extractingMessageId, setExtractingMessageId] = useState<string | null>(
     null
   );
@@ -171,31 +167,8 @@ export function ChatWorkspace({
           <SessionWorkspaceBar
             sessionId={activeSessionId}
             title={sessionTitle ?? "Brainstorming Session"}
-            frameworkLabel={frameworkLabel}
-            frameworkControl={
-              <FrameworkSelector
-                value={currentModeValue}
-                disabled={isStreaming}
-                onChange={(mode) => void handleModeChange(mode)}
-              />
-            }
-            extraActions={
-              <button
-                type="button"
-                onClick={() => setAutoExtract((prev) => !prev)}
-                title="Automatically extract discrete ideas after each AI response"
-                className={cn(
-                  "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] transition-colors",
-                  autoExtract
-                    ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] text-[var(--editorial-accent)]"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <Sparkles className="size-3" />
-                <span className="hidden sm:inline">
-                  Auto-extract: {autoExtract ? "On" : "Off"}
-                </span>
-              </button>
+            frameworkLabel={
+              framework === "template" ? frameworkLabel : "Freeform"
             }
           />
         </div>
@@ -233,26 +206,6 @@ export function ChatWorkspace({
         </div>
       )}
 
-      {framework === "freeform" && activeMode === "shower" && (
-        <div className="shrink-0 border-b border-border bg-card/85 px-4 py-2 sm:px-6">
-          <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 text-foreground">
-              <Flame className="size-3.5 text-amber-500" />
-              <span className="font-medium">Idea Shower Mode</span>
-              <span className="hidden text-muted-foreground sm:inline">
-                — Rapid, unfiltered burst ideation
-              </span>
-            </div>
-            <Badge
-              variant="outline"
-              className="h-4 rounded-full border-amber-500/40 bg-amber-500/10 px-2 font-mono text-[10px] text-amber-700 dark:text-amber-300"
-            >
-              Temp 1.0
-            </Badge>
-          </div>
-        </div>
-      )}
-
       {framework === "template" &&
         templateName &&
         templateSteps &&
@@ -284,6 +237,7 @@ export function ChatWorkspace({
           error={error}
           activeMode={currentModeValue}
           templateName={templateName}
+          showTopEdge={!activeSessionId}
           canExtract={Boolean(activeSessionId)}
           extractingMessageId={extractingMessageId}
           extractedMessageStatus={extractedMessageStatus}
@@ -306,8 +260,8 @@ export function ChatWorkspace({
       </div>
 
       {(messages.length > 0 || isLoadingHistory) && (
-        <div className="shrink-0 border-t border-border bg-background/85 px-4 py-3 backdrop-blur-xl sm:px-6">
-          <div className="mx-auto w-full max-w-3xl space-y-2.5">
+        <div className="shrink-0 bg-gradient-to-t from-background via-background/95 to-transparent px-4 pt-2 pb-5 sm:px-8">
+          <div className="mx-auto w-full max-w-5xl space-y-2.5">
             {error && (
               <div
                 role="alert"
@@ -334,6 +288,8 @@ export function ChatWorkspace({
               onStop={stopStreaming}
               isStreaming={isStreaming}
               selectedModel={selectedModel}
+              activeMode={currentModeValue}
+              onSelectMode={(mode) => void handleModeChange(mode)}
             />
           </div>
         </div>

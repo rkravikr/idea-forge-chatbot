@@ -18,12 +18,12 @@ export function AppearanceCard() {
     <Card className="rounded-2xl border-border studio-surface">
       <CardHeader className="p-4 pb-2">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
-          <Palette className="size-3.5 text-[var(--editorial-accent)]" />
+          <Palette className="size-3.5 text-foreground" />
           Appearance & Theme
         </CardTitle>
         <CardDescription className="text-xs">
-          Switch cleanly between Warm Alabaster Paper (Light) and Calm Charcoal
-          Obsidian (Dark).
+          Switch cleanly between Daylight Minimal (Light) and Matte Obsidian
+          (Dark).
         </CardDescription>
       </CardHeader>
 
@@ -34,20 +34,20 @@ export function AppearanceCard() {
           className={cn(
             "flex items-center justify-between rounded-xl border p-3.5 text-left transition-all",
             theme === "light"
-              ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] shadow-2xs"
-              : "border-border bg-secondary/45 hover:border-[var(--editorial-accent-border)]"
+              ? "border-foreground/30 bg-secondary shadow-2xs"
+              : "border-border bg-secondary/45 hover:border-foreground/20"
           )}
         >
           <div className="flex items-center gap-3">
-            <span className="flex size-8 items-center justify-center rounded-lg border border-[#e5dfd5] bg-[#f8f6f2] text-[#171615]">
-              <Sun className="size-4 text-[#b86843]" />
+            <span className="flex size-8 items-center justify-center rounded-lg border border-[#e5e5ea] bg-[#ffffff] text-[#0d0d12]">
+              <Sun className="size-4 text-[#0d0d12]" />
             </span>
             <div>
-              <div className="text-xs font-medium text-foreground">
-                Warm Paper (Light)
+              <div className="text-xs font-semibold text-foreground">
+                Daylight Minimal (Light)
               </div>
               <div className="font-mono text-[10px] text-muted-foreground">
-                #f8f6f2 · Terracotta ink
+                #ffffff · Monochrome Ink
               </div>
             </div>
           </div>
@@ -64,20 +64,20 @@ export function AppearanceCard() {
           className={cn(
             "flex items-center justify-between rounded-xl border p-3.5 text-left transition-all",
             theme === "dark"
-              ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] shadow-2xs"
-              : "border-border bg-secondary/45 hover:border-[var(--editorial-accent-border)]"
+              ? "border-foreground/30 bg-secondary shadow-2xs"
+              : "border-border bg-secondary/45 hover:border-foreground/20"
           )}
         >
           <div className="flex items-center gap-3">
-            <span className="flex size-8 items-center justify-center rounded-lg border border-white/10 bg-[#0c0c0b] text-[#f4f1ea]">
-              <Moon className="size-4 text-[#d98a63]" />
+            <span className="flex size-8 items-center justify-center rounded-lg border border-white/15 bg-[#0f0f12] text-[#f4f4f6]">
+              <Moon className="size-4 text-[#f4f4f6]" />
             </span>
             <div>
-              <div className="text-xs font-medium text-foreground">
-                Warm Obsidian (Dark)
+              <div className="text-xs font-semibold text-foreground">
+                Matte Obsidian (Dark)
               </div>
               <div className="font-mono text-[10px] text-muted-foreground">
-                #0c0c0b · Copper ink
+                #0f0f12 · Matte Obsidian
               </div>
             </div>
           </div>

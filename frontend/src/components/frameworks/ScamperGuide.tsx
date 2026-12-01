@@ -24,15 +24,15 @@ export function ScamperGuide({
     SCAMPER_STEPS[0];
 
   return (
-    <div className="border-b border-border bg-card/90 px-4 py-2.5 backdrop-blur-md sm:px-6">
-      <div className="mx-auto flex max-w-3xl flex-col gap-2">
+    <div className="border-b border-border/75 bg-background/95 px-4 py-2 backdrop-blur-md sm:px-8">
+      <div className="mx-auto flex max-w-5xl flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs">
-            <Compass className="size-3.5 text-[var(--editorial-accent)]" />
+            <Compass className="size-3.5 text-muted-foreground" />
             <span className="font-medium text-foreground">SCAMPER Lens</span>
             <Badge
               variant="outline"
-              className="h-4 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-2 text-[10px] text-[var(--editorial-accent)]"
+              className="h-4 rounded-full border-border bg-secondary/75 px-2 text-[10px] text-muted-foreground"
             >
               Step {current.step}/7 · {current.title}
             </Badge>
@@ -50,13 +50,11 @@ export function ScamperGuide({
                   className={cn(
                     "flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors",
                     selected
-                      ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] font-medium text-foreground"
-                      : "border-border bg-secondary/50 text-muted-foreground hover:text-foreground"
+                      ? "border-foreground/25 bg-foreground font-medium text-background"
+                      : "border-border/80 bg-secondary/45 text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  <span className="font-mono text-[var(--editorial-accent)]">
-                    {item.key}
-                  </span>
+                  <span className="font-mono opacity-80">{item.key}</span>
                   <span className="hidden sm:inline">{item.title}</span>
                 </button>
               );
@@ -64,7 +62,7 @@ export function ScamperGuide({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-secondary/45 px-3 py-1.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/75 bg-secondary/35 px-3 py-1.5 text-xs">
           <span className="text-muted-foreground">{current.question}</span>
           <Button
             type="button"

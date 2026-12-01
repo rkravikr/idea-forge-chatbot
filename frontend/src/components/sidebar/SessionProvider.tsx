@@ -16,6 +16,7 @@ import {
   listSessions as apiListSessions,
   updateSession as apiUpdateSession,
 } from "@/lib/api";
+import { sortSessionsWithPinned } from "@/lib/sessions";
 import type {
   BrainstormSession,
   FrameworkType,
@@ -40,6 +41,10 @@ export interface SessionContextValue {
     framework: FrameworkType,
     settingsPatch?: Record<string, unknown>
   ) => Promise<BrainstormSession>;
+  togglePinSession: (
+    sessionId: string,
+    pinned: boolean
+  ) => Promise<BrainstormSession>;
   toggleArchiveSession: (
     sessionId: string,
     nextStatus: SessionStatus
@@ -61,7 +66,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     try {
       const res = await apiListSessions();
-      setSessions(res.sessions);
+      setSessions(sortSessionsWithPinned(res.sessions));
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Failed to load sessions."
@@ -78,7 +83,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     apiListSessions()
       .then((res) => {
         if (!active) return;
-        setSessions(res.sessions);
+        setSessions(sortSessionsWithPinned(res.sessions));
         setError(null);
       })
       .catch((err) => {
@@ -99,7 +104,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const createSession = useCallback(
     async (payload: SessionCreatePayload = {}): Promise<BrainstormSession> => {
       const created = await apiCreateSession(payload);
-      setSessions((prev) => [created, ...prev]);
+      setSessions((prev) => sortSessionsWithPinned([created, ...prev]));
       return created;
     },
     []
@@ -109,7 +114,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     async (sessionId: string, title: string): Promise<BrainstormSession> => {
       const updated = await apiUpdateSession(sessionId, { title });
       setSessions((prev) =>
-        prev.map((item) => (item.id === sessionId ? updated : item))
+        sortSessionsWithPinned(
+          prev.map((item) => (item.id === sessionId ? updated : item))
+        )
       );
       return updated;
     },
@@ -128,7 +135,27 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       }
       const updated = await apiUpdateSession(sessionId, payload);
       setSessions((prev) =>
-        prev.map((item) => (item.id === sessionId ? updated : item))
+        sortSessionsWithPinned(
+          prev.map((item) => (item.id === sessionId ? updated : item))
+        )
+      );
+      return updated;
+    },
+    []
+  );
+
+  const togglePinSession = useCallback(
+    async (
+      sessionId: string,
+      pinned: boolean
+    ): Promise<BrainstormSession> => {
+      const updated = await apiUpdateSession(sessionId, {
+        settings: { pinned },
+      });
+      setSessions((prev) =>
+        sortSessionsWithPinned(
+          prev.map((item) => (item.id === sessionId ? updated : item))
+        )
       );
       return updated;
     },
@@ -142,7 +169,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     ): Promise<BrainstormSession> => {
       const updated = await apiUpdateSession(sessionId, { status: nextStatus });
       setSessions((prev) =>
-        prev.map((item) => (item.id === sessionId ? updated : item))
+        sortSessionsWithPinned(
+          prev.map((item) => (item.id === sessionId ? updated : item))
+        )
       );
       return updated;
     },
@@ -167,6 +196,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       createSession,
       renameSession,
       updateSessionFramework,
+      togglePinSession,
       toggleArchiveSession,
       deleteSession,
     }),
@@ -180,6 +210,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       createSession,
       renameSession,
       updateSessionFramework,
+      togglePinSession,
       toggleArchiveSession,
       deleteSession,
     ]

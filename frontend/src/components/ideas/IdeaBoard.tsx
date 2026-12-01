@@ -226,7 +226,7 @@ export function IdeaBoard({ sessionId }: IdeaBoardProps) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5">
               <div className="flex items-center gap-2">
-                <h2 className="font-serif text-xl tracking-tight text-foreground">
+                <h2 className="font-display text-xl font-bold tracking-tight text-foreground">
                   Extracted Idea Board
                 </h2>
                 <Badge

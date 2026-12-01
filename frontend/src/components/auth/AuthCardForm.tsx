@@ -144,16 +144,16 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
 
   return (
     <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--composer-shadow)] lg:grid-cols-12">
-      {/* Left Visual Showcase Panel (Spur Atmospheric Sculptural Canvas) */}
+      {/* Left Visual Showcase Panel (Spur Midnight Aurora Constellation) */}
       <div className="p-3 lg:col-span-5">
-        <div className="relative flex min-h-[260px] h-full flex-col justify-between overflow-hidden rounded-2xl border border-black/10 bg-[#171513] p-6 text-[#f4f1ea] dark:border-white/[0.08] dark:bg-[#100f0e] sm:p-7 lg:min-h-[560px]">
-          {/* Sculptural Layered Horizon & Warm Copper-Amber Atmosphere */}
+        <div className="relative flex min-h-[260px] h-full flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#090912] p-6 text-[#f4f5fa] sm:p-7 lg:min-h-[560px]">
+          {/* Midnight Violet & Cyan Aurora Glow */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(95% 70% at 25% 15%, rgba(217, 138, 99, 0.28) 0%, rgba(140, 74, 43, 0.14) 42%, transparent 74%), radial-gradient(80% 60% at 80% 90%, rgba(217, 138, 99, 0.16) 0%, transparent 65%)",
+                "radial-gradient(95% 70% at 25% 15%, rgba(255, 255, 255, 0.06) 0%, rgba(165, 180, 252, 0.05) 45%, transparent 75%)",
             }}
           />
           <svg
@@ -163,33 +163,33 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
             className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
           >
             <defs>
-              <linearGradient id="dune-a" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#d98a63" stopOpacity="0.24" />
-                <stop offset="100%" stopColor="#171513" stopOpacity="0.05" />
+              <linearGradient id="aurora-wave-a" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.08" />
+                <stop offset="100%" stopColor="#09090b" stopOpacity="0.02" />
               </linearGradient>
-              <linearGradient id="dune-b" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#f4f1ea" stopOpacity="0.1" />
-                <stop offset="100%" stopColor="#171513" stopOpacity="0.4" />
+              <linearGradient id="aurora-wave-b" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#a5b4fc" stopOpacity="0.08" />
+                <stop offset="100%" stopColor="#09090b" stopOpacity="0.35" />
               </linearGradient>
             </defs>
             <path
               d="M-20 315 C 95 235, 195 340, 315 265 C 365 234, 405 250, 450 285 L 450 540 L -20 540 Z"
-              fill="url(#dune-a)"
+              fill="url(#aurora-wave-a)"
             />
             <path
               d="M-20 385 C 110 330, 220 425, 345 350 C 390 322, 420 340, 450 362 L 450 540 L -20 540 Z"
-              fill="url(#dune-b)"
+              fill="url(#aurora-wave-b)"
             />
             {/* Minimal Knowledge Constellation Nodes */}
-            <g stroke="#d98a63" strokeOpacity="0.35" strokeWidth="1">
+            <g stroke="#a1a1aa" strokeOpacity="0.28" strokeWidth="1">
               <line x1="92" y1="168" x2="210" y2="128" />
               <line x1="210" y1="128" x2="314" y2="188" />
               <line x1="210" y1="128" x2="184" y2="232" />
             </g>
-            <circle cx="92" cy="168" r="3" fill="#f4f1ea" fillOpacity="0.55" />
-            <circle cx="210" cy="128" r="4.5" fill="#d98a63" fillOpacity="0.85" />
-            <circle cx="314" cy="188" r="3" fill="#f4f1ea" fillOpacity="0.45" />
-            <circle cx="184" cy="232" r="2.5" fill="#d98a63" fillOpacity="0.55" />
+            <circle cx="92" cy="168" r="3" fill="#f4f4f6" fillOpacity="0.55" />
+            <circle cx="210" cy="128" r="4.5" fill="#f4f4f6" fillOpacity="0.9" />
+            <circle cx="314" cy="188" r="3" fill="#a5b4fc" fillOpacity="0.65" />
+            <circle cx="184" cy="232" r="2.5" fill="#a1a1aa" fillOpacity="0.6" />
           </svg>
 
           {/* Top Bar inside Showcase */}
@@ -200,34 +200,34 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
                 size="sm"
                 className="transition-transform duration-200 group-hover:scale-105"
               />
-              <span className="font-serif text-lg font-medium tracking-tight text-[#f4f1ea]">
+              <span className="font-display text-lg font-bold tracking-tight text-[#f4f5fa]">
                 {APP_NAME}
               </span>
             </Link>
 
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-[#f4f1ea]/90 backdrop-blur-md transition-colors hover:bg-white/18"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-[#f4f5fa]/90 backdrop-blur-md transition-colors hover:bg-white/18"
             >
               <ArrowLeft className="size-3" />
               <span>Back to website</span>
             </Link>
           </div>
 
-          {/* Bottom Editorial Statement + Interactive Slide Indicators */}
+          {/* Bottom Statement + Interactive Slide Indicators */}
           <div className="relative z-10 mt-10 space-y-5">
             <div className="space-y-2.5">
-              <span className="inline-block font-mono text-[10px] uppercase tracking-[0.16em] text-[#d98a63]">
+              <span className="inline-block font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#a1a1aa]">
                 {slide.eyebrow}
               </span>
-              <h2 className="font-serif text-3xl font-medium leading-[1.1] tracking-tight text-[#f4f1ea] sm:text-[2.1rem]">
+              <h2 className="font-display text-3xl font-bold leading-[1.08] tracking-tight text-[#f4f4f6] sm:text-[2.1rem]">
                 {slide.headline}
                 <br />
-                <span className="italic font-normal text-[#e5a583]">
+                <span className="bg-gradient-to-r from-[#f4f4f6] to-[#a1a1aa] bg-clip-text text-transparent">
                   {slide.accent}
                 </span>
               </h2>
-              <p className="max-w-xs text-xs leading-relaxed text-[#f4f1ea]/70 sm:text-[13px]">
+              <p className="max-w-xs text-xs leading-relaxed text-[#f4f4f6]/70 sm:text-[13px]">
                 {slide.caption}
               </p>
             </div>
@@ -250,7 +250,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
                     className={cn(
                       "h-1.5 rounded-full transition-all duration-300",
                       selected
-                        ? "w-8 bg-[#f4f1ea]"
+                        ? "w-8 bg-[#f4f4f6]"
                         : "w-3.5 bg-white/25 hover:bg-white/45"
                     )}
                   />
@@ -294,22 +294,8 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
 
         <div className="my-auto py-7">
           <div className="space-y-2">
-            <h1 className="font-serif text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
-              {isRegister ? (
-                <>
-                  Create your{" "}
-                  <span className="italic font-normal text-[var(--editorial-accent)]">
-                    canvas
-                  </span>
-                </>
-              ) : (
-                <>
-                  Welcome back to{" "}
-                  <span className="italic font-normal text-[var(--editorial-accent)]">
-                    {APP_NAME}
-                  </span>
-                </>
-              )}
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              {isRegister ? "Create your workspace" : `Welcome back to ${APP_NAME}`}
             </h1>
 
             <p className="text-sm text-muted-foreground">
@@ -318,7 +304,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
                   Already have an account?{" "}
                   <Link
                     href={`/login${switchSuffix}`}
-                    className="font-medium text-[var(--editorial-accent)] underline-offset-4 hover:underline"
+                    className="font-medium text-foreground underline underline-offset-4 hover:opacity-80"
                   >
                     Sign in
                   </Link>
@@ -328,7 +314,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
                   New to {APP_NAME}?{" "}
                   <Link
                     href={`/register${switchSuffix}`}
-                    className="font-medium text-[var(--editorial-accent)] underline-offset-4 hover:underline"
+                    className="font-medium text-foreground underline underline-offset-4 hover:opacity-80"
                   >
                     Create an account
                   </Link>
@@ -375,7 +361,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Ada Lovelace"
                   disabled={isSubmitting}
-                  className="h-11 rounded-xl border-border bg-secondary/45 px-3.5 text-sm glow-violet focus-visible:bg-background"
+                  className="h-11 rounded-xl border-border bg-secondary/45 px-3.5 text-sm focus-visible:border-foreground/30 focus-visible:bg-background"
                 />
               </div>
             )}
@@ -397,7 +383,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
                 disabled={isSubmitting}
-                className="h-11 rounded-xl border-border bg-secondary/45 px-3.5 text-sm glow-violet focus-visible:bg-background"
+                className="h-11 rounded-xl border-border bg-secondary/45 px-3.5 text-sm focus-visible:border-foreground/30 focus-visible:bg-background"
               />
             </div>
 
@@ -419,7 +405,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={isRegister ? "At least 8 characters" : "Enter your password"}
                   disabled={isSubmitting}
-                  className="h-11 rounded-xl border-border bg-secondary/45 pr-10 pl-3.5 text-sm glow-violet focus-visible:bg-background"
+                  className="h-11 rounded-xl border-border bg-secondary/45 pr-10 pl-3.5 text-sm focus-visible:border-foreground/30 focus-visible:bg-background"
                 />
                 <button
                   type="button"

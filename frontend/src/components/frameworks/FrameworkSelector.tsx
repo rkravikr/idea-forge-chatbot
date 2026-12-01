@@ -22,6 +22,11 @@ export function FrameworkSelector({
   disabled = false,
   onChange,
 }: FrameworkSelectorProps) {
+  const activeLabel =
+    value === "template"
+      ? "Template"
+      : FRAMEWORK_ITEMS.find((item) => item.id === value)?.label ?? "Freeform";
+
   return (
     <Select
       value={value}
@@ -30,11 +35,11 @@ export function FrameworkSelector({
     >
       <SelectTrigger
         aria-label="Select brainstorming framework"
-        className="h-7 w-[170px] rounded-full border-border bg-card text-xs glow-violet"
+        className="h-8 w-auto min-w-[120px] rounded-full border-border/80 bg-secondary/65 px-3 text-xs font-medium text-foreground shadow-none transition-colors hover:border-foreground/20 hover:bg-secondary dark:bg-secondary/65 dark:hover:bg-secondary"
       >
-        <div className="flex items-center gap-1.5 truncate">
-          <Compass className="size-3.5 shrink-0 text-[var(--editorial-accent)]" />
-          <SelectValue placeholder="Mode" />
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
+          <Compass className="size-3.5 shrink-0 text-muted-foreground" />
+          <SelectValue placeholder="Mode">{activeLabel}</SelectValue>
         </div>
       </SelectTrigger>
       <SelectContent className="rounded-xl border-border bg-popover text-popover-foreground">

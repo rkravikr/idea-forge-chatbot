@@ -981,3 +981,98 @@ Authored a visual, interactive showcase [README.md](README.md) tailored for **Sp
   - Side-by-side **Warm Alabaster Paper (Light)** vs **Warm Charcoal Obsidian (Dark)** palette gallery.
   - Collapsible `<details>` deep-dive panels for Chat Studio, Idea Board, Spatial Mind Map, Auth Showcase, `.env` template, and REST API routes.
   - Corrected backend template seed command to `python seed.py`, aligned template list with `backend/seed.py`, and added a Mermaid system architecture flowchart.
+
+---
+
+## Post-Phase 12 Sidebar & Chat Management Overhaul — Pin/Rename/Archive/Delete + Bottom Profile & Settings Dock (2026-12-01)
+
+### Summary
+Upgraded chat lifecycle management and the workspace sidebar layout based on user feedback:
+- **Full Chat Lifecycle Actions (`SessionItem.tsx`, `SessionList.tsx`, `SessionProvider.tsx`, `lib/sessions.ts`, `backend/app/services/session_service.py`):**
+  - Added **Pin / Unpin** support (`settings: { pinned: boolean }`) merged non-destructively on `PATCH /api/sessions/{id}`, with stable pinned-first sorting across both backend `list_user_sessions` and frontend `sortSessionsWithPinned`.
+  - Grouped pinned chats under a dedicated **Pinned** section above **Recent** chats and made the row management menu (`···`) subtly visible at all times (`opacity-65` -> `100` on hover/open) with larger touch targets (`h-7 w-7`), clearer `text-sm` titles, and comfortable dropdown items for **Pin/Unpin**, **Rename**, **Archive/Unarchive**, and **Delete**.
+- **Sidebar Layout & Scale Upgrade (`Sidebar.tsx`, `UserMenu.tsx`, `Header.tsx`, `DashboardShell.tsx`):**
+  - Widened the desktop rail (`280px`) and mobile drawer (`288px`), bumped button/input/text sizing (`h-11` primary CTA, `h-9` search box, `py-2.5` 3-tile Studio dock for `Templates` / `Ideas` / `Mind Map`), and replaced Radix `ScrollArea` inside `Sidebar` with native `overflow-y-auto` to eliminate horizontal table-wrapper clipping.
+  - Consolidated **Settings** to a single `48×48px` (`h-12 w-12`) button at the very bottom of the sidebar beside the enlarged (`h-12`, `size-9` avatar) `UserMenu` profile trigger, removing the duplicate Settings button and Profile menu from `Header.tsx` and the duplicate Settings link inside `UserMenu`'s popover.
+
+### Verification Evidence (After Final Edit)
+- **Backend (`ruff` + `alembic check` + `pytest`):**
+  - `ruff check .` -> `All checks passed!`
+  - `alembic check` -> `No new upgrade operations detected.`
+  - `pytest -v` -> `83 passed, 2 warnings in 11.47s` (includes new `test_session_pinning_orders_pinned_first_and_preserves_settings`)
+- **Frontend (`typecheck` + `lint` + `vitest` + `next build`):**
+  - `npm.cmd run typecheck` -> exit code `0`
+  - `npm.cmd run lint` -> exit code `0`
+  - `npm.cmd test` -> `11` test files, `37 passed (37)` tests (includes `isSessionPinned` & `sortSessionsWithPinned` tests)
+- **Live Playwright E2E Sidebar Verification (`localhost:3000`):**
+  - Verified `totalVisibleSettingsLinks: 1`, `headerSettings: 0`, `headerProfile: 0`, `sidebarWidth: 280`, bottom `settingsHeight: 48`, `profileHeight: 48`
+  - Executed live Pin (`PINNED_SECTION_VISIBLE: true`), Rename (`RENAMED_VISIBLE: true`), Archive (`ARCHIVED_VISIBLE: true`), and Delete (`DELETED_GONE: true`), visually confirmed balanced Light/Dark sidebar alignment with zero clipping, and verified `CLEANUP_OK=deleted_showcase_user`.
+
+---
+
+## Post-Phase 12 Complete Visual & Typographic Redesign — Midnight Violet & Daylight Ice UI (2026-12-01)
+
+### Summary
+Replaced the warm beige/terracotta editorial styling across the entire Spur platform with a futuristic, geometric **Midnight Obsidian + Kinetic Electric Violet** (dark) and **Daylight Ice + Indigo Violet** (light) design system inspired by the user's Stitch reference while built specifically around Spur's multi-lens workflow:
+- **Typography & Global Design Tokens (`layout.tsx`, `globals.css`, `ThemeProvider.tsx`, `AppearanceCard.tsx`):**
+  - Replaced `Newsreader` serif with bold geometric **`Space Grotesk`** display typography (`--font-display`) paired with `Plus Jakarta Sans` UI prose and `Geist Mono` telemetry chips, dropping serif/italic headings across every page, card, modal, and error view.
+  - Updated Light (`#f7f8fc` porcelain, `#6d28d9` violet primary) and Dark (`#07070c` obsidian, `#7c3aed` electric violet primary, `.spur-gradient-text`, radial violet-cyan aurora washes) CSS tokens and set Dark Obsidian as the default initial theme while retaining full `Light | Dark` switching.
+- **Re-Tinted Brand Emblem & Favicons (`SpurMark.tsx`, `icon.svg`, `favicon.ico`, `apple-icon.png`, `public/spur-logo.svg`):**
+  - Updated the bespoke orbital-spark emblem to Midnight Obsidian (`#0c0c14`), Crisp Snow (`#f4f5fa`), and Luminous Violet (`#a78bfa`) with radial violet glow.
+- **Flagship Landing Page & Embedded Interactive Preview (`LandingPage.tsx`, `WorkspacePreviewWindow.tsx`):**
+  - Built an interactive macOS-framed **Product Wedge Studio** preview window directly below the Hero CTAs (`Think in Parallel. Spark in Seconds.`), allowing visitors to switch cognitive lenses (`SCAMPER`, `Six Hats`, `Freeform`, `Idea Shower`), toggle live surfaces (`Chat Studio`, `Idea Board`, `Mind Map`), and launch prompts directly into `/register` or `/chat`.
+  - Added a verified 4-column specs strip (`$0 / $0`, `4 Lenses`, `7 Presets`, `3 Exports`), a 3-card interactive Bento Cognitive Architecture section (`Frameworks`, `Multi-Surface Output`, `Real-Time Extraction & Refinement Lineage`), and a glowing CTA banner.
+- **Auth Showcase & Full Workspace Alignment (`AuthCardForm.tsx`, `ChatArea.tsx`, `Header.tsx`, `IdeaBoard.tsx`, `IdeaCard.tsx`, `MindMapView.tsx`, `MindMapNodes.tsx`, `TemplateCard.tsx`, `TemplatePicker.tsx`, `ExportDialog.tsx`):**
+  - Redesigned the split auth showcase panel to a deep violet-cyan aurora constellation canvas and unified typography, colors, MiniMap nodes, and studio headers across every workspace view.
+
+### Verification Evidence (After Final Edit)
+- **Frontend Checks (`npm.cmd run typecheck`, `lint`, `test`, `build`):**
+  - `tsc --noEmit` -> exit `0`; `eslint` -> exit `0`
+  - `vitest run` -> `11` files, `37 passed (37)`
+  - `next build` (after purging `.next`) -> compiled cleanly in `7.9s`, TypeScript in `6.9s`, `10/10` static/dynamic routes generated (`exit code 0`).
+- **Live Playwright Visual Verification (`1440×880` Chromium across Light & Dark):**
+  - Inspected `Landing` (Dark full-page + hero, Light hero), `Register` split showcase (Dark), `Chat Home` (Dark), `Chat Studio` (Dark & Light), `Idea Board` (Dark), and `Mind Map` (Dark) with zero legacy serif/terracotta leftovers and clean alignment across all views (`CLEANUP_OK=deleted_showcase_user`).
+
+---
+
+## Post-Phase 12 Workspace Expansion & Chrome Decluttering — Focus Chat Mode + Consolidated Settings (2026-12-01)
+
+### Summary
+Expanded the main chat canvas to utilize horizontal viewport space cleanly and relocated infrequent controls and telemetry badges from active chat views into **Settings**:
+- **Wider Chat Workspace (`ChatArea.tsx`, `ChatWorkspace.tsx`, `ScamperGuide.tsx`, `SixHatsGuide.tsx`, `TemplateStepsGuide.tsx`):**
+  - Expanded active message stream, docked composer, and framework/template guide bars from `max-w-3xl` to **`max-w-5xl`** (`px-4 sm:px-8`), and widened the empty hero state from `max-w-2xl` to **`max-w-4xl`**.
+- **Decluttered Header, Composer, Workspace Bar & Message Cards (`Header.tsx`, `FrameworkSelector.tsx`, `ChatInput.tsx`, `MessageBubble.tsx`, `StreamingIndicator.tsx`):**
+  - Removed `ModelSelector` and `ThemeToggle` from `Header.tsx`, leaving only brand navigation and `Quick Jump Ctrl+K`.
+  - Removed the `Auto-extract: On/Off` pill from `SessionWorkspaceBar` and streamlined `FrameworkSelector` to a compact single-line label button.
+  - Removed the redundant hero eyebrow status badge in `ChatArea`, removed `● auto` / `● Free: auto` readouts from `ChatInput`, and hid raw OpenRouter vendor model IDs on `MessageBubble` / `StreamingIndicator` by default.
+- **Consolidated Workspace Settings (`ModelProvider.tsx`, `ChatPreferencesCard.tsx`, `OpenRouterModelsCard.tsx`, `ModelSelector.tsx`, `settings/page.tsx`):**
+  - Persisted `selectedModel` (`spur_selected_model`), `autoExtract` (`spur_auto_extract`), and `showModelDetails` (`spur_show_model_details`) inside `ModelProvider` and surfaced them in a dedicated `ChatPreferencesCard` alongside click-to-select model cards inside `OpenRouterModelsCard`.
+
+### Verification Evidence (After Final Edit)
+- **Frontend Checks:** `npm.cmd run typecheck` (exit `0`), `npm.cmd run lint` (exit `0`), `npm.cmd test` (`11` files, `37 passed`), and clean `npm.cmd run build` (`10/10` routes).
+- **Visual Playwright Verification (`1440×880`):** Inspected expanded Chat Home, active SCAMPER Chat Studio (`max-w-5xl`), and consolidated `/settings` page with zero console errors and clean temporary showcase user cleanup (`CLEANUP_OK=deleted_showcase_user`).
+
+
+---
+
+## Post-Phase 12 Flagship Obsidian Monochrome Redesign — Minimal Chrome & Quiet Presence (2026-12-01)
+
+### Summary
+Refined the entire Spur experience into a quiet, commanding **Matte Obsidian Monochrome** interface (with crisp **Daylight Minimal** light mode parity) modeled after flagship ChatGPT / Claude workspaces without neon violet noise, boxy AI cards, or stacked headers:
+- **Matte Obsidian Tokens & Re-Tinted Marks (`globals.css`, `SpurMark.tsx`, `icon.svg`, `favicon.ico`, `apple-icon.png`, `public/spur-logo.svg`):**
+  - Replaced violet-tinted surfaces and `#7c3aed` purple buttons with neutral charcoal-obsidian (`#0f0f12` canvas, `#09090b` full-height sidebar rail, `#17171c` sculpted composer) paired with crisp monochrome primary CTAs (`#f4f4f6` snow white in dark mode; `#0d0d12` ink in light mode) and muted periwinkle accent (`#a5b4fc`) reserved strictly for subtle pin/focus cues.
+- **Full-Height Rail & Single Workspace Bar (`DashboardShell.tsx`, `Sidebar.tsx`, `SessionWorkspaceBar.tsx`, `WorkspaceTopEdge.tsx`; removed `Header.tsx`):**
+  - Moved `<SpurMark />` + `Spur` branding into the top of the `276px` full-height sidebar above `+ New Brainstorm` and deleted the legacy stacked `Header.tsx` bar above active sessions.
+  - Integrated mobile sidebar sheet trigger and `Quick Jump Ctrl+K` directly into `SessionWorkspaceBar` on active sessions and created `WorkspaceTopEdge` for `/chat` and `/settings`, while keeping the single `48×48px` Settings button docked exclusively alongside the `h-12` user profile menu at the bottom of the sidebar.
+- **Unboxed Prose, Quiet Composer & Clean Surfaces (`MessageBubble.tsx`, `ChatArea.tsx`, `ChatInput.tsx`, `ScamperGuide.tsx`, `SixHatsGuide.tsx`, `TemplateStepsGuide.tsx`, `FrameworkSelector.tsx`, `CommandPalette.tsx`, `LandingPage.tsx`, `AuthCardForm.tsx`, `AppearanceCard.tsx`):**
+  - Removed the bordered card box around assistant responses so AI replies stream directly onto the canvas (`text-[15.5px] leading-[1.72]`), paired with matte rounded-3xl user prompt capsules.
+  - Replaced `.futuristic-grid` wallpapers, purple glow shadows (`rgba(124,58,237,...)`), and purple gradients across hero/auth views with quiet monochrome surfaces, `dark:bg-transparent` flush inputs inside `ChatInput` / `CommandPalette`, and non-overlapping `ESC` / close button spacing.
+
+### Verification Evidence (After Final Code Edit)
+- **Backend (`pytest`):** `.venv\Scripts\pytest.exe -q` -> `83 passed, 2 warnings in 58.95s`
+- **Frontend (`typecheck`, `lint`, `vitest`, `next build`):**
+  - `npm.cmd run typecheck` -> exit `0`; `npm.cmd run lint` -> exit `0`
+  - `npm.cmd test` -> `11` test files, `37 passed (37)`
+  - `npm.cmd run build` (after purging `.next`) -> compiled in `42s`, TypeScript in `9.5s`, `10/10` static/dynamic routes generated (`exit code 0`)
+- **Live Playwright Visual Inspection (`http://localhost:3000`):**
+  - Captured and visually inspected Desktop Dark (`1440×880`), Desktop Light, Command Palette (`Ctrl+K`), Login Split Showcase, Active SCAMPER Chat Studio, Consolidated Settings, and Mobile (`390×844`) views; verified zero leftover secrets via `git grep` and clean demo data removal (`CLEANUP_OK=deleted_showcase_user`).

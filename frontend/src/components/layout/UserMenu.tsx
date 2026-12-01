@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Settings } from "lucide-react";
+import { ChevronsUpDown, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,49 +37,55 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          type="button"
           variant="ghost"
-          size="icon"
-          aria-label="Open user menu"
-          className="h-8 w-8 rounded-full border border-border bg-card/85 hover:bg-secondary glow-violet"
+          aria-label="Open profile menu"
+          className="h-12 min-w-0 flex-1 justify-between gap-2.5 rounded-xl border border-border/80 bg-card/85 px-2.5 text-left transition-colors hover:border-[var(--editorial-accent-border)] hover:bg-secondary/80"
         >
-          <Avatar className="h-6 w-6 rounded-full">
-            <AvatarFallback className="rounded-full bg-[var(--editorial-accent-soft)] text-[10px] font-semibold text-[var(--editorial-accent)]">
-              {initials}
-            </AvatarFallback>
-          </Avatar>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Avatar className="size-9 shrink-0 rounded-xl">
+              <AvatarFallback className="rounded-xl bg-[var(--editorial-accent-soft)] text-xs font-semibold text-[var(--editorial-accent)]">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold leading-tight text-foreground">
+                {user?.name ?? "Account"}
+              </div>
+              <div className="truncate text-xs leading-tight text-muted-foreground">
+                {user?.email ?? ""}
+              </div>
+            </div>
+          </div>
+          <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="end"
-        className="w-56 rounded-xl border-border bg-popover text-popover-foreground"
+        side="top"
+        align="start"
+        sideOffset={8}
+        className="w-60 rounded-xl border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
       >
-        <DropdownMenuLabel className="font-normal">
+        <DropdownMenuLabel className="px-2.5 py-2 font-normal">
           <div className="flex flex-col gap-0.5">
-            <span className="truncate text-xs font-medium text-foreground">
+            <span className="truncate text-sm font-semibold text-foreground">
               {user?.name ?? "Signed in"}
             </span>
-            <span className="truncate text-[11px] text-muted-foreground">
+            <span className="truncate text-xs text-muted-foreground">
               {user?.email ?? ""}
             </span>
           </div>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="cursor-pointer rounded-lg text-xs">
-          <Link href="/settings">
-            <Settings className="mr-2 size-3.5" />
-            Settings
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className="my-1" />
         <DropdownMenuItem
           disabled={isSigningOut}
           onSelect={(event) => {
             event.preventDefault();
             void handleSignOut();
           }}
-          className="cursor-pointer rounded-lg text-xs text-red-600 focus:text-red-700 dark:text-red-300 dark:focus:text-red-200"
+          className="cursor-pointer rounded-lg px-2.5 py-2 text-[13px] font-medium text-red-600 focus:bg-red-500/10 focus:text-red-700 dark:text-red-400 dark:focus:text-red-300"
         >
-          <LogOut className="mr-2 size-3.5" />
+          <LogOut className="mr-2.5 size-4" />
           {isSigningOut ? "Signing out..." : "Sign out"}
         </DropdownMenuItem>
       </DropdownMenuContent>

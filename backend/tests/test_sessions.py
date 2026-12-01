@@ -164,3 +164,37 @@ def test_sessions_enforce_owner_isolation(client: TestClient) -> None:
     assert client.get(f"/api/sessions/{sid}").status_code == 404
     assert client.patch(f"/api/sessions/{sid}", json={"title": "Hijacked"}).status_code == 404
     assert client.delete(f"/api/sessions/{sid}").status_code == 404
+
+
+def test_session_pinning_orders_pinned_first_and_preserves_settings(client: TestClient) -> None:
+    _register_and_login(client, "pin_tester@example.com")
+
+    first = client.post(
+        "/api/sessions",
+        json={"title": "Older SCAMPER Chat", "framework": "scamper"},
+    ).json()
+    second = client.post(
+        "/api/sessions",
+        json={"title": "Newer Freeform Chat", "framework": "freeform"},
+    ).json()
+
+    # Pin the older session and confirm existing framework settings stay intact.
+    pin_res = client.patch(
+        f"/api/sessions/{first['id']}",
+        json={"settings": {"pinned": True}},
+    )
+    assert pin_res.status_code == 200
+    pin_payload = pin_res.json()
+    assert pin_payload["settings"]["pinned"] is True
+    assert pin_payload["settings"]["scamper_step"] == "S"
+
+    ordered = client.get("/api/sessions").json()["sessions"]
+    assert [s["id"] for s in ordered] == [first["id"], second["id"]]
+
+    # Unpin and confirm updating status/unpin clears pinned cleanly.
+    unpin_res = client.patch(
+        f"/api/sessions/{first['id']}",
+        json={"settings": {"pinned": False}},
+    )
+    assert unpin_res.status_code == 200
+    assert unpin_res.json()["settings"]["pinned"] is False

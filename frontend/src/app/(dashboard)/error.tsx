@@ -20,7 +20,7 @@ export default function DashboardErrorPage({
             <AlertCircle className="size-5 text-red-500 dark:text-red-400" />
           </div>
           <div className="space-y-1">
-            <h2 className="font-serif text-lg text-foreground">
+            <h2 className="font-display text-lg font-semibold text-foreground">
               Unable to render workspace view
             </h2>
             <p className="text-xs leading-relaxed text-muted-foreground">

@@ -20,7 +20,7 @@ export default function GlobalErrorPage({
             <AlertCircle className="size-5 text-red-500 dark:text-red-400" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="font-serif text-xl text-foreground">
+            <h1 className="font-display text-xl font-semibold text-foreground">
               Something went wrong
             </h1>
             <p className="text-xs leading-relaxed text-muted-foreground">

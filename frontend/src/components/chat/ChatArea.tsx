@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AlertCircle, Loader2, Sparkles } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { MessageBubble } from "@/components/chat/MessageBubble";
+import { WorkspaceTopEdge } from "@/components/layout/WorkspaceTopEdge";
 import type { BrainstormMode, Message } from "@/types";
 
 const STARTER_TOPICS = [
@@ -33,6 +34,7 @@ interface ChatAreaProps {
   error?: string | null;
   activeMode?: BrainstormMode;
   templateName?: string | null;
+  showTopEdge?: boolean;
   canExtract?: boolean;
   extractingMessageId?: string | null;
   extractedMessageStatus?: Record<string, string>;
@@ -54,6 +56,7 @@ export function ChatArea({
   error = null,
   activeMode = "freeform",
   templateName = null,
+  showTopEdge = true,
   canExtract = false,
   extractingMessageId = null,
   extractedMessageStatus = {},
@@ -75,7 +78,7 @@ export function ChatArea({
     return (
       <div className="flex min-h-full flex-1 items-center justify-center p-8">
         <div className="flex items-center gap-2.5 rounded-full border border-border bg-card px-4 py-2 text-xs text-muted-foreground shadow-2xs">
-          <Loader2 className="size-3.5 animate-spin text-[var(--editorial-accent)]" />
+          <Loader2 className="size-3.5 animate-spin text-foreground" />
           <span>Loading conversation...</span>
         </div>
       </div>
@@ -84,79 +87,65 @@ export function ChatArea({
 
   if (messages.length === 0) {
     return (
-      <div className="relative flex min-h-full w-full flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
-        <div className="futuristic-grid pointer-events-none absolute inset-0 opacity-75" />
+      <div className="flex min-h-full w-full flex-col">
+        {showTopEdge && <WorkspaceTopEdge />}
 
-        <div className="relative z-10 w-full max-w-2xl space-y-6">
-          <div className="space-y-3 text-center">
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-secondary/80 px-3.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--editorial-accent)]">
-              <span className="size-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.65)]" />
-              <span>
-                {templateName
-                  ? `Template · ${templateName}`
-                  : "Calm Canvas · Free-Only OpenRouter"}
-              </span>
-            </div>
-
-            <h1 className="font-serif text-4xl font-medium leading-tight tracking-[-0.015em] text-foreground sm:text-5xl">
-              {templateName ? (
-                <>
-                  Spark with{" "}
-                  <span className="italic font-normal text-[var(--editorial-accent)]">
-                    {templateName}
-                  </span>
-                </>
-              ) : (
-                <>
-                  What will we{" "}
-                  <span className="italic font-normal text-[var(--editorial-accent)]">
-                    spark today?
-                  </span>
-                </>
+        <div className="flex flex-1 flex-col items-center justify-center px-4 pb-16 pt-6 sm:px-8">
+          <div className="w-full max-w-4xl space-y-7">
+            <div className="space-y-3 text-center">
+              {templateName && (
+                <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                  <span>Template · {templateName}</span>
+                </div>
               )}
-            </h1>
 
-            <p className="mx-auto max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
-              {templateName
-                ? "Run Step 1 above or drop your first thought below to begin."
-                : "Drop a raw thought, switch a thinking lens, or launch a structured spark."}
-            </p>
-          </div>
+              <h1 className="font-display text-4xl font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-5xl">
+                {templateName
+                  ? `Spark with ${templateName}`
+                  : "What are you building?"}
+              </h1>
 
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-200"
-            >
-              <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-500 dark:text-red-400" />
-              <span>{error}</span>
+              {templateName && (
+                <p className="mx-auto max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+                  Run Step 1 above or drop your first thought below to begin.
+                </p>
+              )}
             </div>
-          )}
 
-          <ChatInput
-            variant="hero"
-            initialDraft={initialDraft}
-            onSend={onSend ?? onSelectStarter}
-            onStop={onStop}
-            isStreaming={isStreaming}
-            selectedModel={selectedModel}
-            activeMode={activeMode}
-            onSelectMode={onSelectMode}
-            onOpenTemplates={onOpenTemplates}
-          />
-
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            {STARTER_TOPICS.map((topic) => (
-              <button
-                key={topic.label}
-                type="button"
-                onClick={() => onSelectStarter(topic.prompt)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/85 px-4 py-2 text-xs text-muted-foreground transition-colors hover:border-[var(--editorial-accent-border)] hover:text-foreground sm:text-[13px]"
+            {error && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-200"
               >
-                <Sparkles className="size-3 text-[var(--editorial-accent)]" />
-                <span>{topic.label}</span>
-              </button>
-            ))}
+                <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-500 dark:text-red-400" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <ChatInput
+              variant="hero"
+              initialDraft={initialDraft}
+              onSend={onSend ?? onSelectStarter}
+              onStop={onStop}
+              isStreaming={isStreaming}
+              selectedModel={selectedModel}
+              activeMode={activeMode}
+              onSelectMode={onSelectMode}
+              onOpenTemplates={onOpenTemplates}
+            />
+
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {STARTER_TOPICS.map((topic) => (
+                <button
+                  key={topic.label}
+                  type="button"
+                  onClick={() => onSelectStarter(topic.prompt)}
+                  className="rounded-full border border-border/80 bg-secondary/45 px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:bg-secondary hover:text-foreground sm:text-[13px]"
+                >
+                  {topic.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -164,7 +153,7 @@ export function ChatArea({
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-8">
       {messages.map((msg, index) => {
         const isLastAssistant =
           isStreaming &&

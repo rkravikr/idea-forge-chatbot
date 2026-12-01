@@ -29,7 +29,7 @@ export function TemplateCard({
   const stepCount = template.steps?.length ?? 0;
 
   return (
-    <Card className="flex flex-col justify-between rounded-2xl border-border studio-surface glow-violet">
+    <Card className="flex flex-col justify-between rounded-2xl border-border studio-surface transition-colors hover:border-foreground/20">
       <div>
         <CardHeader className="space-y-2 p-4 pb-2">
           <div className="flex items-center justify-between gap-2">
@@ -50,7 +50,7 @@ export function TemplateCard({
               {template.is_built_in ? "Built-in" : "Custom"}
             </Badge>
           </div>
-          <CardTitle className="font-serif text-base font-normal text-foreground">
+          <CardTitle className="font-display text-base font-semibold text-foreground">
             {template.name}
           </CardTitle>
         </CardHeader>

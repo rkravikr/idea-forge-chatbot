@@ -202,9 +202,9 @@ export function IdeaCard({
     <>
       <Card
         className={cn(
-          "rounded-2xl border-border studio-surface glow-violet transition-colors",
+          "rounded-2xl border-border studio-surface transition-colors hover:border-foreground/20",
           isSelected &&
-            "border-[var(--editorial-accent-border)] ring-1 ring-[var(--editorial-accent-border)]"
+            "border-foreground/35 ring-1 ring-foreground/25"
         )}
       >
         <CardHeader className="space-y-2 p-4 pb-2">
@@ -220,7 +220,7 @@ export function IdeaCard({
                   className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer rounded border-border accent-[var(--editorial-accent)]"
                 />
               )}
-              <CardTitle className="font-serif text-base font-normal leading-snug text-foreground">
+              <CardTitle className="font-display text-base font-semibold leading-snug text-foreground">
                 {idea.title}
               </CardTitle>
             </div>
@@ -439,7 +439,7 @@ export function IdeaCard({
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="rounded-2xl border-border bg-card text-foreground sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl font-normal">
+            <DialogTitle className="font-display text-xl font-semibold">
               Edit Idea Card
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">

@@ -23,17 +23,17 @@ export function SixHatsGuide({
     SIX_HATS.find((h) => h.id === activeHatId.toLowerCase()) ?? SIX_HATS[0];
 
   return (
-    <div className="border-b border-border bg-card/90 px-4 py-2.5 backdrop-blur-md sm:px-6">
-      <div className="mx-auto flex max-w-3xl flex-col gap-2">
+    <div className="border-b border-border/75 bg-background/95 px-4 py-2 backdrop-blur-md sm:px-8">
+      <div className="mx-auto flex max-w-5xl flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs">
             <span className={cn("size-2.5 rounded-full", current.dotClass)} />
             <span className="font-medium text-foreground">Six Thinking Hats</span>
             <Badge
               variant="outline"
-              className="h-4 rounded-full border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] px-2 text-[10px] text-[var(--editorial-accent)]"
+              className="h-4 rounded-full border-border bg-secondary/75 px-2 text-[10px] text-muted-foreground"
             >
-              {current.name} · Temp {current.temperature}
+              {current.name}
             </Badge>
           </div>
 
@@ -49,8 +49,8 @@ export function SixHatsGuide({
                   className={cn(
                     "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors",
                     selected
-                      ? "border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)] font-medium text-foreground"
-                      : "border-border bg-secondary/50 text-muted-foreground hover:text-foreground"
+                      ? "border-foreground/25 bg-foreground font-medium text-background"
+                      : "border-border/80 bg-secondary/45 text-muted-foreground hover:text-foreground"
                   )}
                 >
                   <span className={cn("size-2 rounded-full", hat.dotClass)} />
@@ -61,7 +61,7 @@ export function SixHatsGuide({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-secondary/45 px-3 py-1.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/75 bg-secondary/35 px-3 py-1.5 text-xs">
           <span className="text-muted-foreground">
             <strong className="font-medium text-foreground">
               {current.focus}:

@@ -178,8 +178,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
-          <Search className="size-4 shrink-0 text-[var(--editorial-accent)]" />
+        <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5 pr-11">
+          <Search className="size-4 shrink-0 text-muted-foreground" />
           <Input
             autoFocus
             value={query}
@@ -190,7 +190,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             onKeyDown={handleKeyDown}
             placeholder="Jump to session, switch view, or start a framework..."
             aria-label="Command palette search"
-            className="h-7 border-0 bg-transparent px-0 text-xs shadow-none focus-visible:ring-0"
+            className="h-7 border-0 bg-transparent dark:bg-transparent px-0 text-xs shadow-none focus-visible:ring-0"
           />
           <kbd className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
             ESC
