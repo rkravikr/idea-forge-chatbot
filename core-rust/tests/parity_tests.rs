@@ -447,7 +447,15 @@ async fn mocked_openrouter_429_fallback_and_stream_error() {
 
 #[tokio::test]
 async fn security_loopback_token_secret_guard_and_rate_limit() {
-    // 1. Production SECRET_KEY guard rejects default placeholder
+    // 1. Production SECRET_KEY guard & SQLite URL normalization
+    assert_eq!(
+        spur_core::config::normalize_sqlite_url("sqlite:///./spur.db"),
+        "sqlite://./spur.db?mode=rwc"
+    );
+    assert_eq!(
+        spur_core::config::normalize_sqlite_url("sqlite:///data/spur.db"),
+        "sqlite:///data/spur.db?mode=rwc"
+    );
     let mut prod_cfg = AppConfig::from_env();
     prod_cfg.environment = "production".to_string();
     assert!(prod_cfg.validate_runtime_security().is_err());

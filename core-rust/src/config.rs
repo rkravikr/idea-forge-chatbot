@@ -131,14 +131,25 @@ fn env_or(name: &str, default: &str) -> String {
         .unwrap_or_else(|| default.to_string())
 }
 
-fn normalize_sqlite_url(raw: &str) -> String {
-    if let Some(rest) = raw.strip_prefix("sqlite:///") {
-        return format!("sqlite://{rest}?mode=rwc");
+pub fn normalize_sqlite_url(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if let Some(rest) = trimmed.strip_prefix("sqlite:///") {
+        // Preserve Unix absolute paths like `sqlite:///data/spur.db`, while stripping
+        // the SQLAlchemy extra slash on relative paths like `sqlite:///./spur.db`.
+        let base = if rest.starts_with("./") || rest.starts_with("../") || rest.starts_with('/') {
+            format!("sqlite://{rest}")
+        } else {
+            format!("sqlite:///{rest}")
+        };
+        if base.contains("mode=") {
+            return base;
+        }
+        return format!("{base}?mode=rwc");
     }
-    if raw.starts_with("sqlite://") && !raw.contains("mode=") && !raw.contains(":memory:") {
-        return format!("{raw}?mode=rwc");
+    if trimmed.starts_with("sqlite://") && !trimmed.contains("mode=") && !trimmed.contains(":memory:") {
+        return format!("{trimmed}?mode=rwc");
     }
-    raw.to_string()
+    trimmed.to_string()
 }
 
 fn parse_cors_origins(raw: &str) -> Vec<String> {
