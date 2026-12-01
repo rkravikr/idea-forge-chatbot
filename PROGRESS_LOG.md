@@ -937,3 +937,47 @@ Redesigned the Login and Register pages around a centered two-column split showc
 - **Frontend ESLint (`npm.cmd run lint`):** Passed (`eslint`, exit code `0`)
 - **Frontend Gravitas Runner (`verify.py --lang typescript --cmd "npm.cmd test"`):** `11 passed (11)` test files, `36 passed (36)` tests (`VERDICT: PASS`)
 - **Frontend Production Build (`npm.cmd run build`):** Compiled in `1858ms`, TypeScript in `4.3s`, generated 8/8 routes cleanly (`exit code 0`).
+
+
+---
+
+## Post-Phase 12 Brand Finalization (`Spur`) & Custom Logo / Favicon System (2026-12-01)
+
+### Summary
+Finalized the platform brand name from the temporary working placeholder (`IdeaForge`) to **`Spur`** across the entire workspace and replaced Next.js starter icons with a bespoke geometric **Spur** brand mark & favicon suite:
+- **Bespoke Brand Mark (`SpurMark.tsx`, `icon.svg`, `favicon.ico`, `apple-icon.png`, `public/spur-logo.svg`):**
+  - Designed an original architectural emblem featuring an open warm-ivory orbital arc surrounding a sculpted 4-point spark inside an obsidian tile (`#151312` with `#d98a63` copper glow/catalyst orb breaking out at 45 degrees).
+  - Generated multi-resolution `frontend/src/app/favicon.ico` (`48x48`, `32x32`, `16x16`), `frontend/src/app/apple-icon.png` (`180x180`), vector `frontend/src/app/icon.svg`, and `frontend/public/spur-logo.svg`, and removed unused Next.js template SVGs (`file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`).
+  - Built reusable `<SpurMark />` (`badge`, `accent`, `inline` variants) and integrated it into `Header.tsx`, `LandingPage.tsx` (navbar & footer), `AuthCardForm.tsx`, `DashboardShell.tsx`, and `MessageBubble.tsx`.
+- **Workspace-Wide Rename (`IdeaForge` -> `Spur`):**
+  - Updated environment defaults & config (`.env`, `.env.example`, `frontend/.env.example`, `frontend/.env.local`, `frontend/next.config.ts`, `frontend/src/lib/constants.ts`, `backend/app/config.py`, `backend/pyproject.toml`).
+  - Updated theme storage keys (`spur_theme` with legacy `ideaforge_theme` migration fallback in `layout.tsx` & `ThemeProvider.tsx`), export filename fallbacks (`export_service.py`, `frontend/src/lib/api.ts`), Settings label (`Platform Name`), auth/landing copy (`AuthCardForm.tsx`, `LandingPage.tsx`), tests (`test_config.py`, `api.test.ts`, `export.test.ts`), and docs (`README.md`, `PLAN.md`).
+
+### Verification Evidence (After Final Edit)
+- **Backend Checks (`ruff check .`, `alembic check`, `pytest -v`):**
+  - `ruff`: `All checks passed!` (exit code `0`)
+  - `alembic check`: `No new upgrade operations detected.`
+  - `pytest`: `82 passed, 2 warnings in 20.24s`
+- **Frontend Checks (`typecheck`, `lint`, `test`, `build`):**
+  - `npm.cmd run typecheck`: Passed (exit code `0`)
+  - `npm.cmd run lint`: Passed (exit code `0`)
+  - `npm.cmd test`: `11` test files, `36/36` tests passed (`VERDICT: PASS`)
+  - `npm.cmd run build`: Compiled cleanly (`5.1s` compile, `4.1s` TS), `10/10` static/route entries including `/icon.svg` and `/apple-icon.png`.
+- **Live Server Verification (`:3001` & `:3000` restarted cleanly):**
+  - `GET http://127.0.0.1:3001/api/health` -> `{"status":"ok","app":"Spur","environment":"development","database":"connected"}`
+  - `GET http://localhost:3000/` (`200`), `/login` (`200`), `/register` (`200`), `/icon.svg` (`200`, `983B`), `/apple-icon.png` (`200`, `14576B`), `/favicon.ico` (`200`, `7448B`), `/spur-logo.svg` (`200`, `993B`); confirmed `<title>Spur</title>`, zero rendered `"IdeaForge"` strings, and `SECRET_SCAN_CLEAN`.
+
+---
+
+## Post-Phase 12 Documentation Overhaul — Interactive Spur README, Live Screenshots & Animated Walkthrough GIF (2026-12-01)
+
+### Summary
+Authored a visual, interactive showcase [README.md](README.md) tailored for **Spur**, accompanied by real headless Chromium captures of the live application and an optimized animated walkthrough GIF:
+- **Real Media Capture (`docs/assets/`):**
+  - Captured live `1440×860` desktop screenshots from `http://localhost:3000` (with dev indicators hidden cleanly and temporary `showcase@spur.local` demo records removed right after capture): `landing-light.png`, `landing-dark.png`, `auth-showcase.png`, `chat-studio.png`, `idea-board.png`, and `mindmap-canvas.png`.
+  - Assembled `docs/assets/spur-tour.gif` (`960×573`, 24 frames, `3.93 MB`) stepping smoothly through Light/Dark Landing, Split-Card Auth, Chat Home, SCAMPER Chat Studio, Kanban Idea Board, Mind Map, and `Ctrl+K` Quick Jump Command Palette.
+- **Interactive & Descriptive `README.md`:**
+  - Centered hero banner with `frontend/public/spur-logo.svg`, shield badges, anchor quick-links, and embedded walkthrough GIF.
+  - Side-by-side **Warm Alabaster Paper (Light)** vs **Warm Charcoal Obsidian (Dark)** palette gallery.
+  - Collapsible `<details>` deep-dive panels for Chat Studio, Idea Board, Spatial Mind Map, Auth Showcase, `.env` template, and REST API routes.
+  - Corrected backend template seed command to `python seed.py`, aligned template list with `backend/seed.py`, and added a Mermaid system architecture flowchart.

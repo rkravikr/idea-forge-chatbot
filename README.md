@@ -1,82 +1,237 @@
-# IdeaForge — AI Brainstorming & Idea Generator Chatbot
+<div align="center">
 
-> **Note on Project Name:** `IdeaForge` is a temporary working name centralized in `.env` (`APP_NAME` / `NEXT_PUBLIC_APP_NAME`) and `frontend/src/lib/constants.ts` for easy single-point rebranding.
+<img src="frontend/public/spur-logo.svg" alt="Spur Logo" width="76" height="76" />
 
-An interactive, dark-aesthetic AI brainstorming workspace built with **Next.js (App Router)**, **FastAPI**, **SQLite + SQLAlchemy + Alembic**, **React Flow (`@xyflow/react`)**, and **strict free-only OpenRouter models**.
+# Spur
+
+### *A calm canvas for your loudest breakthroughs.*
+
+An editorial, distraction-free AI brainstorming studio built to capture unstructured sparks, challenge blind spots with structured cognitive lenses, and crystallize thoughts into **Kanban Idea Boards** and **Spatial Mind Maps** — powered exclusively by **verified `$0` OpenRouter free models**.
+
+<p>
+  <a href="#-live-visual-tour"><img src="https://img.shields.io/badge/UI-Calm_Canvas_Dual_Theme-b86843?style=for-the-badge" alt="Calm Canvas Theme" /></a>
+  <a href="#%EF%B8%8F-tech-stack--architecture"><img src="https://img.shields.io/badge/Next.js-16_App_Router-151312?style=for-the-badge&logo=nextdotjs&logoColor=f4f1ea" alt="Next.js 16" /></a>
+  <a href="#%EF%B8%8F-tech-stack--architecture"><img src="https://img.shields.io/badge/FastAPI-Python_3.12-0f766e?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" /></a>
+  <a href="#-free-only-openrouter-guardrail"><img src="https://img.shields.io/badge/OpenRouter-Strict_%240_Free_Only-16a34a?style=for-the-badge" alt="Strict Free Only" /></a>
+  <a href="#-verification--quality-suite"><img src="https://img.shields.io/badge/Tests-82_Backend_%C2%B7_36_Frontend-d98a63?style=for-the-badge" alt="Tests Passing" /></a>
+</p>
+
+<p>
+  <a href="#-live-visual-tour">Live Tour</a> •
+  <a href="#-the-calm-canvas-aesthetic">Themes</a> •
+  <a href="#-cognitive-lenses--features">Features</a> •
+  <a href="#%EF%B8%8F-tech-stack--architecture">Architecture</a> •
+  <a href="#-quick-start">Quick Start</a> •
+  <a href="#-api-endpoints">API</a> •
+  <a href="#%EF%B8%8F-keyboard-shortcuts">Shortcuts</a>
+</p>
+
+</div>
 
 ---
 
-## Key Capabilities
+## 🎬 Live Visual Tour
 
-- **Strict Free-Only AI Guardrail:** Only `"auto"`, `:free` model IDs, and `openrouter/free` with verified `$0 / $0` text pricing are permitted. Explicit paid models (`openai/gpt-4o`, `anthropic/claude-*`, unverified variants) are rejected with HTTP `400` before reaching OpenRouter.
-- **JWT Cookie Authentication:** Registration, login, logout, bcrypt password hashing, `httpOnly` JWT cookies (`GET /api/auth/me`), and strict user-level data isolation across every session, idea, mind map, and export endpoint.
-- **SSE Streaming Brainstorm Chat:** Real-time Server-Sent Events streaming with pre-token free fallback, persisted conversation history, and route-synced session URLs (`/chat/[sessionId]`).
-- **Structured Frameworks & Templates:**
-  - **7 Built-in Templates** + Custom Template Builder (`Product Ideas`, `Startup Ideas`, `Content & Blog Ideas`, `Problem Solving`, `Creative Writing`, `SWOT Analysis`, `Rapid Pitch`).
-  - **SCAMPER** (7 guided lenses `S`–`R`), **Six Thinking Hats** (`white`, `red`, `black`, `yellow`, `green`, `blue` with per-hat temperature & routing), and **Idea Shower** (Temp `1.0` burst ideation).
-- **Idea Extraction & Kanban Board (`/ideas/[sessionId]`):**
-  - Automatic (`Auto-extract: On/Off`) & manual AI + deterministic markdown/JSON idea extraction with duplicate suppression.
-  - Kanban/Grid Idea Cards with 1–5 priority stars, status workflow (`raw` → `refined` → `actionable` → `archived`), inline editing, tags, and search/category filters.
-- **AI Idea Refinement (`Expand`, `Combine`, `Challenge`, `Reframe`):**
-  - Derived cards preserve non-destructive parent-child lineage (`parent_idea_id`) while persisting structured analysis directly into session chat history.
-- **Interactive Mind Map (`/mindmap/[sessionId]`):**
-  - Powered by `@xyflow/react` with horizontal **Tree** and 360° **Radial** auto-layouts, status color coding, animated refinement edges, MiniMap, AI thematic branch clustering, and node details inspector.
-- **Multi-Format Export (`.md`, `.json`, `.pdf`):**
-  - Download formatted Markdown, machine-readable JSON, or vector PDF reports (`fpdf2`) with live document preview and clipboard copy.
-- **Keyboard-First Navigation:** Press `Ctrl+K` / `Cmd+K` anywhere in the dashboard to open the **Quick Jump Command Palette**.
+> **From raw hunch → Socratic deconstruction → prioritized Kanban board → interactive Mind Map** in one cohesive studio.
+
+<div align="center">
+  <img src="docs/assets/spur-tour.gif" alt="Spur Interactive Walkthrough — Landing, Auth, Chat Studio, Idea Board, Mind Map, and Quick Jump" width="900" />
+</div>
 
 ---
 
-## Project Structure
+## 🎨 The Calm Canvas Aesthetic
+
+Spur rejects noisy SaaS dashboards in favor of editorial calm: **Newsreader** serif display headings paired with **Plus Jakarta Sans** UI prose, subtle `.futuristic-grid` backdrops, and instant switching between two curated palettes:
+
+| ☀️ Warm Alabaster Paper *(Light)* | 🌑 Warm Charcoal Obsidian *(Dark)* |
+| :---: | :---: |
+| <img src="docs/assets/landing-light.png" alt="Spur Light Mode — Warm Alabaster Paper" width="440" /> | <img src="docs/assets/landing-dark.png" alt="Spur Dark Mode — Warm Charcoal Obsidian" width="440" /> |
+| `#f8f6f2` Paper · `#171615` Ink · `#b86843` Terracotta | `#0c0c0b` Obsidian · `#f4f1ea` Ivory · `#d98a63` Copper |
+
+---
+
+## 📸 Interactive Feature Gallery
+
+Click any panel below to inspect live views of Spur's workspace:
+
+<details open>
+<summary><strong>💬 1. Streaming Brainstorm Studio & Active Framework Guides</strong></summary>
+<br />
+<ul>
+  <li><strong>Real-Time SSE Streaming:</strong> Smooth token streaming via FastAPI with pre-token automatic free-model fallback when upstream free providers rate-limit.</li>
+  <li><strong>Locked Viewport Chrome:</strong> Fixed top header, independently scrolling left session rail (<code>252px</code>), and permanently docked bottom composer that stays grounded during long sessions.</li>
+  <li><strong>Inline AI Extraction:</strong> Toggle <em>Auto-extract</em> or click <strong>Extract Ideas</strong> on any assistant message to turn brainstorm prose into structured cards.</li>
+</ul>
+<div align="center">
+  <img src="docs/assets/chat-studio.png" alt="Spur Chat Studio with SCAMPER Lens" width="860" />
+</div>
+<br />
+</details>
+
+<details>
+<summary><strong>💡 2. Structured Idea Board & Non-Destructive Refinement Lineage</strong></summary>
+<br />
+<ul>
+  <li><strong>Kanban & Grid Views:</strong> Track concepts across <code>Raw</code> → <code>Refined</code> → <code>Actionable</code> → <code>Archived</code> with instant status transitions, 1–5 priority stars, category filters, and search.</li>
+  <li><strong>One-Click AI Refinement:</strong> Trigger <strong>Expand</strong>, <strong>Challenge</strong>, <strong>Combine</strong>, or <strong>Reframe</strong> directly from any card — creating linked child cards (<code>parent_idea_id</code>) while preserving parent history and appending structured analysis back to Chat.</li>
+</ul>
+<div align="center">
+  <img src="docs/assets/idea-board.png" alt="Spur Idea Board Kanban View" width="860" />
+</div>
+<br />
+</details>
+
+<details>
+<summary><strong>🕸️ 3. Interactive Spatial Mind Map (React Flow)</strong></summary>
+<br />
+<ul>
+  <li><strong>Dual Auto-Layouts:</strong> Switch seamlessly between horizontal <strong>Tree</strong> and 360° <strong>Radial</strong> views powered by <code>@xyflow/react</code>, complete with MiniMap, zoom controls, and an inspect/edit drawer.</li>
+  <li><strong>Animated Lineage & AI Clustering:</strong> Visualize parent-to-child refinement branches as animated dashed edges, or click <strong>AI Organize</strong> to group uncategorized concepts into thematic branches automatically.</li>
+</ul>
+<div align="center">
+  <img src="docs/assets/mindmap-canvas.png" alt="Spur Interactive Mind Map" width="860" />
+</div>
+<br />
+</details>
+
+<details>
+<summary><strong>🔐 4. Editorial Split-Showcase Auth & Multi-Format Export</strong></summary>
+<br />
+<ul>
+  <li><strong>Query-Param Flow Handoff:</strong> Drop a thought right on the landing composer (<code>/</code>) — signing up or logging in carries your prompt & thinking lens seamlessly into <code>/chat</code>.</li>
+  <li><strong>Export Anywhere:</strong> Preview and download full session artifacts as <strong>Markdown (<code>.md</code>)</strong>, <strong>JSON (<code>.json</code>)</strong>, or vector <strong>PDF (<code>.pdf</code> via <code>fpdf2</code>)</strong>.</li>
+</ul>
+<div align="center">
+  <img src="docs/assets/auth-showcase.png" alt="Spur Split Showcase Register View" width="860" />
+</div>
+<br />
+</details>
+
+---
+
+## 🧠 Cognitive Lenses & Features
+
+Spur injects layered system prompts tailored to the reasoning mode you choose:
+
+| Lens / Mode | Purpose | How It Works Inside Spur |
+| :--- | :--- | :--- |
+| 🎯 **Freeform** | Open-ended ideation | Balanced divergent concepts paired with Socratic follow-ups |
+| 🧭 **SCAMPER** | 7-step systematic transformation | Interactive `S` (Substitute) · `C` (Combine) · `A` (Adapt) · `M` (Modify) · `P` (Put to Other Use) · `E` (Eliminate) · `R` (Reverse) lens bar |
+| 🎩 **Six Thinking Hats** | Multi-perspective evaluation | Switch `White` (Facts) · `Red` (Gut) · `Black` (Risks) · `Yellow` (Upside) · `Green` (Lateral) · `Blue` (Synthesis) with per-hat temperature tuning |
+| ⚡ **Idea Shower** | Rapid burst divergence | High-temperature (`1.0`) lateral idea generation when feeling stuck |
+| 📋 **7 Built-in Templates** | Guided multi-step sessions | **Product Ideas**, **Content & Blog Ideas**, **Startup Ideas**, **Problem Solving**, **Creative Writing Prompts**, **Marketing Campaigns**, **Feature Brainstorm** + Custom Template Builder |
+
+---
+
+## 🛡️ Free-Only OpenRouter Guardrail
+
+Spur enforces a **hard zero-cost guarantee** on the backend before any upstream API request leaves your machine:
+
+1. **Strict Model Allowlist:** Only `"auto"`, explicit `:free` variants, and `openrouter/free` with verified `$0 / $0` prompt/completion pricing in the live OpenRouter catalog are permitted.
+2. **Pre-Flight Blocking:** Attempting to request paid models (e.g., `openai/gpt-4o`, `anthropic/claude-*`, or non-free variants) is rejected immediately with `HTTP 400`.
+3. **Smart Auto-Fallback:** Choosing `auto` cascades across top curated free models (such as `nvidia/nemotron-3-ultra-550b-a55b:free`, `google/gemma-4-31b-it:free`, `nvidia/nemotron-3.5-super-vl:free`, `google/gemma-4-26b-a4b-it:free`, `nvidia/nemotron-3.5-lightning:free`, and `openrouter/free`) if any free endpoint returns a transient `429` or provider error prior to token streaming.
+
+---
+
+## 🏗️ Tech Stack & Architecture
+
+```mermaid
+flowchart LR
+    UI["Next.js 16 App Router (Tailwind v4 + shadcn/ui)"]
+    Flow["React Flow Spatial Mind Map + Kanban Board"]
+    API["FastAPI Backend (JWT httpOnly Auth + SSE Stream)"]
+    Guard["Free-Only OpenRouter Guardrail ($0 Verified)"]
+    Prompt["Layered Prompt Composer (SCAMPER / 6 Hats / Templates)"]
+    DB["SQLite + SQLAlchemy + Alembic"]
+    OR["OpenRouter Free Model Pool"]
+
+    UI <-->|"REST + SSE + Credentials"| API
+    Flow <-->|"Graph + Lineage Sync"| API
+    API --> Prompt
+    API --> Guard
+    Guard -->|"Only :free / auto"| OR
+    API <--> DB
+```
+
+### Repository Layout
 
 ```text
 chatbot/
-├── backend/                # FastAPI API, SQLAlchemy models, Alembic migrations, pytest suite
-├── frontend/               # Next.js 16 App Router UI, Tailwind v4, shadcn/ui, Vitest suite
-├── .env.example            # Root environment template
-├── PLAN.md                 # System architecture & 12-phase design blueprint
-└── PROGRESS_LOG.md         # Full phase-by-phase engineering & verification log
+├── backend/                     # FastAPI API, SQLAlchemy models, Alembic migrations, pytest (82 tests)
+│   ├── app/
+│   │   ├── prompts/             # Layered prompts: base, scamper, sixhats, templates, extraction, refinement, mindmap
+│   │   ├── routers/             # auth, chat, sessions, ideas, templates, models, export, health
+│   │   ├── services/            # ai_service (free guardrail), brainstorm, export (MD/JSON/PDF), mindmap
+│   │   └── models/              # User, BrainstormSession, Message, Idea, Template
+│   ├── seed.py                  # Idempotent built-in 7-template seeder
+│   └── pyproject.toml           # Python 3.11+ dependencies & Ruff / Pytest config
+├── frontend/                    # Next.js 16 (Turbopack), React 19, Tailwind v4, Vitest (36 tests)
+│   ├── public/spur-logo.svg     # Standalone brand vector mark
+│   └── src/
+│       ├── app/                 # App Router pages (/, /login, /register, /chat, /ideas, /mindmap, /settings) + custom favicons
+│       └── components/          # brand/SpurMark, landing, auth, chat, ideas, mindmap, templates, theme, layout
+├── docs/assets/                 # Screenshots & animated tour GIF for documentation
+├── .env.example                 # Root environment configuration template
+├── PLAN.md                      # 12-phase engineering architecture blueprint
+└── PROGRESS_LOG.md              # Full implementation & verification history
 ```
 
 ---
 
-## Local Setup & Run Instructions
+## ⚡ Quick Start
 
-### 1. Environment Configuration
-Copy `.env.example` to `.env` in the repository root and add a free OpenRouter API key from [openrouter.ai/keys](https://openrouter.ai/keys):
+### Prerequisites
+- **Python 3.11+** (`uv` or `venv`)
+- **Node.js 20+** (`npm`)
+- A **free OpenRouter API key** from [openrouter.ai/keys](https://openrouter.ai/keys)
+
+### 1. Configure Environment Variables
+
+Copy `.env.example` to `.env` at the repository root and insert your free OpenRouter key:
 
 ```powershell
+# Windows PowerShell
 Copy-Item .env.example .env
+Copy-Item frontend/.env.example frontend/.env.local
 ```
 
-Minimal `.env` values:
+<details>
+<summary><strong>📄 View Minimal <code>.env</code> Configuration</strong></summary>
+
 ```env
-APP_NAME=IdeaForge
+APP_NAME=Spur
+APP_ENV=development
+
 BACKEND_PORT=3001
-SECRET_KEY=replace-with-a-random-32-plus-char-secret
+SECRET_KEY=replace-with-a-long-random-32-char-secret
 DATABASE_URL=sqlite:///./backend/app.db
 CORS_ORIGINS=["http://localhost:3000"]
+
 OPENROUTER_API_KEY=sk-or-v1-...
 OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 DEFAULT_MODEL=auto
+
 NEXT_PUBLIC_API_URL=http://localhost:3001
-NEXT_PUBLIC_APP_NAME=IdeaForge
+NEXT_PUBLIC_APP_NAME=Spur
 ```
 
-### 2. Backend Setup (FastAPI + SQLite)
+</details>
+
+### 2. Start the Backend (FastAPI + SQLite)
 
 ```powershell
 cd backend
 uv venv .venv
 uv pip install --python .venv\Scripts\python.exe -e ".[dev]"
 .\.venv\Scripts\alembic.exe upgrade head
-.\.venv\Scripts\python.exe -m app.seed
+.\.venv\Scripts\python.exe seed.py
 .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 3001
 ```
 
-Backend API runs at `http://localhost:3001` (Swagger docs at `http://localhost:3001/docs`).
+> 🔗 Backend API runs at **`http://localhost:3001`** · Interactive Swagger Docs at **`http://localhost:3001/docs`**
 
-### 3. Frontend Setup (Next.js)
+### 3. Start the Frontend (Next.js 16)
 
 In a second terminal:
 
@@ -86,25 +241,66 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser.
+> ✨ Open **`http://localhost:3000`** in your browser!
+
+*(On macOS/Linux, swap `.venv\Scripts\...` with `.venv/bin/...`.)*
 
 ---
 
-## Verification & Quality Checks
+## 🔌 API Endpoints
 
-### Backend
+<details>
+<summary><strong>Click to expand all 25+ FastAPI routes</strong></summary>
+
+| Domain | Endpoints | Description |
+| :--- | :--- | :--- |
+| **Health** | `GET /health`, `GET /api/health` | App identity (`Spur`), environment & SQLite connectivity check |
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | Bcrypt auth & `httpOnly` JWT cookie session management |
+| **Models** | `GET /api/models`, `GET /api/models/status` | Live verified `$0` OpenRouter free models catalog & API key readiness |
+| **Sessions** | `GET/POST /api/sessions`, `GET/PATCH/DELETE /api/sessions/{id}` | Create, rename, archive, search, and switch brainstorming workspaces |
+| **Chat & AI** | `GET /api/sessions/{id}/messages`, `POST /api/chat/stream`, `POST /api/chat/refine` | History retrieval, SSE streaming with auto-fallback, and idea refinement |
+| **Ideas & Mind Map** | `GET/POST /api/sessions/{id}/ideas`, `POST .../ideas/extract`, `PATCH/DELETE /api/ideas/{id}`, `GET /api/sessions/{id}/mindmap`, `POST .../mindmap/ai` | CRUD, AI/heuristic extraction, graph JSON, and AI thematic clustering |
+| **Templates** | `GET/POST /api/templates`, `DELETE /api/templates/{id}` | Seeded built-in templates & user-authored custom templates |
+| **Export** | `GET /api/export/{id}/markdown`, `GET /api/export/{id}/json`, `GET /api/export/{id}/pdf` | Download sanitized Markdown, JSON, and vector PDF reports |
+
+</details>
+
+---
+
+## ⌨️ Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl + K` / `Cmd + K` | Open **Quick Jump Command Palette** *(switch sessions, views, or start lenses)* |
+| `Enter` | Send brainstorm prompt in Chat *(or `Ctrl/Cmd + Enter` on Landing composer)* |
+| `Shift + Enter` | Insert newline inside prompt composer |
+| `Escape` | Close active modal / palette / drawer |
+
+---
+
+## ✅ Verification & Quality Suite
+
+Run the full quality gate across both workspaces:
+
 ```powershell
+# Backend (Ruff lint, Alembic schema sync check, 82 Pytest tests)
 cd backend
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\alembic.exe check
 .\.venv\Scripts\python.exe -m pytest -v
-```
 
-### Frontend
-```powershell
+# Frontend (TypeScript strict check, ESLint, 36 Vitest tests, Next.js build)
 cd frontend
 npm run typecheck
 npm run lint
 npm test
 npm run build
 ```
+
+---
+
+<div align="center">
+
+Built with **Calm Canvas** editorial clarity · Verified **Free-Only OpenRouter**
+
+</div>
