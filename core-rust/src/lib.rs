@@ -8,23 +8,69 @@ pub mod prompts;
 pub mod routes;
 
 use axum::{
+    extract::{Request, State},
     http::{header, HeaderName, HeaderValue, Method},
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
     routing::{delete, get, patch, post},
     Router,
 };
 use reqwest::Client;
 use sqlx::SqlitePool;
-use std::sync::Arc;
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
 use tower_http::cors::CorsLayer;
 
-pub use config::AppConfig;
+pub use config::{AppConfig, DEFAULT_DEV_SECRET_KEY};
 pub use db::init_pool_and_seed;
+
+#[derive(Clone, Default)]
+pub struct AuthRateLimiter {
+    buckets: Arc<Mutex<HashMap<String, Vec<Instant>>>>,
+}
+
+impl AuthRateLimiter {
+    pub fn check_and_record(
+        &self,
+        key: &str,
+        max_attempts: usize,
+        window_secs: u64,
+    ) -> Result<(), error::AppError> {
+        let now = Instant::now();
+        let cutoff = Duration::from_secs(window_secs);
+        let mut guard = self
+            .buckets
+            .lock()
+            .map_err(|_| error::AppError::Internal("Rate limiter lock poisoned".into()))?;
+
+        if guard.len() > 2_000 {
+            guard.retain(|_, entries| {
+                entries.retain(|ts| now.duration_since(*ts) < cutoff);
+                !entries.is_empty()
+            });
+        }
+
+        let entries = guard.entry(key.to_string()).or_default();
+        entries.retain(|ts| now.duration_since(*ts) < cutoff);
+        if entries.len() >= max_attempts {
+            return Err(error::AppError::TooManyRequests(
+                "Too many authentication attempts. Please wait a minute and try again.".into(),
+            ));
+        }
+        entries.push(now);
+        Ok(())
+    }
+}
 
 #[derive(Clone)]
 pub struct AppState {
     pub config: Arc<AppConfig>,
     pub pool: SqlitePool,
     pub http: Client,
+    pub auth_rate_limiter: AuthRateLimiter,
 }
 
 impl AppState {
@@ -37,8 +83,33 @@ impl AppState {
             config: Arc::new(config),
             pool,
             http,
+            auth_rate_limiter: AuthRateLimiter::default(),
         }
     }
+}
+
+async fn require_loopback_token(
+    State(state): State<AppState>,
+    req: Request,
+    next: Next,
+) -> Response {
+    if let Some(ref expected) = state.config.loopback_token {
+        let path = req.uri().path();
+        if req.method() != Method::OPTIONS && path != "/health" && path != "/api/health" {
+            let provided = req
+                .headers()
+                .get("x-spur-launch-token")
+                .and_then(|v| v.to_str().ok())
+                .map(str::trim);
+            if provided != Some(expected.as_str()) {
+                return error::AppError::Unauthorized(
+                    "Missing or invalid desktop launch token".into(),
+                )
+                .into_response();
+            }
+        }
+    }
+    next.run(req).await
 }
 
 pub fn build_router(state: AppState) -> Router {
@@ -78,10 +149,11 @@ pub fn build_router(state: AppState) -> Router {
             header::AUTHORIZATION,
             header::ACCEPT,
             HeaderName::from_static("x-openrouter-api-key"),
+            HeaderName::from_static("x-spur-launch-token"),
         ])
         .allow_credentials(true);
 
-    Router::new()
+    let router = Router::new()
         .route("/health", get(routes::health::health_check))
         .route("/api/health", get(routes::health::health_check))
         .route("/api/auth/register", post(auth::register))
@@ -149,7 +221,13 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             "/api/export/{session_id}/pdf",
             get(routes::export::export_pdf),
-        )
+        );
+
+    router
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            require_loopback_token,
+        ))
         .layer(cors)
         .with_state(state)
 }

@@ -509,8 +509,8 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
                     </strong>{" "}
                     Your API key stays secret and is stored{" "}
                     <strong>only on your computer</strong> — never saved in any
-                    account database or sent anywhere except OpenRouter when you
-                    chat.
+                    account database. Note: third-party free OpenRouter providers
+                    may log prompts under their own upstream terms.
                   </p>
                 </div>
               </div>

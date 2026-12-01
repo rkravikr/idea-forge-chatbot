@@ -3,6 +3,7 @@ import type { FrameworkType, FreeModelInfo } from "@/types";
 declare global {
   interface Window {
     __SPUR_API_URL__?: string;
+    __SPUR_LAUNCH_TOKEN__?: string;
   }
 }
 
@@ -31,6 +32,11 @@ export const API_BASE_URL = (
   readRuntimeEnv("API_URL") ||
   "http://localhost:3001"
 ).replace(/\/+$/, "");
+
+export function getDesktopLaunchToken(): string {
+  if (typeof window === "undefined") return "";
+  return window.__SPUR_LAUNCH_TOKEN__?.trim() || "";
+}
 
 export const CURATED_FREE_MODELS: FreeModelInfo[] = [
   {

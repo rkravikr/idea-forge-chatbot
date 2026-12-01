@@ -26,8 +26,22 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  rust-workspace:
-    name: Rust Workspace (spur-core, spur-web-server, src-tauri)
+  rust-core:
+    name: Rust Core & Web Server (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p spur-core
+      - run: cargo check -p spur-web-server
+
+  rust-desktop-windows:
+    name: Tauri Desktop Shell (windows-latest)
     needs: frontend
     runs-on: windows-latest
     steps:

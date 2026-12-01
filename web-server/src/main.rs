@@ -7,7 +7,12 @@ async fn main() {
     let _ = dotenvy::dotenv();
 
     let cfg = AppConfig::from_env();
-    let port: u16 = std::env::var("BACKEND_PORT")
+    if let Err(reason) = cfg.validate_runtime_security() {
+        eprintln!("Security configuration error: {reason}");
+        std::process::exit(1);
+    }
+    let port: u16 = std::env::var("PORT")
+        .or_else(|_| std::env::var("BACKEND_PORT"))
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(3001);

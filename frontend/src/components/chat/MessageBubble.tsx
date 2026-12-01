@@ -70,6 +70,16 @@ export function MessageBubble({
               {modelUsed}
             </Badge>
           )}
+
+          {fallbackUsed && !isStreamingHere && (
+            <Badge
+              variant="outline"
+              title="Primary free model was rate-limited or unavailable; automatically switched to fallback."
+              className="h-4 rounded-full border-amber-500/35 bg-amber-500/10 px-2 font-mono text-[10px] text-amber-700 dark:text-amber-300"
+            >
+              Fallback
+            </Badge>
+          )}
         </div>
 
         {message.content ? <MarkdownContent content={message.content} /> : null}

@@ -1,9 +1,45 @@
-use std::sync::RwLock;
+use std::sync::{Arc, RwLock};
 use spur_core::{build_router, init_pool_and_seed, AppConfig, AppState};
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use uuid::Uuid;
+
+const KEYRING_SERVICE: &str = "com.spur.studio";
+const KEYRING_ACCOUNT: &str = "openrouter_api_key";
+
+fn load_keyring_openrouter_key() -> Option<String> {
+    let entry = keyring::Entry::new(KEYRING_SERVICE, KEYRING_ACCOUNT).ok()?;
+    match entry.get_password() {
+        Ok(val) => {
+            let cleaned = val.trim().to_string();
+            if cleaned.is_empty() {
+                None
+            } else {
+                Some(cleaned)
+            }
+        }
+        Err(_) => None,
+    }
+}
+
+fn persist_keyring_openrouter_key(value: &str) -> Result<(), String> {
+    let entry = keyring::Entry::new(KEYRING_SERVICE, KEYRING_ACCOUNT)
+        .map_err(|e| format!("Keyring entry error: {e}"))?;
+    let cleaned = value.trim();
+    if cleaned.is_empty() {
+        match entry.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(e) => Err(format!("Keyring delete failed: {e}")),
+        }
+    } else {
+        entry
+            .set_password(cleaned)
+            .map_err(|e| format!("Keyring save failed: {e}"))
+    }
+}
 
 /// Bootstraps an embedded spur-core Axum loopback server backed by AppData SQLite,
-/// injects its port into the WebView, and registers the signed updater plugin.
+/// secures the loopback port with a per-launch token, stores API keys in the OS keyring,
+/// and registers the signed updater plugin.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -23,35 +59,42 @@ pub fn run() {
             let key_path = app_data_dir.join("openrouter.key");
             let secret_path = app_data_dir.join("jwt.secret");
 
-            let saved_key = std::fs::read_to_string(&key_path)
+            let saved_key = if let Some(keyring_val) = load_keyring_openrouter_key() {
+                if key_path.exists() {
+                    let _ = std::fs::remove_file(&key_path);
+                }
+                keyring_val
+            } else if let Some(legacy_val) = std::fs::read_to_string(&key_path)
                 .ok()
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
-                .or_else(|| std::env::var("OPENROUTER_API_KEY").ok())
-                .unwrap_or_default();
+            {
+                if persist_keyring_openrouter_key(&legacy_val).is_ok() {
+                    let _ = std::fs::remove_file(&key_path);
+                }
+                legacy_val
+            } else {
+                std::env::var("OPENROUTER_API_KEY").unwrap_or_default()
+            };
 
             let secret_key = match std::fs::read_to_string(&secret_path) {
                 Ok(s) if s.trim().len() >= 32 => s.trim().to_string(),
                 _ => {
-                    let generated = format!(
-                        "{}{}",
-                        app.package_info().name,
-                        std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .map(|d| d.as_nanos())
-                            .unwrap_or(1)
-                    );
-                    let padded = format!("{generated:0<36}");
-                    let _ = std::fs::write(&secret_path, &padded);
-                    padded
+                    let generated = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+                    let _ = std::fs::write(&secret_path, &generated);
+                    generated
                 }
             };
+
+            let launch_token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
 
             let mut cfg = AppConfig::from_env();
             cfg.database_url = format!("sqlite://{}?mode=rwc", db_path.to_string_lossy().replace('\\', "/"));
             cfg.openrouter_api_key = RwLock::new(saved_key);
             cfg.key_file_path = Some(key_path);
+            cfg.key_persister = Some(Arc::new(|val: &str| persist_keyring_openrouter_key(val)));
             cfg.secret_key = secret_key;
+            cfg.loopback_token = Some(launch_token.clone());
 
             let port = tauri::async_runtime::block_on(async move {
                 let pool = init_pool_and_seed(&cfg.database_url)
@@ -75,7 +118,7 @@ pub fn run() {
             });
 
             let init_script = format!(
-                "window.__SPUR_API_URL__ = 'http://127.0.0.1:{port}';"
+                "window.__SPUR_API_URL__ = 'http://127.0.0.1:{port}'; window.__SPUR_LAUNCH_TOKEN__ = '{launch_token}';"
             );
 
             let main_url = if cfg!(dev) {

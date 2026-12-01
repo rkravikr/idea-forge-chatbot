@@ -2,12 +2,30 @@ use futures_util::StreamExt;
 use reqwest::Client;
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock, RwLock};
+use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
 use crate::{config::AppConfig, error::AppError, models::FreeModelInfo};
 
 pub const FREE_ROUTER_MODEL: &str = "openrouter/free";
+
+const CATALOG_CACHE_TTL_SECS: u64 = 300;
+
+struct CachedCatalog {
+    models: Vec<FreeModelInfo>,
+    fetched_at: Option<Instant>,
+}
+
+fn catalog_cache() -> &'static RwLock<CachedCatalog> {
+    static CACHE: OnceLock<RwLock<CachedCatalog>> = OnceLock::new();
+    CACHE.get_or_init(|| {
+        RwLock::new(CachedCatalog {
+            models: Vec::new(),
+            fetched_at: None,
+        })
+    })
+}
 
 pub fn fallback_free_catalog() -> Vec<FreeModelInfo> {
     vec![
@@ -140,6 +158,43 @@ fn candidate_order(requested_model: &str, task_type: &str) -> Vec<String> {
     ordered
 }
 
+fn build_dynamic_candidates(
+    requested_model: &str,
+    task_type: &str,
+    live_catalog: &[FreeModelInfo],
+) -> Vec<String> {
+    let base_pool = candidate_order(requested_model, task_type);
+    if live_catalog.is_empty() {
+        return base_pool;
+    }
+
+    let live_ids: Vec<String> = live_catalog.iter().map(|m| m.id.clone()).collect();
+    let mut ordered = Vec::new();
+    let mut push_unique = |id: String| {
+        if !ordered.iter().any(|existing| existing == &id) {
+            ordered.push(id);
+        }
+    };
+
+    if requested_model != "auto" {
+        push_unique(requested_model.to_string());
+    }
+    // Prefer preferred ranked models that are still present in the live $0/$0 catalog.
+    for preferred in &base_pool {
+        if preferred != FREE_ROUTER_MODEL && live_ids.iter().any(|id| id == preferred) {
+            push_unique(preferred.clone());
+        }
+    }
+    // Append any newly discovered live $0/$0 models before the static safety router.
+    for item in &live_ids {
+        if item != FREE_ROUTER_MODEL {
+            push_unique(item.clone());
+        }
+    }
+    push_unique(FREE_ROUTER_MODEL.to_string());
+    ordered
+}
+
 #[derive(Debug, Deserialize)]
 struct OpenRouterModelRaw {
     id: String,
@@ -162,6 +217,66 @@ fn is_zero_price(val: Option<&Value>) -> bool {
         return n == 0.0;
     }
     false
+}
+
+/// Filter raw OpenRouter `/models` JSON entries strictly to `$0/$0` `:free` or `openrouter/free` models.
+pub fn filter_verified_free_models(raw_rows: &[Value]) -> Vec<FreeModelInfo> {
+    let mut list = Vec::new();
+    for raw in raw_rows {
+        let Ok(item) = serde_json::from_value::<OpenRouterModelRaw>(raw.clone()) else {
+            continue;
+        };
+        if !item.id.ends_with(":free") && item.id != FREE_ROUTER_MODEL {
+            continue;
+        }
+        let prompt_zero = is_zero_price(item.pricing.as_ref().and_then(|p| p.get("prompt")));
+        let comp_zero = is_zero_price(item.pricing.as_ref().and_then(|p| p.get("completion")));
+        if !(prompt_zero && comp_zero) {
+            continue;
+        }
+        let (tier, summary) = ranked_metadata(&item.id)
+            .unwrap_or(("B", "Verified $0/$0 free OpenRouter model"));
+        list.push(FreeModelInfo {
+            id: item.id.clone(),
+            name: item.name.unwrap_or(item.id),
+            tier: tier.to_string(),
+            context_length: item.context_length,
+            summary: summary.to_string(),
+            is_free_verified: true,
+        });
+    }
+    list.sort_by(|a, b| {
+        let rank = |tier: &str| match tier {
+            "Auto" => 0,
+            "S" => 1,
+            "A" => 2,
+            _ => 3,
+        };
+        rank(&a.tier)
+            .cmp(&rank(&b.tier))
+            .then_with(|| b.context_length.unwrap_or(0).cmp(&a.context_length.unwrap_or(0)))
+    });
+    list
+}
+
+/// Parse one OpenRouter SSE `data: ...` line into either `Some(Ok(token))`, `Some(Err(()))` on `[DONE]`, or `None`.
+pub fn parse_sse_data_line(line: &str) -> Option<Result<String, ()>> {
+    let data = line.trim().strip_prefix("data:")?.trim();
+    if data == "[DONE]" {
+        return Some(Err(()));
+    }
+    let parsed = serde_json::from_str::<Value>(data).ok()?;
+    let content = parsed
+        .get("choices")
+        .and_then(|c| c.get(0))
+        .and_then(|c| c.get("delta"))
+        .and_then(|d| d.get("content"))
+        .and_then(|c| c.as_str())?;
+    if content.is_empty() {
+        None
+    } else {
+        Some(Ok(content.to_string()))
+    }
 }
 
 pub async fn fetch_live_free_models(
@@ -190,40 +305,28 @@ pub async fn fetch_live_free_models(
         .and_then(|v| v.as_array())
         .ok_or_else(|| "Missing models data array".to_string())?;
 
-    let mut list = Vec::new();
-    for raw in rows {
-        let Ok(item) = serde_json::from_value::<OpenRouterModelRaw>(raw.clone()) else {
-            continue;
-        };
-        if !item.id.ends_with(":free") && item.id != FREE_ROUTER_MODEL {
-            continue;
-        }
-        let prompt_zero = is_zero_price(item.pricing.as_ref().and_then(|p| p.get("prompt")));
-        let comp_zero = is_zero_price(item.pricing.as_ref().and_then(|p| p.get("completion")));
-        if !(prompt_zero && comp_zero) {
-            continue;
-        }
-        let (tier, summary) = ranked_metadata(&item.id)
-            .unwrap_or(("B", "Verified $0/$0 free OpenRouter model"));
-        list.push(FreeModelInfo {
-            id: item.id.clone(),
-            name: item.name.unwrap_or(item.id),
-            tier: tier.to_string(),
-            context_length: item.context_length,
-            summary: summary.to_string(),
-            is_free_verified: true,
-        });
-    }
+    let list = filter_verified_free_models(rows);
     if list.is_empty() {
         return Ok(fallback_free_catalog());
     }
-    list.sort_by_key(|m| match m.tier.as_str() {
-        "Auto" => 0,
-        "S" => 1,
-        "A" => 2,
-        _ => 3,
-    });
+    if let Ok(mut guard) = catalog_cache().write() {
+        guard.models = list.clone();
+        guard.fetched_at = Some(Instant::now());
+    }
     Ok(list)
+}
+
+async fn cached_or_live_free_models(client: &Client, config: &AppConfig) -> Vec<FreeModelInfo> {
+    if let Ok(guard) = catalog_cache().read() {
+        if let Some(ts) = guard.fetched_at {
+            if ts.elapsed() < Duration::from_secs(CATALOG_CACHE_TTL_SECS) && !guard.models.is_empty() {
+                return guard.models.clone();
+            }
+        }
+    }
+    fetch_live_free_models(client, config)
+        .await
+        .unwrap_or_else(|_| fallback_free_catalog())
 }
 
 fn resolve_api_key(config: &AppConfig, api_key_override: Option<&str>) -> String {
@@ -257,7 +360,8 @@ pub fn spawn_free_stream(
         ));
     }
 
-    let candidates = candidate_order(&validated, task_type);
+    let candidates_config = config.clone();
+    let validated_clone = validated.clone();
     let url = format!("{}/chat/completions", config.openrouter_base_url);
     let json_msgs: Vec<Value> = messages
         .into_iter()
@@ -266,6 +370,8 @@ pub fn spawn_free_stream(
 
     let (tx, rx) = mpsc::channel(128);
     tokio::spawn(async move {
+        let live_catalog = cached_or_live_free_models(&client, &candidates_config).await;
+        let candidates = build_dynamic_candidates(&validated_clone, task_type, &live_catalog);
         let mut last_error = String::from("All free models failed to respond");
         for (idx, model) in candidates.iter().enumerate() {
             let body = json!({
@@ -278,7 +384,7 @@ pub fn spawn_free_stream(
                 .post(&url)
                 .bearer_auth(&api_key)
                 .header("HTTP-Referer", "https://spur.studio")
-                .header("X-Title", &config.app_name)
+                .header("X-Title", &candidates_config.app_name)
                 .json(&body)
                 .send()
                 .await
@@ -310,43 +416,48 @@ pub fn spawn_free_stream(
             let mut byte_stream = resp.bytes_stream();
             let mut buffer = String::new();
             let mut emitted_any = false;
+            let mut stream_done = false;
+            let mut stream_err = false;
 
             while let Some(chunk_res) = byte_stream.next().await {
-                let Ok(bytes) = chunk_res else {
-                    break;
+                let bytes = match chunk_res {
+                    Ok(b) => b,
+                    Err(e) => {
+                        last_error = format!("Stream interrupted on {model}: {e}");
+                        stream_err = true;
+                        break;
+                    }
                 };
                 buffer.push_str(&String::from_utf8_lossy(&bytes));
                 while let Some(pos) = buffer.find('\n') {
                     let line = buffer[..pos].trim().to_string();
                     buffer.drain(..=pos);
-                    if let Some(data) = line.strip_prefix("data:") {
-                        let data = data.trim();
-                        if data == "[DONE]" {
+                    match parse_sse_data_line(&line) {
+                        Some(Err(())) => {
+                            stream_done = true;
                             if emitted_any {
                                 return;
                             }
                             break;
                         }
-                        if let Ok(parsed) = serde_json::from_str::<Value>(data) {
-                            if let Some(content) = parsed
-                                .get("choices")
-                                .and_then(|c| c.get(0))
-                                .and_then(|c| c.get("delta"))
-                                .and_then(|d| d.get("content"))
-                                .and_then(|c| c.as_str())
-                            {
-                                if !content.is_empty() {
-                                    emitted_any = true;
-                                    if tx.send(StreamEvent::Token(content.to_string())).await.is_err() {
-                                        return;
-                                    }
-                                }
+                        Some(Ok(content)) => {
+                            emitted_any = true;
+                            if tx.send(StreamEvent::Token(content)).await.is_err() {
+                                return;
                             }
                         }
+                        None => {}
                     }
                 }
+                if stream_done {
+                    break;
+                }
             }
-            if emitted_any {
+            if emitted_any && !stream_err {
+                return;
+            }
+            if emitted_any && stream_err {
+                let _ = tx.send(StreamEvent::Error(last_error)).await;
                 return;
             }
         }
@@ -374,7 +485,8 @@ pub async fn complete_free(
         ));
     }
 
-    let candidates = candidate_order(&validated, task_type);
+    let live_catalog = cached_or_live_free_models(client, config).await;
+    let candidates = build_dynamic_candidates(&validated, task_type, &live_catalog);
     let url = format!("{}/chat/completions", config.openrouter_base_url);
     let json_msgs: Vec<Value> = messages
         .into_iter()

@@ -250,10 +250,26 @@ pub fn validate_avatar_data_url(raw: &str) -> Result<String, AppError> {
     Ok(cleaned.to_string())
 }
 
+fn client_rate_key(headers: &HeaderMap, action: &str, email: &str) -> String {
+    let ip = headers
+        .get("x-forwarded-for")
+        .or_else(|| headers.get("x-real-ip"))
+        .and_then(|v| v.to_str().ok())
+        .and_then(|raw| raw.split(',').next())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("local");
+    format!("{action}:{ip}:{}", email.trim().to_lowercase())
+}
+
 pub async fn register(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<RegisterRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    let rate_key = client_rate_key(&headers, "register", &payload.email);
+    state.auth_rate_limiter.check_and_record(&rate_key, 15, 60)?;
+
     let name = payload.name.trim().to_string();
     if name.is_empty() || name.len() > 255 {
         return Err(AppError::Unprocessable("Name cannot be empty".into()));
@@ -302,8 +318,12 @@ pub async fn register(
 
 pub async fn login(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<LoginRequest>,
 ) -> Result<impl IntoResponse, AppError> {
+    let rate_key = client_rate_key(&headers, "login", &payload.email);
+    state.auth_rate_limiter.check_and_record(&rate_key, 15, 60)?;
+
     let email = validate_email(&payload.email)?;
     let row: Option<(String, String)> =
         sqlx::query_as("SELECT id, password_hash FROM users WHERE email = ? LIMIT 1")

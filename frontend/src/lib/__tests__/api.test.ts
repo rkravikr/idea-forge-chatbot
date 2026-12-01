@@ -93,9 +93,10 @@ describe("api client", () => {
     }
   });
 
-  it("stores OpenRouter key locally on device and sends X-OpenRouter-Api-Key header", async () => {
+  it("stores OpenRouter key locally on device and sends security headers", async () => {
     const store = new Map<string, string>();
     vi.stubGlobal("window", {
+      __SPUR_LAUNCH_TOKEN__: "launch-token-123",
       localStorage: {
         getItem: (k: string) => store.get(k) ?? null,
         setItem: (k: string, v: string) => {
@@ -123,6 +124,7 @@ describe("api client", () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = init.headers as Headers;
     expect(headers.get("X-OpenRouter-Api-Key")).toBe("sk-or-v1-localtest987654");
+    expect(headers.get("X-Spur-Launch-Token")).toBe("launch-token-123");
 
     setLocalOpenRouterKey("");
     expect(getLocalOpenRouterKey()).toBe("");

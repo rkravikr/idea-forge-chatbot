@@ -135,7 +135,7 @@ export function OpenRouterModelsCard() {
           </h2>
           <p className="text-xs text-muted-foreground">
             {desktopMode
-              ? "Stored only on your computer in AppData — never sent anywhere except OpenRouter."
+              ? "Stored only on your computer in your OS Keychain — never saved to any remote server."
               : "Stored only on your computer in browser storage — never saved to any account database."}
           </p>
         </div>
@@ -195,7 +195,9 @@ export function OpenRouterModelsCard() {
             <strong className="font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
               Privacy:
             </strong>{" "}
-            Your key stays secret on your own machine and is never stored on any server.
+            Your key stays secret on your own machine (OS Keychain on Desktop /
+            browser storage on Web) and is never stored on any server. Note: free
+            third-party OpenRouter endpoints may retain prompts per provider policy.
           </p>
 
           {keyFeedback && (

@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@/lib/constants";
+import { API_BASE_URL, getDesktopLaunchToken } from "@/lib/constants";
 import type {
   AuthResponse,
   ChatRefinePayload,
@@ -100,6 +100,17 @@ export function maskOpenRouterKey(apiKey: string): string | null {
   return "••••••••";
 }
 
+function applySecurityHeaders(headers: Headers): void {
+  const localKey = getLocalOpenRouterKey();
+  if (localKey && !headers.has("X-OpenRouter-Api-Key")) {
+    headers.set("X-OpenRouter-Api-Key", localKey);
+  }
+  const launchToken = getDesktopLaunchToken();
+  if (launchToken && !headers.has("X-Spur-Launch-Token")) {
+    headers.set("X-Spur-Launch-Token", launchToken);
+  }
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {}
@@ -108,10 +119,7 @@ export async function apiFetch<T>(
   if (!headers.has("Content-Type") && options.body && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
-  const localKey = getLocalOpenRouterKey();
-  if (localKey && !headers.has("X-OpenRouter-Api-Key")) {
-    headers.set("X-OpenRouter-Api-Key", localKey);
-  }
+  applySecurityHeaders(headers);
 
   const response = await fetch(buildApiUrl(path), {
     ...options,
@@ -461,10 +469,13 @@ export async function fetchExportPreviewMarkdown(
   sessionId: string,
   options: ExportOptions = {}
 ): Promise<string> {
+  const headers = new Headers();
+  applySecurityHeaders(headers);
   const response = await fetch(
     buildExportUrl(sessionId, "markdown", options),
     {
       method: "GET",
+      headers,
       credentials: "include",
       cache: "no-store",
     }
@@ -491,8 +502,11 @@ export async function downloadSessionExport(
   format: ExportFormat,
   options: ExportOptions = {}
 ): Promise<string> {
+  const headers = new Headers();
+  applySecurityHeaders(headers);
   const response = await fetch(buildExportUrl(sessionId, format, options), {
     method: "GET",
+    headers,
     credentials: "include",
     cache: "no-store",
   });
@@ -588,17 +602,14 @@ export interface StreamChatOptions {
 }
 
 export async function streamChatMessage(options: StreamChatOptions): Promise<void> {
-  const localKey = getLocalOpenRouterKey();
-  const requestHeaders: Record<string, string> = {
+  const headers = new Headers({
     "Content-Type": "application/json",
-  };
-  if (localKey) {
-    requestHeaders["X-OpenRouter-Api-Key"] = localKey;
-  }
+  });
+  applySecurityHeaders(headers);
 
   const response = await fetch(buildApiUrl("/api/chat/stream"), {
     method: "POST",
-    headers: requestHeaders,
+    headers,
     credentials: "include",
     signal: options.signal,
     body: JSON.stringify({
