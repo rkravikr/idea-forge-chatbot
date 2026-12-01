@@ -46,3 +46,8 @@ Thumbs.db
 .vscode/
 .idea/
 .gravitas/
+
+# Local Planning & Logs (kept local, excluded from GitHub)
+PLAN.md
+PROGRESS_LOG.md
+RUST_TAURI_PLAN.md
