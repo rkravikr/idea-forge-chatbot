@@ -10,10 +10,10 @@ Detailed walkthrough for both **Spur Desktop (Windows)** and the **Spur Web Plat
   1. Download `Spur_<version>_x64-setup.exe`, `.msi`, or extract `Spur_<version>_x64_portable.zip` from [GitHub Releases](https://github.com/rkravikr/idea-forge-chatbot/releases).
   2. Create a local workspace account on first launch (stored locally in `%APPDATA%\Spur\spur.db`).
   3. Paste your free OpenRouter API key from [openrouter.ai/keys](https://openrouter.ai/keys) directly inside **Create your workspace** (or later in **Settings → Model Selection → OpenRouter API Key**).
-  4. **Privacy Guarantee:** On Desktop, your key is stored exclusively in your **OS Credential Manager** (Windows Credential Locker). Never baked into installers or sent anywhere except OpenRouter during inference.
+  4. **Privacy & Security:** On Desktop, your key is stored in your **OS Credential Manager** (Windows Credential Locker) and encrypted on your local account. Never baked into public installers or shared externally.
 - **Web Platform:**
   1. Drop an initial thought into the Landing composer (`/`) and pick a lens, or open `/register` / `/login`.
-  2. Entering your OpenRouter API key during signup stores it strictly in your local browser (`localStorage`) and forwards it privately per request via `X-OpenRouter-Api-Key` — never saved to any server database.
+  2. Entering your OpenRouter API key during signup or in **Settings → Model Selection** encrypts it at rest (`AES-256-GCM`) on your workspace account so logging in on your **laptop, phone, or another browser** works automatically without re-entering the key.
   3. *Upstream note:* Free-tier model providers on OpenRouter may log or retain prompts according to their own policies.
 
 ---

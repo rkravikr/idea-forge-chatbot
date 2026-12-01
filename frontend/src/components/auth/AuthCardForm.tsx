@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isTauri } from "@tauri-apps/api/core";
 import { Link, useRouter, useSearchParams } from "@/lib/router";
 import {
   AlertCircle,
@@ -146,12 +145,10 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
         await register({ name: name.trim(), email: trimmedEmail, password });
         if (trimmedApiKey) {
           setLocalOpenRouterKey(trimmedApiKey);
-          if (isTauri()) {
-            try {
-              await saveOpenRouterKey(trimmedApiKey);
-            } catch {
-              // Local storage backup still sends key for current device
-            }
+          try {
+            await saveOpenRouterKey(trimmedApiKey);
+          } catch {
+            // Local storage backup still sends key for current device
           }
         }
       } else {
@@ -507,10 +504,11 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
                     <strong className="font-mono uppercase tracking-wider">
                       Privacy:
                     </strong>{" "}
-                    Your API key stays secret and is stored{" "}
-                    <strong>only on your computer</strong> — never saved in any
-                    account database. Note: third-party free OpenRouter providers
-                    may log prompts under their own upstream terms.
+                    Your API key is encrypted at rest on your workspace account
+                    (plus OS Keychain on Desktop) so it syncs securely across
+                    your signed-in devices — never shared externally. Free
+                    OpenRouter upstream providers may log prompts per their own
+                    policies.
                   </p>
                 </div>
               </div>

@@ -65,8 +65,8 @@ export function ChatInput({
         className={cn(
           "relative rounded-[16px] border border-border bg-[var(--composer-bg)] shadow-[var(--composer-shadow)] transition-colors focus-within:border-foreground/25",
           isHero
-            ? "px-5 pt-4 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4"
-            : "px-4 pt-3.5 pb-3 sm:px-5 sm:pt-4 sm:pb-3.5"
+            ? "px-4 pt-3.5 pb-3 sm:px-6 sm:pt-5 sm:pb-4"
+            : "px-3.5 pt-3 pb-2.5 sm:px-5 sm:pt-4 sm:pb-3.5"
         )}
       >
       <Textarea

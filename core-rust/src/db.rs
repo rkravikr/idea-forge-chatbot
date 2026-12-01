@@ -146,6 +146,7 @@ async fn ensure_schema(pool: &SqlitePool) -> Result<(), AppError> {
         email VARCHAR(320) NOT NULL UNIQUE,
         password_hash VARCHAR(255) NOT NULL,
         avatar_url TEXT,
+        openrouter_api_key_enc TEXT,
         settings JSON NOT NULL DEFAULT '{}',
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -214,6 +215,18 @@ async fn ensure_schema(pool: &SqlitePool) -> Result<(), AppError> {
 
     if has_avatar.is_none() {
         sqlx::query("ALTER TABLE users ADD COLUMN avatar_url TEXT")
+            .execute(pool)
+            .await?;
+    }
+
+    let has_key_enc: Option<(i64,)> = sqlx::query_as(
+        "SELECT 1 FROM pragma_table_info('users') WHERE name = 'openrouter_api_key_enc' LIMIT 1",
+    )
+    .fetch_optional(pool)
+    .await?;
+
+    if has_key_enc.is_none() {
+        sqlx::query("ALTER TABLE users ADD COLUMN openrouter_api_key_enc TEXT")
             .execute(pool)
             .await?;
     }

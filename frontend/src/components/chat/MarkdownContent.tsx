@@ -152,8 +152,8 @@ const markdownComponents: Components = {
     </a>
   ),
   table: ({ children }) => (
-    <div className="my-4 w-full overflow-x-auto rounded-xl border border-border bg-card/65">
-      <table className="w-full border-collapse text-left text-[13.5px]">
+    <div className="my-4 w-full max-w-full overflow-x-auto rounded-xl border border-border bg-card/65">
+      <table className="w-full border-collapse text-left text-[13px] sm:text-[13.5px]">
         {children}
       </table>
     </div>
@@ -191,7 +191,7 @@ const markdownComponents: Components = {
  */
 export function MarkdownContent({ content }: MarkdownContentProps) {
   return (
-    <div className="markdown-prose text-[15.5px] text-foreground/92">
+    <div className="markdown-prose min-w-0 max-w-full overflow-x-hidden text-[15px] text-foreground/92 sm:text-[15.5px]">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[[rehypeHighlight, { ignoreMissing: true }]]}

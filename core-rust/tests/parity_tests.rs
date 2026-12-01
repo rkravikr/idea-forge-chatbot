@@ -293,6 +293,130 @@ async fn chat_titling_and_header_key_override() {
 }
 
 #[tokio::test]
+async fn cross_device_encrypted_openrouter_key_sync() {
+    let mut cfg = AppConfig::from_env();
+    cfg.database_url = "sqlite::memory:".to_string();
+    cfg.secret_key = "a-very-strong-secret-key-for-aes-gcm-key-sync-tests".to_string();
+    cfg.openrouter_api_key = std::sync::RwLock::new(String::new());
+    let pool = init_pool_and_seed(&cfg.database_url).await.unwrap();
+    let app = build_router(AppState::new(cfg, pool.clone()));
+
+    // Device 1: Register and save OpenRouter API key
+    let reg = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/auth/register")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "name": "Sync User",
+                        "email": "sync@spur.local",
+                        "password": "Password123!"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(reg.status(), StatusCode::CREATED);
+    let token_dev1 = json_body(reg).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let put_key = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri("/api/settings/openrouter-key")
+                .header(header::AUTHORIZATION, format!("Bearer {token_dev1}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "api_key": "sk-or-v1-crossdevice987654" }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(put_key.status(), StatusCode::OK);
+    let put_body = json_body(put_key).await;
+    assert_eq!(put_body["configured"], true);
+    assert_eq!(put_body["masked_key"], "sk-or-••••7654");
+
+    // Stored DB value must be encrypted (prefixed with v1:, never plaintext)
+    let stored_enc: (Option<String>,) = sqlx::query_as(
+        "SELECT openrouter_api_key_enc FROM users WHERE email = 'sync@spur.local' LIMIT 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let enc_str = stored_enc.0.expect("encrypted key saved");
+    assert!(enc_str.starts_with("v1:"));
+    assert!(!enc_str.contains("crossdevice987654"));
+
+    // Device 2: Fresh login sees the synced key immediately with zero header/localStorage
+    let login = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/auth/login")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "email": "sync@spur.local",
+                        "password": "Password123!"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(login.status(), StatusCode::OK);
+    let token_dev2 = json_body(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let status_dev2 = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/settings/openrouter-key")
+                .header(header::AUTHORIZATION, format!("Bearer {token_dev2}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(status_dev2.status(), StatusCode::OK);
+    let status_body = json_body(status_dev2).await;
+    assert_eq!(status_body["configured"], true);
+    assert_eq!(status_body["masked_key"], "sk-or-••••7654");
+
+    // Removing the key clears it cleanly across devices
+    let clear_res = app
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri("/api/settings/openrouter-key")
+                .header(header::AUTHORIZATION, format!("Bearer {token_dev2}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({ "api_key": "" }).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(clear_res.status(), StatusCode::OK);
+    assert_eq!(json_body(clear_res).await["configured"], false);
+}
+
+#[tokio::test]
 async fn guardrail_filter_and_sse_parser_unit_checks() {
     let cfg = AppConfig::from_env();
     assert!(spur_core::ai::validate_free_model_id(Some("openai/gpt-4o"), &cfg).is_err());

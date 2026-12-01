@@ -269,7 +269,7 @@ export function ChatWorkspace({
       </div>
 
       {(messages.length > 0 || isLoadingHistory) && (
-        <div className="shrink-0 bg-gradient-to-t from-background/85 via-background/60 to-transparent px-4 pt-2 pb-5 sm:px-8">
+        <div className="shrink-0 bg-gradient-to-t from-background/85 via-background/60 to-transparent px-3 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-5">
           <div className="mx-auto w-full max-w-5xl space-y-2.5">
             {error && (
               <div
@@ -280,14 +280,24 @@ export function ChatWorkspace({
                   <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-500 dark:text-red-400" />
                   <span>{error}</span>
                 </div>
-                {activeSessionId && (
-                  <Link
-                    href="/chat"
-                    className="shrink-0 rounded-full border border-red-500/40 bg-red-500/15 px-2.5 py-0.5 text-[11px] font-medium text-red-700 hover:bg-red-500/25 dark:text-red-100"
-                  >
-                    New Chat
-                  </Link>
-                )}
+                <div className="flex items-center gap-2">
+                  {error.toLowerCase().includes("openrouter_api_key") && (
+                    <Link
+                      href="/settings?section=models"
+                      className="shrink-0 rounded-full border border-red-500/50 bg-primary px-2.5 py-0.5 text-[11px] font-medium text-primary-foreground hover:opacity-90"
+                    >
+                      Add API Key
+                    </Link>
+                  )}
+                  {activeSessionId && (
+                    <Link
+                      href="/chat"
+                      className="shrink-0 rounded-full border border-red-500/40 bg-red-500/15 px-2.5 py-0.5 text-[11px] font-medium text-red-700 hover:bg-red-500/25 dark:text-red-100"
+                    >
+                      New Chat
+                    </Link>
+                  )}
+                </div>
               </div>
             )}
 

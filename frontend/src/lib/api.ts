@@ -208,6 +208,7 @@ export async function logoutUser(): Promise<MessageResponse> {
     });
   } finally {
     setAccessToken("");
+    setLocalOpenRouterKey("");
   }
 }
 

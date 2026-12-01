@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Link } from "@/lib/router";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { MessageBubble } from "@/components/chat/MessageBubble";
@@ -99,7 +100,7 @@ export function ChatArea({
                 </div>
               )}
 
-              <h1 className="font-display text-4xl font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-5xl">
+              <h1 className="font-display text-3xl font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-5xl">
                 {templateName
                   ? `Spark with ${templateName}`
                   : "What are you building?"}
@@ -115,10 +116,20 @@ export function ChatArea({
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-200"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-200"
               >
-                <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-500 dark:text-red-400" />
-                <span>{error}</span>
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-red-500 dark:text-red-400" />
+                  <span>{error}</span>
+                </div>
+                {error.toLowerCase().includes("openrouter_api_key") && (
+                  <Link
+                    href="/settings?section=models"
+                    className="shrink-0 rounded-full border border-red-500/50 bg-primary px-2.5 py-0.5 text-[11px] font-medium text-primary-foreground hover:opacity-90"
+                  >
+                    Add API Key
+                  </Link>
+                )}
               </div>
             )}
 
@@ -153,7 +164,7 @@ export function ChatArea({
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-5 overflow-x-hidden px-3 py-5 sm:px-8 sm:py-6">
       {messages.map((msg, index) => {
         const isLastAssistant =
           isStreaming &&

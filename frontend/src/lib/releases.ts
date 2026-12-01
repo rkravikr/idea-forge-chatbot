@@ -4,7 +4,7 @@ import { isTauri } from "@tauri-apps/api/core";
 export const GITHUB_REPO_SLUG = "rkravikr/idea-forge-chatbot";
 export const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO_SLUG}/releases/latest`;
 const LATEST_RELEASE_API_URL = `https://api.github.com/repos/${GITHUB_REPO_SLUG}/releases/latest`;
-const FALLBACK_VERSION = "0.1.2";
+const FALLBACK_VERSION = "0.1.3";
 
 export interface ReleaseAssetDownload {
   kind: "exe" | "msi" | "zip";

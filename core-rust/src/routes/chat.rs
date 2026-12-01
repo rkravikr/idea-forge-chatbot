@@ -15,7 +15,7 @@ use crate::{
         complete_free, derive_concise_session_title, generate_session_title, spawn_free_stream,
         validate_free_model_id, StreamEvent,
     },
-    auth::AuthUser,
+    auth::{resolve_effective_openrouter_key, AuthUser},
     db::{db_uuid, parse_uuid},
     error::AppError,
     models::{
@@ -27,7 +27,6 @@ use crate::{
         resolve_thinking_hat,
     },
     routes::ideas::{clean_tags, load_owned_idea},
-    routes::models::extract_request_openrouter_key,
     routes::sessions::load_owned_session,
     routes::templates::row_to_template,
     AppState,
@@ -151,7 +150,7 @@ pub async fn stream_chat(
     headers: HeaderMap,
     Json(payload): Json<ChatStreamRequest>,
 ) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, AppError> {
-    let api_key_override = extract_request_openrouter_key(&headers);
+    let api_key_override = resolve_effective_openrouter_key(&state, &headers, Some(user.id)).await;
     let clean_message = payload.message.trim().to_string();
     if clean_message.is_empty() || clean_message.len() > 16_000 {
         return Err(AppError::Unprocessable("Message cannot be empty".into()));
@@ -476,7 +475,7 @@ pub async fn refine_ideas(
     headers: HeaderMap,
     Json(payload): Json<ChatRefineRequest>,
 ) -> Result<Json<ChatRefineResponse>, AppError> {
-    let api_key_override = extract_request_openrouter_key(&headers);
+    let api_key_override = resolve_effective_openrouter_key(&state, &headers, Some(user.id)).await;
     let Some((label, temp, task_type, instruction)) = refinement_spec(&payload.action) else {
         return Err(AppError::Unprocessable("Invalid refinement action".into()));
     };

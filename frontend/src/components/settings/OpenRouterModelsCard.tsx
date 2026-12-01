@@ -45,11 +45,16 @@ export function OpenRouterModelsCard() {
   const [keyFeedback, setKeyFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!desktopMode) return;
+    let active = true;
     getOpenRouterKeyStatus()
-      .then((res) => setKeyStatus(res))
+      .then((res) => {
+        if (active) setKeyStatus(res);
+      })
       .catch(() => {});
-  }, [desktopMode]);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleSaveKey(event: React.FormEvent) {
     event.preventDefault();
@@ -59,17 +64,10 @@ export function OpenRouterModelsCard() {
     setKeyFeedback(null);
     try {
       setLocalOpenRouterKey(cleaned);
-      if (desktopMode) {
-        const updated = await saveOpenRouterKey(cleaned);
-        setKeyStatus(updated);
-      } else {
-        setKeyStatus({
-          configured: true,
-          masked_key: maskOpenRouterKey(cleaned),
-        });
-      }
+      const updated = await saveOpenRouterKey(cleaned);
+      setKeyStatus(updated);
       setKeyInput("");
-      setKeyFeedback("OpenRouter API key saved locally on this computer.");
+      setKeyFeedback("OpenRouter API key encrypted & saved to your account.");
       void refreshModels();
     } catch (err) {
       setKeyFeedback(
@@ -85,14 +83,10 @@ export function OpenRouterModelsCard() {
     setKeyFeedback(null);
     try {
       setLocalOpenRouterKey("");
-      if (desktopMode) {
-        const updated = await saveOpenRouterKey("");
-        setKeyStatus(updated);
-      } else {
-        setKeyStatus({ configured: false, masked_key: null });
-      }
+      const updated = await saveOpenRouterKey("");
+      setKeyStatus(updated);
       setKeyInput("");
-      setKeyFeedback("Local OpenRouter API key removed from this computer.");
+      setKeyFeedback("OpenRouter API key removed from your account and device.");
       void refreshModels();
     } catch (err) {
       setKeyFeedback(
@@ -135,8 +129,8 @@ export function OpenRouterModelsCard() {
           </h2>
           <p className="text-xs text-muted-foreground">
             {desktopMode
-              ? "Stored only on your computer in your OS Keychain — never saved to any remote server."
-              : "Stored only on your computer in browser storage — never saved to any account database."}
+              ? "Encrypted on your workspace and saved in your OS Keychain."
+              : "Encrypted at rest on your workspace account so all your signed-in devices work automatically."}
           </p>
         </div>
 
@@ -195,9 +189,10 @@ export function OpenRouterModelsCard() {
             <strong className="font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
               Privacy:
             </strong>{" "}
-            Your key stays secret on your own machine (OS Keychain on Desktop /
-            browser storage on Web) and is never stored on any server. Note: free
-            third-party OpenRouter endpoints may retain prompts per provider policy.
+            Encrypted at rest with your workspace secret and synced across your
+            signed-in devices (plus OS Keychain on Desktop). Never shared
+            externally except with OpenRouter during inference; free upstream
+            providers may log prompts per their own policies.
           </p>
 
           {keyFeedback && (

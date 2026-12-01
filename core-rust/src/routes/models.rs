@@ -3,6 +3,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     ai::{fallback_free_catalog, fetch_live_free_models},
+    auth::{
+        resolve_effective_openrouter_key, save_user_openrouter_key, AuthUser, OptionalAuthUser,
+    },
+    error::AppError,
     models::{ModelsListResponse, OpenRouterStatusResponse},
     AppState,
 };
@@ -26,27 +30,47 @@ pub struct OpenRouterKeyStatus {
     pub masked_key: Option<String>,
 }
 
-pub async fn get_openrouter_key_status(State(state): State<AppState>) -> Json<OpenRouterKeyStatus> {
-    let key = state.config.openrouter_key();
-    let masked = if key.len() > 10 {
+fn mask_key(key: &str) -> Option<String> {
+    if key.len() > 10 {
         Some(format!("{}••••{}", &key[..6], &key[key.len() - 4..]))
     } else if !key.is_empty() {
         Some("••••••••".to_string())
     } else {
         None
-    };
+    }
+}
+
+pub async fn get_openrouter_key_status(
+    OptionalAuthUser(maybe_user): OptionalAuthUser,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Json<OpenRouterKeyStatus> {
+    let key = resolve_effective_openrouter_key(&state, &headers, maybe_user.map(|u| u.id))
+        .await
+        .unwrap_or_default();
     Json(OpenRouterKeyStatus {
         configured: !key.is_empty(),
-        masked_key: masked,
+        masked_key: mask_key(&key),
     })
 }
 
 pub async fn update_openrouter_key(
+    AuthUser(user): AuthUser,
     State(state): State<AppState>,
     Json(payload): Json<UpdateOpenRouterKeyRequest>,
-) -> Json<OpenRouterKeyStatus> {
-    state.config.set_openrouter_key(payload.api_key);
-    get_openrouter_key_status(State(state)).await
+) -> Result<Json<OpenRouterKeyStatus>, AppError> {
+    let cleaned = payload.api_key.trim().to_string();
+    save_user_openrouter_key(&state, user.id, &cleaned).await?;
+
+    // On Desktop (OS Keychain / AppData), also persist locally for the desktop shell.
+    if state.config.key_persister.is_some() || state.config.key_file_path.is_some() {
+        state.config.set_openrouter_key(cleaned.clone());
+    }
+
+    Ok(Json(OpenRouterKeyStatus {
+        configured: !cleaned.is_empty(),
+        masked_key: mask_key(&cleaned),
+    }))
 }
 
 pub async fn list_models(State(state): State<AppState>) -> Json<ModelsListResponse> {
@@ -62,11 +86,14 @@ pub async fn list_models(State(state): State<AppState>) -> Json<ModelsListRespon
 }
 
 pub async fn openrouter_status(
+    OptionalAuthUser(maybe_user): OptionalAuthUser,
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Json<OpenRouterStatusResponse> {
-    let configured = extract_request_openrouter_key(&headers).is_some()
-        || !state.config.openrouter_key().is_empty();
+    let configured =
+        resolve_effective_openrouter_key(&state, &headers, maybe_user.map(|u| u.id))
+            .await
+            .is_some();
     match fetch_live_free_models(&state.http, &state.config).await {
         Ok(models) => Json(OpenRouterStatusResponse {
             configured,

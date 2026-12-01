@@ -87,12 +87,12 @@ export function SessionWorkspaceBar({
   }
 
   return (
-    <div className="flex h-14 flex-wrap items-center justify-between gap-3 border-b border-border/75 bg-background/95 px-4 backdrop-blur-md sm:px-6">
-      <div className="flex min-w-0 items-center gap-2.5">
+    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/75 bg-background/95 px-3 py-2 backdrop-blur-md sm:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
         <SidebarToggleButton />
 
         {isEditing ? (
-          <div className="flex items-center gap-1">
+          <div className="flex min-w-0 flex-1 items-center gap-1">
             <Input
               autoFocus
               value={draftTitle}
@@ -107,7 +107,7 @@ export function SessionWorkspaceBar({
                 }
               }}
               aria-label="Edit current session title"
-              className="h-8 w-56 rounded-lg border-border bg-card px-2.5 text-sm"
+              className="h-8 w-full max-w-[220px] rounded-lg border-border bg-card px-2.5 text-sm sm:w-56"
             />
             <Button
               type="button"
@@ -116,7 +116,7 @@ export function SessionWorkspaceBar({
               disabled={isSaving}
               onClick={() => void saveTitle()}
               aria-label="Save title"
-              className="h-8 w-8 rounded-lg text-emerald-500 hover:bg-secondary"
+              className="h-8 w-8 shrink-0 rounded-lg text-emerald-500 hover:bg-secondary"
             >
               <Check className="size-4" />
             </Button>
@@ -127,7 +127,7 @@ export function SessionWorkspaceBar({
               disabled={isSaving}
               onClick={() => setIsEditing(false)}
               aria-label="Cancel edit"
-              className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-secondary"
+              className="h-8 w-8 shrink-0 rounded-lg text-muted-foreground hover:bg-secondary"
             >
               <X className="size-4" />
             </Button>
@@ -143,28 +143,28 @@ export function SessionWorkspaceBar({
             title="Click to rename chat"
             className="group inline-flex min-w-0 items-center gap-1.5 rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-secondary/60"
           >
-            <h1 className="truncate font-display text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            <h1 className="truncate font-display text-[15px] font-semibold tracking-tight text-foreground sm:text-lg">
               {displayTitle}
             </h1>
             <Pencil className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
           </button>
         ) : (
-          <h1 className="truncate font-display text-base font-semibold tracking-tight text-foreground sm:text-lg">
+          <h1 className="truncate font-display text-[15px] font-semibold tracking-tight text-foreground sm:text-lg">
             {displayTitle}
           </h1>
         )}
 
         {frameworkControl ??
           (frameworkLabel && frameworkLabel !== "Freeform" ? (
-            <span className="rounded-full border border-border bg-secondary/75 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="hidden rounded-full border border-border bg-secondary/75 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground sm:inline-flex">
               {frameworkLabel}
             </span>
           ) : null)}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
         {extraActions}
-        <nav className="flex items-center gap-1 rounded-full border border-border bg-secondary/60 p-0.5">
+        <nav className="flex items-center gap-0.5 rounded-full border border-border bg-secondary/60 p-0.5 sm:gap-1">
           {views.map((view) => {
             const Icon = view.icon;
             const ideaCount =
@@ -174,13 +174,13 @@ export function SessionWorkspaceBar({
                 key={view.href}
                 href={view.href}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition-colors",
+                  "flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] whitespace-nowrap transition-colors sm:gap-1.5 sm:px-3 sm:text-xs",
                   view.active
                     ? "bg-card font-semibold text-foreground shadow-2xs ring-1 ring-border"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon className="size-3.5" />
+                <Icon className="size-3.5 shrink-0" />
                 <span>{view.label}</span>
                 {ideaCount > 0 && (
                   <span className="rounded-full bg-secondary px-1.5 font-mono text-[10px] text-muted-foreground">
@@ -203,9 +203,9 @@ export function SessionWorkspaceBar({
               ? "Export session (Markdown, PDF, JSON)"
               : "Start chatting to enable export"
           }
-          className="h-8 rounded-full border-border bg-transparent px-3 text-xs text-foreground hover:bg-secondary disabled:text-muted-foreground"
+          className="h-7 shrink-0 rounded-full border-border bg-transparent px-2.5 text-[11px] text-foreground hover:bg-secondary disabled:text-muted-foreground sm:h-8 sm:px-3 sm:text-xs"
         >
-          <Download className="mr-1.5 size-3.5" />
+          <Download className="mr-1 size-3.5 sm:mr-1.5" />
           Export
         </Button>
       </div>

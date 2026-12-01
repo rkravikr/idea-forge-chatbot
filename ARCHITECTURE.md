@@ -53,10 +53,10 @@ flowchart LR
 ## 4. Security & Privacy Model
 
 - **Desktop Loopback Authentication (`X-Spur-Launch-Token`):** On launch, [`src-tauri/src/lib.rs`](src-tauri/src/lib.rs) generates a random 64-char hex launch token, injects it into the WebView via `window.__SPUR_LAUNCH_TOKEN__`, and enforces it in Axum middleware (`require_loopback_token`) on all API routes (excluding `/health` and `OPTIONS` preflight). Other local processes or untrusted pages cannot call `127.0.0.1:<port>` APIs without the token.
-- **Zero Server-Side API Key Storage:**
-  - **Desktop:** Stored in the OS Credential Manager (Windows Credential Locker / macOS Keychain / Linux Secret Service) via the `keyring` crate, never in SQLite user tables. Legacy plaintext `openrouter.key` files are automatically migrated and removed on startup.
-  - **Web:** Stored only in the user's browser (`localStorage`) and transmitted per request over HTTPS via `X-OpenRouter-Api-Key`. Hosted databases never store user API keys.
-  - **Upstream Tradeoff:** While Spur never stores your key on a server, third-party `:free` providers on OpenRouter may retain or review prompts under their own terms.
+- **Encrypted API Key Sync & OS Keyring:**
+  - **Cross-Device Account Sync:** User-entered OpenRouter API keys are encrypted at rest with **AES-256-GCM** (per-record 96-bit random nonce, SHA-256 key derived from `SECRET_KEY`) in `users.openrouter_api_key_enc`, so signing in on Desktop, Laptop, or Mobile works seamlessly without re-entering keys.
+  - **Desktop:** Also persisted in the OS Credential Manager (Windows Credential Locker / macOS Keychain / Linux Secret Service) via the `keyring` crate; legacy plaintext `openrouter.key` files are automatically migrated and removed on startup.
+  - **Upstream Tradeoff:** Keys are never exposed unencrypted in logs or client listings, though third-party `:free` providers on OpenRouter may retain or review prompts under their own terms.
 - **Dual Cookie + Bearer JWT Sessions:** `/api/auth/register` and `/api/auth/login` set an `httpOnly` cookie **and** return `access_token` (`Authorization: Bearer`), ensuring reliable authentication across cross-site Tauri WebView2 (`http://tauri.localhost` → `127.0.0.1`) and cross-origin Web deployments (Vercel → Render/Railway) even when third-party cookies are withheld.
 - **Auth Rate Limiting & Secret Hygiene:**
   - `AuthRateLimiter` caps `/api/auth/login` and `/api/auth/register` per client/email sliding window (`15` requests / `60s`, returning HTTP `429`).

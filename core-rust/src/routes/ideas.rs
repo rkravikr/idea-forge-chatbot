@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use crate::{
     ai::{complete_free, validate_free_model_id},
-    auth::AuthUser,
+    auth::{resolve_effective_openrouter_key, AuthUser},
     db::{db_uuid, parse_uuid},
     error::AppError,
     models::{
@@ -18,7 +18,6 @@ use crate::{
         MessageResponse, MindMapBranch, MindMapEdge, MindMapNode, MindMapNodeData, MindMapResponse,
     },
     prompts::{build_idea_extraction_messages, build_mindmap_clustering_messages},
-    routes::models::extract_request_openrouter_key,
     routes::sessions::load_owned_session,
     AppState,
 };
@@ -454,7 +453,7 @@ pub async fn extract_ideas(
     headers: HeaderMap,
     Json(payload): Json<IdeaExtractRequest>,
 ) -> Result<Json<IdeaExtractResponse>, AppError> {
-    let api_key_override = extract_request_openrouter_key(&headers);
+    let api_key_override = resolve_effective_openrouter_key(&state, &headers, Some(user.id)).await;
     let sid = parse_uuid(&session_id)?;
     let session = load_owned_session(&state, sid, user.id).await?;
     let max_ideas = payload.max_ideas.unwrap_or(8).clamp(1, 20);
@@ -764,7 +763,7 @@ pub async fn organize_mindmap_ai(
     headers: HeaderMap,
     Json(payload): Json<MindMapGenerateRequest>,
 ) -> Result<Json<MindMapResponse>, AppError> {
-    let api_key_override = extract_request_openrouter_key(&headers);
+    let api_key_override = resolve_effective_openrouter_key(&state, &headers, Some(user.id)).await;
     let sid = parse_uuid(&session_id)?;
     let session = load_owned_session(&state, sid, user.id).await?;
     let mut ideas: Vec<IdeaPublic> = load_session_ideas(&state, sid)

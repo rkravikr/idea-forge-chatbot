@@ -1,3 +1,7 @@
+use aes_gcm::{
+    aead::{Aead, KeyInit},
+    Aes256Gcm, Nonce,
+};
 use axum::{
     extract::{FromRequestParts, State},
     http::{header, request::Parts, HeaderMap, HeaderValue, StatusCode},
@@ -10,6 +14,7 @@ use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::sync::OnceLock;
 use uuid::Uuid;
 
@@ -121,6 +126,127 @@ impl FromRequestParts<AppState> for AuthUser {
             .await?
             .ok_or_else(|| AppError::Unauthorized("User account not found".into()))?;
         Ok(Self(user))
+    }
+}
+
+pub struct OptionalAuthUser(pub Option<UserPublic>);
+
+impl FromRequestParts<AppState> for OptionalAuthUser {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let Some(token) = extract_token(&parts.headers, &state.config.auth_cookie_name) else {
+            return Ok(Self(None));
+        };
+        let Ok(user_id) = decode_access_token(&token, state) else {
+            return Ok(Self(None));
+        };
+        let user = load_user_by_id(state, user_id).await.ok().flatten();
+        Ok(Self(user))
+    }
+}
+
+fn derive_aes_key(secret: &str) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    hasher.update(b"spur.openrouter.key.v1:");
+    hasher.update(secret.as_bytes());
+    hasher.finalize().into()
+}
+
+pub fn encrypt_user_secret(secret: &str, plaintext: &str) -> Result<String, AppError> {
+    let key = derive_aes_key(secret);
+    let cipher = Aes256Gcm::new_from_slice(&key)
+        .map_err(|e| AppError::Internal(format!("Cipher init failed: {e}")))?;
+    let nonce_uuid = Uuid::new_v4();
+    let nonce_bytes = &nonce_uuid.as_bytes()[..12];
+    let nonce = Nonce::from_slice(nonce_bytes);
+    let encrypted = cipher
+        .encrypt(nonce, plaintext.as_bytes())
+        .map_err(|e| AppError::Internal(format!("Secret encryption failed: {e}")))?;
+    let mut payload = Vec::with_capacity(12 + encrypted.len());
+    payload.extend_from_slice(nonce_bytes);
+    payload.extend_from_slice(&encrypted);
+    Ok(format!(
+        "v1:{}",
+        base64::engine::general_purpose::STANDARD.encode(payload)
+    ))
+}
+
+pub fn decrypt_user_secret(secret: &str, encoded: &str) -> Option<String> {
+    let b64 = encoded.strip_prefix("v1:")?;
+    let raw = base64::engine::general_purpose::STANDARD.decode(b64).ok()?;
+    if raw.len() <= 12 {
+        return None;
+    }
+    let (nonce_bytes, ciphertext) = raw.split_at(12);
+    let key = derive_aes_key(secret);
+    let cipher = Aes256Gcm::new_from_slice(&key).ok()?;
+    let plaintext = cipher
+        .decrypt(Nonce::from_slice(nonce_bytes), ciphertext)
+        .ok()?;
+    String::from_utf8(plaintext).ok()
+}
+
+pub async fn load_user_openrouter_key(state: &AppState, user_id: Uuid) -> Option<String> {
+    let row: Option<(Option<String>,)> = sqlx::query_as(
+        "SELECT openrouter_api_key_enc FROM users WHERE id = ? LIMIT 1",
+    )
+    .bind(db_uuid(user_id))
+    .fetch_optional(&state.pool)
+    .await
+    .ok()?;
+    let enc = row?.0?;
+    decrypt_user_secret(&state.config.secret_key, &enc)
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+pub async fn save_user_openrouter_key(
+    state: &AppState,
+    user_id: Uuid,
+    api_key: &str,
+) -> Result<(), AppError> {
+    let cleaned = api_key.trim();
+    let stored = if cleaned.is_empty() {
+        None
+    } else {
+        Some(encrypt_user_secret(&state.config.secret_key, cleaned)?)
+    };
+    sqlx::query("UPDATE users SET openrouter_api_key_enc = ?, updated_at = ? WHERE id = ?")
+        .bind(stored)
+        .bind(now_iso())
+        .bind(db_uuid(user_id))
+        .execute(&state.pool)
+        .await?;
+    Ok(())
+}
+
+pub async fn resolve_effective_openrouter_key(
+    state: &AppState,
+    headers: &HeaderMap,
+    user_id: Option<Uuid>,
+) -> Option<String> {
+    if let Some(hdr) = headers
+        .get("x-openrouter-api-key")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+    {
+        return Some(hdr);
+    }
+    if let Some(uid) = user_id {
+        if let Some(user_key) = load_user_openrouter_key(state, uid).await {
+            return Some(user_key);
+        }
+    }
+    let server_key = state.config.openrouter_key();
+    if server_key.is_empty() {
+        None
+    } else {
+        Some(server_key)
     }
 }
 
