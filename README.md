@@ -4,9 +4,9 @@
 
 # Spur
 
-### *A calm canvas for your loudest breakthroughs.*
+### *Quiet focus for your boldest breakthroughs.*
 
-An editorial, distraction-free AI brainstorming studio built to capture unstructured sparks, challenge blind spots with structured cognitive lenses, and crystallize thoughts into **Kanban Idea Boards** and **Spatial Mind Maps** — powered exclusively by **verified `$0` OpenRouter free models**.
+A clean, distraction-free AI brainstorming workspace built to capture raw hunches, challenge blind spots with structured cognitive lenses, and crystallize concepts into **Kanban Idea Boards** and **Spatial Mind Maps** — powered exclusively by **verified `$0` OpenRouter free models**.
 
 <p>
   <a href="#-live-visual-tour"><img src="https://img.shields.io/badge/UI-Matte_Obsidian_%26_Daylight-0f0f12?style=for-the-badge" alt="Matte Obsidian & Daylight Dual Theme" /></a>
@@ -60,8 +60,9 @@ Click any panel below to inspect live views of Spur's workspace:
 <br />
 <ul>
   <li><strong>Real-Time SSE Streaming:</strong> Smooth token streaming via FastAPI with pre-token automatic free-model fallback when upstream free providers rate-limit.</li>
-  <li><strong>Quiet Focus Layout:</strong> Full-height session rail (<code>276px</code>) with Pin/Rename/Archive/Delete controls, single bottom Profile + Settings dock, unboxed AI prose across a generous <code>max-w-5xl</code> canvas, and a floating bottom composer with compact mode toggle beside Send.</li>
-  <li><strong>Inline AI Extraction:</strong> Configure <em>Auto-extract</em> or model defaults inside Settings, or click <strong>Extract Ideas</strong> directly beneath any assistant message.</li>
+  <li><strong>Minimal Obsidian Workspace:</strong> Full-height session rail (<code>276px</code>) with <strong>Pin, Rename, Archive, and Delete</strong> controls, a dedicated bottom Profile + single Settings dock, unboxed AI prose across a generous <code>max-w-5xl</code> canvas, and a compact mode toggle menu tucked cleanly left of Send.</li>
+  <li><strong>Distraction-Free Navigation &amp; Settings:</strong> Unified top-right <strong>Quick Jump (<code>Ctrl+K</code>)</strong> command palette plus consolidated workspace preferences (Light/Dark theme, OpenRouter free model default, Auto-extract, and model badge visibility) inside <strong>Settings</strong>.</li>
+  <li><strong>Inline AI Extraction:</strong> Auto-extract after replies or click <strong>Extract Ideas</strong> beneath any assistant message to populate the session Idea Board.</li>
 </ul>
 <div align="center">
   <img src="docs/assets/chat-studio.png" alt="Spur Chat Studio with SCAMPER Lens" width="860" />
@@ -170,7 +171,7 @@ chatbot/
 │   ├── public/spur-logo.svg     # Standalone brand vector mark
 │   └── src/
 │       ├── app/                 # App Router pages (/, /login, /register, /chat, /ideas, /mindmap, /settings) + custom favicons
-│       └── components/          # brand/SpurMark, landing, auth, chat, ideas, mindmap, templates, theme, layout
+│       └── components/          # brand/SpurMark, landing, auth, chat, frameworks, ideas, mindmap, settings, sidebar, templates, theme, layout
 ├── docs/assets/                 # Screenshots & animated tour GIF for documentation
 ├── .env.example                 # Root environment configuration template
 ├── PLAN.md                      # 12-phase engineering architecture blueprint
@@ -257,7 +258,7 @@ npm run dev
 | **Health** | `GET /health`, `GET /api/health` | App identity (`Spur`), environment & SQLite connectivity check |
 | **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` | Bcrypt auth & `httpOnly` JWT cookie session management |
 | **Models** | `GET /api/models`, `GET /api/models/status` | Live verified `$0` OpenRouter free models catalog & API key readiness |
-| **Sessions** | `GET/POST /api/sessions`, `GET/PATCH/DELETE /api/sessions/{id}` | Create, rename, archive, search, and switch brainstorming workspaces |
+| **Sessions** | `GET/POST /api/sessions`, `GET/PATCH/DELETE /api/sessions/{id}` | Create, pin, rename, archive, delete, search, and switch brainstorming workspaces |
 | **Chat & AI** | `GET /api/sessions/{id}/messages`, `POST /api/chat/stream`, `POST /api/chat/refine` | History retrieval, SSE streaming with auto-fallback, and idea refinement |
 | **Ideas & Mind Map** | `GET/POST /api/sessions/{id}/ideas`, `POST .../ideas/extract`, `PATCH/DELETE /api/ideas/{id}`, `GET /api/sessions/{id}/mindmap`, `POST .../mindmap/ai` | CRUD, AI/heuristic extraction, graph JSON, and AI thematic clustering |
 | **Templates** | `GET/POST /api/templates`, `DELETE /api/templates/{id}` | Seeded built-in templates & user-authored custom templates |
@@ -272,7 +273,7 @@ npm run dev
 | Shortcut | Action |
 | :--- | :--- |
 | `Ctrl + K` / `Cmd + K` | Open **Quick Jump Command Palette** *(switch sessions, views, or start lenses)* |
-| `Enter` | Send brainstorm prompt in Chat *(or `Ctrl/Cmd + Enter` on Landing composer)* |
+| `Enter` | Send brainstorm prompt in Chat *(or launch quick preview from Landing composer)* |
 | `Shift + Enter` | Insert newline inside prompt composer |
 | `Escape` | Close active modal / palette / drawer |
 
