@@ -313,7 +313,14 @@ pub async fn register(
     let mut headers = HeaderMap::new();
     headers.insert(header::SET_COOKIE, set_auth_cookie_header(&state, &token));
 
-    Ok((StatusCode::CREATED, headers, Json(AuthResponse { user })))
+    Ok((
+        StatusCode::CREATED,
+        headers,
+        Json(AuthResponse {
+            user,
+            access_token: token,
+        }),
+    ))
 }
 
 pub async fn login(
@@ -348,7 +355,14 @@ pub async fn login(
     let mut headers = HeaderMap::new();
     headers.insert(header::SET_COOKIE, set_auth_cookie_header(&state, &token));
 
-    Ok((StatusCode::OK, headers, Json(AuthResponse { user })))
+    Ok((
+        StatusCode::OK,
+        headers,
+        Json(AuthResponse {
+            user,
+            access_token: token,
+        }),
+    ))
 }
 
 pub async fn logout(State(state): State<AppState>) -> impl IntoResponse {

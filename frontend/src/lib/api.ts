@@ -67,6 +67,30 @@ function extractErrorMessage(detail: unknown, status: number): string {
 }
 
 const LOCAL_OPENROUTER_KEY_STORAGE = "spur.openrouter_api_key";
+const ACCESS_TOKEN_STORAGE = "spur.access_token";
+
+export function getAccessToken(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return (window.localStorage.getItem(ACCESS_TOKEN_STORAGE) ?? "").trim();
+  } catch {
+    return "";
+  }
+}
+
+export function setAccessToken(token: string): void {
+  if (typeof window === "undefined") return;
+  const cleaned = token.trim();
+  try {
+    if (!cleaned) {
+      window.localStorage.removeItem(ACCESS_TOKEN_STORAGE);
+    } else {
+      window.localStorage.setItem(ACCESS_TOKEN_STORAGE, cleaned);
+    }
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
 
 export function getLocalOpenRouterKey(): string {
   if (typeof window === "undefined") return "";
@@ -101,6 +125,10 @@ export function maskOpenRouterKey(apiKey: string): string | null {
 }
 
 function applySecurityHeaders(headers: Headers): void {
+  const accessToken = getAccessToken();
+  if (accessToken && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
+  }
   const localKey = getLocalOpenRouterKey();
   if (localKey && !headers.has("X-OpenRouter-Api-Key")) {
     headers.set("X-OpenRouter-Api-Key", localKey);
@@ -152,30 +180,49 @@ export async function getHealth(): Promise<HealthStatus> {
 }
 
 export async function registerUser(payload: RegisterPayload): Promise<AuthResponse> {
-  return apiFetch<AuthResponse>("/api/auth/register", {
+  const res = await apiFetch<AuthResponse>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+  if (res.access_token) {
+    setAccessToken(res.access_token);
+  }
+  return res;
 }
 
 export async function loginUser(payload: LoginPayload): Promise<AuthResponse> {
-  return apiFetch<AuthResponse>("/api/auth/login", {
+  const res = await apiFetch<AuthResponse>("/api/auth/login", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+  if (res.access_token) {
+    setAccessToken(res.access_token);
+  }
+  return res;
 }
 
 export async function logoutUser(): Promise<MessageResponse> {
-  return apiFetch<MessageResponse>("/api/auth/logout", {
-    method: "POST",
-  });
+  try {
+    return await apiFetch<MessageResponse>("/api/auth/logout", {
+      method: "POST",
+    });
+  } finally {
+    setAccessToken("");
+  }
 }
 
 export async function getCurrentUser(): Promise<User> {
-  return apiFetch<User>("/api/auth/me", {
-    method: "GET",
-    cache: "no-store",
-  });
+  try {
+    return await apiFetch<User>("/api/auth/me", {
+      method: "GET",
+      cache: "no-store",
+    });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      setAccessToken("");
+    }
+    throw err;
+  }
 }
 
 export async function updateProfile(payload: UpdateProfilePayload): Promise<User> {

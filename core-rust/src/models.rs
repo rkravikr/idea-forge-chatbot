@@ -141,6 +141,7 @@ pub struct UserPublic {
 #[derive(Debug, Clone, Serialize)]
 pub struct AuthResponse {
     pub user: UserPublic,
+    pub access_token: String,
 }
 
 #[derive(Debug, Clone, Serialize)]

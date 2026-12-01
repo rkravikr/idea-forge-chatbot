@@ -41,6 +41,7 @@ export interface LoginPayload {
 
 export interface AuthResponse {
   user: User;
+  access_token?: string;
 }
 
 export interface MessageResponse {

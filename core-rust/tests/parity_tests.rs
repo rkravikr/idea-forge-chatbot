@@ -497,6 +497,23 @@ async fn security_loopback_token_secret_guard_and_rate_limit() {
         .await
         .unwrap();
     assert_eq!(reg.status(), StatusCode::CREATED);
+    let reg_body = json_body(reg).await;
+    let bearer_token = reg_body["access_token"].as_str().unwrap().to_string();
+
+    // Bearer JWT works across cross-site WebView2 / Vercel origins without cookies
+    let bearer_sessions = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/sessions")
+                .header("x-spur-launch-token", "launch-secret-token-xyz")
+                .header(header::AUTHORIZATION, format!("Bearer {bearer_token}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(bearer_sessions.status(), StatusCode::OK);
 
     // 3. Login rate limiter rejects after 15 attempts within window
     for idx in 0..16 {

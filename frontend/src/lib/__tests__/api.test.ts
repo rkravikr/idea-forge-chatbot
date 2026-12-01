@@ -3,9 +3,11 @@ import {
   ApiError,
   apiFetch,
   buildApiUrl,
+  getAccessToken,
   getHealth,
   getLocalOpenRouterKey,
   maskOpenRouterKey,
+  setAccessToken,
   setLocalOpenRouterKey,
 } from "@/lib/api";
 import {
@@ -109,7 +111,9 @@ describe("api client", () => {
     });
 
     setLocalOpenRouterKey("sk-or-v1-localtest987654");
+    setAccessToken("jwt-access-token-abc");
     expect(getLocalOpenRouterKey()).toBe("sk-or-v1-localtest987654");
+    expect(getAccessToken()).toBe("jwt-access-token-abc");
     expect(maskOpenRouterKey("sk-or-v1-localtest987654")).toBe("sk-or-••••7654");
 
     const fetchMock = vi.fn().mockResolvedValue(
@@ -123,10 +127,13 @@ describe("api client", () => {
     await apiFetch("/api/models/status");
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = init.headers as Headers;
+    expect(headers.get("Authorization")).toBe("Bearer jwt-access-token-abc");
     expect(headers.get("X-OpenRouter-Api-Key")).toBe("sk-or-v1-localtest987654");
     expect(headers.get("X-Spur-Launch-Token")).toBe("launch-token-123");
 
     setLocalOpenRouterKey("");
+    setAccessToken("");
     expect(getLocalOpenRouterKey()).toBe("");
+    expect(getAccessToken()).toBe("");
   });
 });
