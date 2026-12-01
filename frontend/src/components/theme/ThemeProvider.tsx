@@ -9,8 +9,9 @@ import {
 
 export type ThemeMode = "light" | "dark";
 
-export const THEME_STORAGE_KEY = "ideaforge_theme";
-const THEME_CHANGE_EVENT = "ideaforge-theme-change";
+export const THEME_STORAGE_KEY = "spur_theme";
+const LEGACY_THEME_STORAGE_KEY = "ideaforge_theme";
+const THEME_CHANGE_EVENT = "spur-theme-change";
 
 interface ThemeContextValue {
   theme: ThemeMode;
@@ -34,7 +35,9 @@ function getThemeSnapshot(): ThemeMode {
   }
   if (typeof window !== "undefined") {
     try {
-      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      const saved =
+        window.localStorage.getItem(THEME_STORAGE_KEY) ||
+        window.localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
       if (saved === "dark" || saved === "light") {
         return saved;
       }

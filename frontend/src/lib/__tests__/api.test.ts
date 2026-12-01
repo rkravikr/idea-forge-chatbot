@@ -9,8 +9,8 @@ import {
 } from "@/lib/constants";
 
 describe("constants", () => {
-  it("exposes centralized temporary branding and curated models", () => {
-    expect(APP_NAME).toBe("IdeaForge");
+  it("exposes centralized branding and curated models", () => {
+    expect(APP_NAME).toBe("Spur");
     expect(API_BASE_URL).toBe("http://localhost:3001");
     expect(CURATED_FREE_MODELS.some((m) => m.id === "auto")).toBe(true);
     expect(CURATED_FREE_MODELS.some((m) => m.id === "openrouter/free")).toBe(true);
@@ -34,7 +34,7 @@ describe("api client", () => {
       new Response(
         JSON.stringify({
           status: "ok",
-          app: "IdeaForge",
+          app: "Spur",
           environment: "development",
           database: "connected",
         }),
@@ -49,7 +49,7 @@ describe("api client", () => {
     const health = await getHealth();
     expect(health).toEqual({
       status: "ok",
-      app: "IdeaForge",
+      app: "Spur",
       environment: "development",
       database: "connected",
     });

@@ -1,12 +1,11 @@
 import type { FrameworkType, FreeModelInfo } from "@/types";
 
 /**
- * Centralized application metadata.
- * APP_NAME uses the temporary working placeholder "IdeaForge" until final
- * product branding is selected. Update NEXT_PUBLIC_APP_NAME in env to rename.
+ * Centralized application metadata for Spur.
+ * Override NEXT_PUBLIC_APP_NAME in env if deploying a custom instance.
  */
 export const APP_NAME =
-  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "IdeaForge";
+  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Spur";
 
 export const APP_DESCRIPTION =
   "AI-powered brainstorming studio for structured ideation, idea refinement, and mind mapping.";

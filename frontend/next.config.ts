@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_APP_NAME:
       process.env.NEXT_PUBLIC_APP_NAME ||
       rootEnv.NEXT_PUBLIC_APP_NAME ||
-      "IdeaForge",
+      "Spur",
   },
   turbopack: {
     rules: {

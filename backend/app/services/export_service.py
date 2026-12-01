@@ -71,7 +71,7 @@ class ExportBundle:
 
 def build_export_filename(session_title: str, extension: str) -> str:
     """Create a clean ASCII download filename derived from app name & session title."""
-    app_slug = re.sub(r"[^a-z0-9]+", "-", settings.APP_NAME.lower()).strip("-") or "ideaforge"
+    app_slug = re.sub(r"[^a-z0-9]+", "-", settings.APP_NAME.lower()).strip("-") or "spur"
     raw_ascii = (
         unicodedata.normalize("NFKD", session_title or "session")
         .encode("ascii", "ignore")

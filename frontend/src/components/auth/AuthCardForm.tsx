@@ -14,6 +14,7 @@ import {
   Loader2,
   Sparkles,
 } from "lucide-react";
+import { SpurMark } from "@/components/brand/SpurMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,9 +31,9 @@ const SHOWCASE_SLIDES = [
   {
     eyebrow: "01 · Capture Raw Sparks",
     headline: "Capturing Sparks,",
-    accent: "Forging Clarity.",
+    accent: "Igniting Clarity.",
     caption:
-      "Dump unstructured hunches in calm silence while IdeaForge weaves them into clear conceptual threads.",
+      `Dump unstructured hunches in calm silence while ${APP_NAME} weaves them into clear conceptual threads.`,
   },
   {
     eyebrow: "02 · Deliberate Lenses",
@@ -143,7 +144,7 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
 
   return (
     <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--composer-shadow)] lg:grid-cols-12">
-      {/* Left Visual Showcase Panel (IdeaForge Atmospheric Sculptural Canvas) */}
+      {/* Left Visual Showcase Panel (Spur Atmospheric Sculptural Canvas) */}
       <div className="p-3 lg:col-span-5">
         <div className="relative flex min-h-[260px] h-full flex-col justify-between overflow-hidden rounded-2xl border border-black/10 bg-[#171513] p-6 text-[#f4f1ea] dark:border-white/[0.08] dark:bg-[#100f0e] sm:p-7 lg:min-h-[560px]">
           {/* Sculptural Layered Horizon & Warm Copper-Amber Atmosphere */}
@@ -194,9 +195,11 @@ export function AuthCardForm({ mode }: AuthCardFormProps) {
           {/* Top Bar inside Showcase */}
           <div className="relative z-10 flex items-center justify-between gap-3">
             <Link href="/" className="group flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 backdrop-blur-sm">
-                <span className="size-2 rotate-45 rounded-[2px] bg-[#d98a63]" />
-              </span>
+              <SpurMark
+                variant="badge"
+                size="sm"
+                className="transition-transform duration-200 group-hover:scale-105"
+              />
               <span className="font-serif text-lg font-medium tracking-tight text-[#f4f1ea]">
                 {APP_NAME}
               </span>

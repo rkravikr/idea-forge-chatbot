@@ -1,9 +1,8 @@
-# 🧠 IdeaForge — Architecture & Design Plan
+# Spur — Architecture & Design Plan
 
-> **Working name: "IdeaForge"** — This is a **temporary placeholder name**. The
-> final product name, logo, branding, color identity, and marketing copy will be
-> decided later. All references to "IdeaForge" in code (env vars, page titles,
-> metadata) should be centralized so a single rename propagates everywhere.
+> **Platform Name: "Spur"** — Centralized across `.env` (`APP_NAME`,
+> `NEXT_PUBLIC_APP_NAME`), `backend/app/config.py`, and
+> `frontend/src/lib/constants.ts`.
 
 > **A full-featured, AI-powered brainstorming and idea generator chatbot.**
 > Built with Next.js · FastAPI · OpenRouter · SQLite · shadcn/ui
@@ -35,7 +34,7 @@
 | Aspect              | Decision                                                   |
 | ------------------- | ---------------------------------------------------------- |
 | **Product**         | AI-powered brainstorming & idea generation chatbot         |
-| **Name**            | _IdeaForge_ (temporary — TBD, see branding note above)    |
+| **Name**            | **Spur**                                                   |
 | **AI Backend**      | OpenRouter free models (auto-select best available)        |
 | **Frontend**        | Next.js 14+ (App Router) — UI only                        |
 | **Backend**         | FastAPI (Python) — all logic, AI, DB, auth                 |
@@ -187,7 +186,7 @@ async def stream_chat(messages, model):
         stream=True,
         extra_headers={
             "HTTP-Referer": "http://localhost:3000",
-            "X-Title": "IdeaForge",
+            "X-Title": "Spur",
         },
     )
     async for chunk in response:
@@ -391,7 +390,7 @@ Template (standalone, seeded at startup)
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│  🧠 IdeaForge (temp)                       [Model ▾] [User] [⚙️]   │
+│  ✦ Spur                                    [Model ▾] [User] [⚙️]   │
 │  ─────────────────────────────────────────────────────────────────── │
 ├─────────────────┬────────────────────────────────────────────────────┤
 │                 │                                                    │
@@ -477,7 +476,7 @@ Template (standalone, seeded at startup)
 ┌────────────────────────────────────────────────────────────┐
 │                    BASE SYSTEM PROMPT                      │
 │                                                            │
-│  "You are IdeaForge, a creative brainstorming assistant.   │
+│  "You are Spur, a creative brainstorming assistant.        │
 │   Your role is to help users generate, refine, and         │
 │   evaluate ideas. Be creative, specific, and actionable.   │
 │   Format ideas with clear titles and descriptions.         │
@@ -951,7 +950,7 @@ e:\Projects\chatbot\
 # .env (root — shared)
 
 # App
-APP_NAME=IdeaForge                     # Temporary name — will change
+APP_NAME=Spur
 APP_ENV=development
 
 # Backend
@@ -966,7 +965,7 @@ DEFAULT_MODEL=auto                      # 'auto' for smart selection
 
 # Frontend
 NEXT_PUBLIC_API_URL=http://localhost:3001
-NEXT_PUBLIC_APP_NAME=IdeaForge         # Temporary name — will change
+NEXT_PUBLIC_APP_NAME=Spur
 ```
 
 ---

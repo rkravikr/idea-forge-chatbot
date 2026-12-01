@@ -30,10 +30,10 @@ describe("export API helpers", () => {
   it("extracts attachment filenames cleanly from Content-Disposition headers", () => {
     expect(
       parseContentDispositionFilename(
-        'attachment; filename="ideaforge-campus-cafe.pdf"',
+        'attachment; filename="spur-campus-cafe.pdf"',
         "fallback.pdf"
       )
-    ).toBe("ideaforge-campus-cafe.pdf");
+    ).toBe("spur-campus-cafe.pdf");
     expect(
       parseContentDispositionFilename(
         "attachment; filename=session.md",

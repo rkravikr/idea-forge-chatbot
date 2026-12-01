@@ -18,5 +18,5 @@ def test_memory_sqlite_url_preserved() -> None:
 
 def test_app_name_centralized_default() -> None:
     cfg = Settings()
-    assert cfg.APP_NAME == "IdeaForge"
+    assert cfg.APP_NAME == "Spur"
     assert Path(ROOT_DIR).exists()

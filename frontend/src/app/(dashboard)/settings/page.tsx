@@ -52,7 +52,7 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-2 p-4 pt-1 text-xs text-muted-foreground">
             <div className="flex items-center justify-between border-b border-border/60 pb-2">
-              <span>Current Working Name</span>
+              <span>Platform Name</span>
               <span className="font-mono text-foreground">{APP_NAME}</span>
             </div>
             <p className="leading-relaxed">

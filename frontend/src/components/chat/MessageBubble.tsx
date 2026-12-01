@@ -2,7 +2,8 @@
 
 import { Fragment } from "react";
 import Link from "next/link";
-import { Bot, Lightbulb, Loader2, Sparkles, User } from "lucide-react";
+import { Lightbulb, Loader2, Sparkles, User } from "lucide-react";
+import { SpurMark } from "@/components/brand/SpurMark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -94,9 +95,7 @@ export function MessageBubble({
   return (
     <Card className="rounded-2xl border-border bg-card shadow-2xs transition-colors hover:border-[var(--editorial-accent-border)]">
       <CardContent className="flex items-start gap-3.5 p-4 sm:p-5">
-        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-[var(--editorial-accent-border)] bg-[var(--editorial-accent-soft)]">
-          <Bot className="size-3.5 text-[var(--editorial-accent)]" />
-        </div>
+        <SpurMark variant="accent" size="sm" className="shrink-0" />
 
         <div className="min-w-0 flex-1 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">

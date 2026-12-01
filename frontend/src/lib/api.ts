@@ -446,7 +446,7 @@ export async function downloadSessionExport(
   const ext = format === "markdown" ? "md" : format;
   const filename = parseContentDispositionFilename(
     response.headers.get("content-disposition"),
-    `ideaforge-export.${ext}`
+    `spur-export.${ext}`
   );
   const blob = await response.blob();
   const objectUrl = URL.createObjectURL(blob);

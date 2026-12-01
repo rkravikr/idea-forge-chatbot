@@ -24,7 +24,7 @@ const newsreader = Newsreader({
   style: ["normal", "italic"],
 });
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("ideaforge_theme");if(t==="dark"){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}else{document.documentElement.classList.remove("dark");document.documentElement.style.colorScheme="light";}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("spur_theme")||localStorage.getItem("ideaforge_theme");if(t==="dark"){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}else{document.documentElement.classList.remove("dark");document.documentElement.style.colorScheme="light";}}catch(e){}})();`;
 
 export const metadata: Metadata = {
   title: {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { SpurMark } from "@/components/brand/SpurMark";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +38,7 @@ const FRAMEWORK_PILLARS = [
   {
     num: "01",
     title: "Rigorous Socratic Pressure",
-    body: "IdeaForge doesn’t just agree; it probes your logical leaps, flags unvalidated assumptions, and exposes blind spots before you commit time or capital.",
+    body: `${APP_NAME} doesn’t just agree; it probes your logical leaps, flags unvalidated assumptions, and exposes blind spots before you commit time or capital.`,
   },
   {
     num: "02",
@@ -128,13 +129,14 @@ export function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-border/75 bg-background/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="group flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-lg border border-border bg-card shadow-xs transition-colors group-hover:border-[var(--editorial-accent-border)]">
-              <span className="size-2.5 rotate-45 rounded-[2px] bg-foreground transition-colors group-hover:bg-[var(--editorial-accent)]" />
-            </span>
+            <SpurMark
+              variant="badge"
+              size="md"
+              className="transition-transform duration-200 group-hover:scale-105"
+            />
             <span className="font-serif text-xl font-medium tracking-tight text-foreground sm:text-2xl">
               {APP_NAME}
             </span>
-            <span className="size-1.5 rounded-full bg-[var(--editorial-accent)]" />
           </Link>
 
           <nav
@@ -590,7 +592,7 @@ export function LandingPage() {
       <footer className="border-t border-border/75 px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-xs text-muted-foreground sm:flex-row">
           <div className="flex items-center gap-2.5">
-            <span className="size-2.5 rotate-45 rounded-[2px] bg-foreground" />
+            <SpurMark variant="inline" size="xs" className="text-foreground" />
             <span className="font-serif text-base font-medium text-foreground">
               {APP_NAME}
             </span>

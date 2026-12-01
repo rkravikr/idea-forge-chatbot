@@ -11,11 +11,9 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
 class Settings(BaseSettings):
-    """Centralized runtime settings.
+    """Centralized runtime settings for Spur.
 
-    Note: APP_NAME defaults to the temporary placeholder name "IdeaForge".
-    Update APP_NAME in .env (and NEXT_PUBLIC_APP_NAME for frontend) when
-    final branding is chosen.
+    APP_NAME can be overridden via .env (and NEXT_PUBLIC_APP_NAME for frontend).
     """
 
     model_config = SettingsConfigDict(
@@ -24,7 +22,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    APP_NAME: str = "IdeaForge"
+    APP_NAME: str = "Spur"
     APP_ENV: str = "development"
 
     BACKEND_PORT: int = 3001

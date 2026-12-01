@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Menu, Search, Settings } from "lucide-react";
+import { SpurMark } from "@/components/brand/SpurMark";
 import { Button } from "@/components/ui/button";
 import { ModelSelector } from "@/components/layout/ModelSelector";
 import { UserMenu } from "@/components/layout/UserMenu";
@@ -35,9 +36,11 @@ export function Header({
           href="/chat"
           className="group flex items-center gap-2.5 rounded-lg px-1.5 py-1 transition-colors hover:bg-secondary/70"
         >
-          <span className="flex size-7 items-center justify-center rounded-lg border border-border bg-card shadow-xs transition-colors group-hover:border-[var(--editorial-accent-border)]">
-            <span className="size-2.5 rotate-45 rounded-[2px] bg-foreground transition-colors group-hover:bg-[var(--editorial-accent)]" />
-          </span>
+          <SpurMark
+            variant="badge"
+            size="sm"
+            className="transition-transform duration-200 group-hover:scale-105"
+          />
           <span className="font-serif text-xl font-medium tracking-tight text-foreground">
             {APP_NAME}
           </span>
