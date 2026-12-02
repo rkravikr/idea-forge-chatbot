@@ -51,3 +51,7 @@ Thumbs.db
 PLAN.md
 PROGRESS_LOG.md
 RUST_TAURI_PLAN.md
+
+# Video Showcase Pipeline & Rendered Assets (kept local, excluded from GitHub)
+video-studio/
+videos/

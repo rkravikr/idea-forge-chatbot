@@ -9,6 +9,8 @@
 A unified **Web & Native Desktop (Tauri 2.0 + Rust)** AI brainstorming workspace built to capture raw hunches, pressure-test them with cognitive lenses, and turn conversations into **Kanban Idea Boards** and **Spatial Mind Maps** — powered exclusively by **verified `$0` OpenRouter free models**.
 
 <p>
+  <a href="https://idea-forge-chatbot.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Web App" /></a>
+  <a href="https://www.youtube.com/watch?v=MGuXyDLHOOk"><img src="https://img.shields.io/badge/Watch_Demo-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch Demo on YouTube" /></a>
   <a href="https://github.com/rkravikr/idea-forge-chatbot/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/rkravikr/idea-forge-chatbot/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI Status" /></a>
   <a href="https://github.com/rkravikr/idea-forge-chatbot/releases"><img src="https://img.shields.io/github/v/release/rkravikr/idea-forge-chatbot?style=for-the-badge&label=Release" alt="Latest Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT License" /></a>
@@ -16,6 +18,8 @@ A unified **Web & Native Desktop (Tauri 2.0 + Rust)** AI brainstorming workspace
 </p>
 
 <p>
+  <a href="https://idea-forge-chatbot.vercel.app">Live Web App</a> •
+  <a href="https://www.youtube.com/watch?v=MGuXyDLHOOk">YouTube Demo</a> •
   <a href="#why-spur-vs-standard-chat">Why Spur</a> •
   <a href="#quick-start">Quick Start</a> •
   <a href="#deploying-web-vercel--docker">Deploy</a> •
@@ -29,6 +33,12 @@ A unified **Web & Native Desktop (Tauri 2.0 + Rust)** AI brainstorming workspace
 ---
 
 <div align="center">
+  <a href="https://www.youtube.com/watch?v=MGuXyDLHOOk">
+    <img src="docs/assets/youtube-thumbnail.png" alt="Watch the Spur Showcase Video on YouTube" width="880" />
+  </a>
+  <br />
+  <sub><strong>▶ Watch the full 2.5-minute walkthrough on YouTube (<a href="https://www.youtube.com/watch?v=MGuXyDLHOOk">youtu.be/MGuXyDLHOOk</a>)</strong></sub>
+  <br /><br />
   <img src="docs/assets/spur-tour.gif" alt="Spur Walkthrough — Landing, Auth, Chat Studio, Thinking Modes, Templates, Idea Board, Mind Map, and Settings" width="880" />
 </div>
 
@@ -44,7 +54,8 @@ Linear chat threads bury your best ideas under scrollback. Spur turns raw brains
 | **Concept Capture** | Copy-paste manually | **One-click / Auto Idea Extraction** onto a **Kanban Idea Board** (`Raw` → `Refined` → `Actionable`) |
 | **Iteration & Lineage** | Re-prompt from scratch | **Expand, Challenge, Combine, Reframe** with parent → child links |
 | **Visual Synthesis** | Flat text | Interactive `@xyflow/react` **Mind Map** (Tree / Radial + **AI Organize**) |
-| **Cost & Key Privacy** | Usage fees / hosted keys | **Hard `$0` OpenRouter guardrail** + keys kept strictly on your machine (**OS Keychain** on Desktop / browser storage on Web) |
+| **Cost & Key Privacy** | Usage fees / hosted keys | **Hard `$0` OpenRouter guardrail** + **Windows Credential Manager** on Desktop & **`AES-256-GCM` encrypted cross-device key sync** across Web & Mobile |
+| **Distribution & Mobile** | Browser tab only | Live **Web App** (`idea-forge-chatbot.vercel.app`) with mobile-responsive studio, direct **`.exe` / `.msi` / `.zip` Desktop download** on the web, and **Tauri 2.0** signed auto-updates |
 | **Export & Offline** | Manual screenshots | Clean **Markdown**, **JSON**, and **PDF** exports; runs natively offline-ready via **Tauri 2.0** |
 
 | Daylight Minimal *(Light)* | Matte Obsidian *(Dark)* |
@@ -67,9 +78,9 @@ One **React 19 + Vite 8** SPA (`frontend/`) and one shared **Rust Axum** engine 
 
 ## Quick Start
 
-### Option A — Download or Build Desktop App (Windows)
+### Option A — Use Live Web App or Download Desktop App (Windows)
 
-Download the latest signed installer (`.exe` / `.msi`) or portable `.zip` from **[Releases](https://github.com/rkravikr/idea-forge-chatbot/releases)**, or build from source:
+Try the live web app directly at **[idea-forge-chatbot.vercel.app](https://idea-forge-chatbot.vercel.app)** (desktop & mobile friendly — your API key syncs `AES-256-GCM` encrypted across devices on your account), grab the latest signed installer (`.exe` / `.msi`) or portable `.zip` directly from the website / **[Releases](https://github.com/rkravikr/idea-forge-chatbot/releases)**, or build from source:
 
 ```powershell
 # Prerequisites: Node.js 20+, Rust (rustup), VS C++ Build Tools, WebView2
